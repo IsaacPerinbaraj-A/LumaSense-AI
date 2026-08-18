@@ -1,0 +1,148 @@
+# ---------------------------------------------------------------------------
+# MULCOM-AI — root Python tooling configuration.
+#
+# This file configures ruff / black / mypy / pytest for EVERY Python package in
+# the monorepo (services/api, services/worker, pipeline, ml, packages/shared).
+# It intentionally declares no [project] metadata and no build backend: each
+# Python package owns its own pinned dependency manifest.
+# ---------------------------------------------------------------------------
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+extend-exclude = '''
+/(
+    \.venv
+  | packages/shared/generated
+  | .*/alembic/versions
+)/
+'''
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["services/api", "services/worker", "pipeline", "ml", "packages/shared"]
+extend-exclude = [
+    ".venv",
+    "packages/shared/generated",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "A",    # flake8-builtins
+    "C4",   # flake8-comprehensions
+    "DTZ",  # flake8-datetimez  (timezone-aware datetimes only)
+    "T20",  # flake8-print      (no stray print() in library code)
+    "SIM",  # flake8-simplify
+    "PTH",  # flake8-use-pathlib
+    "RUF",  # ruff-specific
+    "S",    # flake8-bandit     (security)
+    "ANN",  # flake8-annotations (strict typing, Section 9)
+    "D",    # pydocstyle        (docstrings on public functions, Section 9)
+]
+ignore = [
+    "D100",  # module docstring not required on every file
+    "D104",  # package docstring not required on every __init__
+    "D107",  # __init__ docstring covered by the class docstring
+    "ANN401", # `Any` is allowed where a provider boundary genuinely needs it
+    "S104",  # binding 0.0.0.0 is correct inside a container
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-bandit]
+# Fixtures and demo seed data legitimately contain non-cryptographic randomness.
+check-typed-exception = true
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "D103", "ANN201", "ANN001"]   # asserts + terse test docs
+"**/test_*.py" = ["S101", "D103", "ANN201", "ANN001"]
+"**/conftest.py" = ["D103", "ANN201", "ANN001"]
+"scripts/*.py" = ["T20"]                               # CLI scripts may print
+"ml/**/train.py" = ["T20"]
+"ml/**/evaluate.py" = ["T20"]
+"**/alembic/versions/*.py" = ["D103", "ANN201", "E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["mulcom_shared", "mulcom_api", "mulcom_worker", "mulcom_pipeline", "mulcom_ml"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+warn_no_return = true
+disallow_any_generics = true
+no_implicit_reexport = true
+show_error_codes = true
+pretty = true
+plugins = ["pydantic.mypy"]
+exclude = [
+    '^packages/shared/generated/',
+    '/alembic/versions/',
+    '^\.venv/',
+]
+
+[tool.pydantic-mypy]
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# Heavy AI/ML libraries ship no (or partial) type stubs. They are imported
+# lazily and only in `MULCOM_MODE=real`; see Section 1.4 of the build spec.
+[[tool.mypy.overrides]]
+module = [
+    "cv2.*",
+    "mediapipe.*",
+    "torch.*",
+    "torchvision.*",
+    "mmdet.*",
+    "mmcv.*",
+    "whisper.*",
+    "pyannote.*",
+    "silero_vad.*",
+    "sixdrepnet.*",
+    "l2cs.*",
+    "yolox.*",
+    "shap.*",
+    "mapie.*",
+    "mord.*",
+    "xgboost.*",
+    "lightgbm.*",
+    "sklearn.*",
+    "mlflow.*",
+    "weasyprint.*",
+    "celery.*",
+    "minio.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+python_files = ["test_*.py"]
+norecursedirs = [
+    ".git",
+    ".venv",
+    "node_modules",
+    ".next",
+    "build",
+    "dist",
+    "apps/mobile",
+    "infra/volumes",
+    "packages/shared/generated",
+]
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+    "laptop_safe: pure-logic test; no DB, no GPU, no network, no heavy imports (runs in CI and on the dev laptop)",
+    "gpu: requires the workspace PC GPU and downloaded model weights (never runs in CI)",
+    "integration: requires postgres/redis/minio via docker-compose (never runs on the dev laptop)",
+    "real_mode: requires MULCOM_MODE=real (never runs in CI)",
+]
+filterwarnings = ["error::DeprecationWarning"]
+asyncio_default_fixture_loop_scope = "function"

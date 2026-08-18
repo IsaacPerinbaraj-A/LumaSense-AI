@@ -1,0 +1,14 @@
+node_modules/
+.venv/
+venv/
+__pycache__/
+.next/
+out/
+coverage/
+packages/shared/generated/
+package-lock.json
+pubspec.lock
+*.min.js
+apps/mobile/
+mlruns/
+infra/volumes/

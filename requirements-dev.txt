@@ -1,0 +1,17 @@
+# ---------------------------------------------------------------------------
+# MULCOM-AI — repo-wide Python developer tooling (linters, formatters, tests).
+# Laptop-safe: no torch, no opencv, no mediapipe, no model weights.
+#   pip install -r requirements-dev.txt
+# Runtime dependencies live in the per-service manifests:
+#   services/api/requirements.txt, services/worker/requirements.txt,
+#   pipeline/requirements.txt, ml/requirements.txt
+# ---------------------------------------------------------------------------
+ruff==0.9.6
+black==25.1.0
+mypy==1.15.0
+pytest==8.3.4
+pytest-cov==6.0.0
+pytest-asyncio==0.25.3
+# Required by the mypy pydantic plugin configured in pyproject.toml.
+pydantic==2.10.6
+types-python-dateutil==2.9.0.20241206

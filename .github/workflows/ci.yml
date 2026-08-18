@@ -1,0 +1,150 @@
+name: CI
+
+# ---------------------------------------------------------------------------
+# Laptop-safe CI only (build spec Section 1.2 / 1.3):
+#   * no GPU, no model weights, no docker-compose stack, no heavy AI imports
+#   * every Python test runs with MULCOM_MODE=mock
+#   * every web check runs with NEXT_PUBLIC_API_MODE=mock (MSW fixtures)
+# GPU, integration and real-mode suites run on the workspace PC only.
+# ---------------------------------------------------------------------------
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MULCOM_MODE: mock
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22.20.0"
+
+jobs:
+  python-lint:
+    name: Python - ruff / black / mypy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install dev tooling
+        run: pip install -r requirements-dev.txt
+      - name: ruff check
+        run: ruff check .
+      - name: black --check
+        run: black --check .
+      - name: mypy
+        run: mypy .
+
+  python-tests:
+    name: Python - laptop-safe tests (mock mode)
+    runs-on: ubuntu-latest
+    needs: python-lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install dev tooling
+        run: pip install -r requirements-dev.txt
+      - name: Install package requirements (laptop-safe subsets)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for req in packages/shared/python/requirements.txt \
+                     services/api/requirements.txt \
+                     services/worker/requirements.txt \
+                     pipeline/requirements-mock.txt \
+                     ml/requirements.txt; do
+            if [ -f "$req" ]; then
+              echo "::group::pip install -r $req"
+              pip install -r "$req"
+              echo "::endgroup::"
+            fi
+          done
+      - name: pytest (excluding gpu / integration / real_mode)
+        run: pytest -m "not gpu and not integration and not real_mode"
+
+  web-lint:
+    name: Web - eslint / prettier / tsc
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: prettier --check
+        run: npm run format:check
+      - name: eslint
+        run: npm run lint
+      - name: tsc --noEmit
+        run: npm run typecheck
+
+  web-tests:
+    name: Web - build + unit tests (MSW mock mode)
+    runs-on: ubuntu-latest
+    needs: web-lint
+    if: ${{ hashFiles('apps/web/package.json') != '' }}
+    env:
+      NEXT_PUBLIC_API_MODE: mock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test --workspace apps/web --if-present
+      - run: npm run build --workspace apps/web
+
+  mobile-analyze:
+    name: Mobile - dart analyze
+    runs-on: ubuntu-latest
+    if: ${{ hashFiles('apps/mobile/pubspec.yaml') != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: flutter pub get
+        working-directory: apps/mobile
+        run: flutter pub get
+      - name: dart format --set-exit-if-changed
+        working-directory: apps/mobile
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: flutter analyze
+        working-directory: apps/mobile
+        run: flutter analyze --fatal-infos
+      - name: flutter test
+        working-directory: apps/mobile
+        run: flutter test
+
+  secrets-scan:
+    name: Guard - no committed secrets or model weights
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail if a real .env, key or model weight was committed
+        shell: bash
+        run: |
+          set -euo pipefail
+          bad=$(git ls-files \
+            | grep -E '(^|/)\.env($|\.)|\.(pt|pth|onnx|safetensors|jks|pem)$' \
+            | grep -v '\.env\.example$' || true)
+          if [ -n "$bad" ]; then
+            echo "Forbidden files are tracked by git:"
+            echo "$bad"
+            exit 1
+          fi
+          echo "Clean."

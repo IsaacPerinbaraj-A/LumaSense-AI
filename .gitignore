@@ -1,0 +1,129 @@
+# ---------------------------------------------------------------------------
+# MULCOM-AI / Talk Ahead — repository ignore rules
+# ---------------------------------------------------------------------------
+
+# --- Secrets: only *.example files are ever committed -----------------------
+.env
+.env.*
+!.env.example
+!*.env.example
+*.pem
+*.key
+!**/fixtures/**/*.key
+secrets/
+
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib60/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+env/
+ENV/
+.python-version
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+
+# --- Node / Next.js ---------------------------------------------------------
+node_modules/
+.next/
+out/
+.turbo/
+.vercel/
+*.tsbuildinfo
+.eslintcache
+.npm/
+.pnpm-store/
+
+# --- Flutter / Dart ---------------------------------------------------------
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+apps/mobile/android/.gradle/
+apps/mobile/android/local.properties
+apps/mobile/android/key.properties
+apps/mobile/android/app/*.jks
+apps/mobile/ios/Pods/
+apps/mobile/ios/.symlinks/
+apps/mobile/ios/Flutter/Flutter.framework/
+apps/mobile/ios/Flutter/Flutter.podspec
+apps/mobile/ios/Flutter/Generated.xcconfig
+apps/mobile/ios/Flutter/flutter_export_environment.sh
+*.iml
+
+# --- AI model weights: NEVER committed, fetched by scripts/download_models.sh
+models/
+*.pt
+*.pth
+*.onnx
+*.tflite
+*.safetensors
+*.bin
+!packages/shared/**/*.bin
+
+# --- Research / participant data: NEVER committed ---------------------------
+data/raw/
+data/interim/
+data/processed/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.wav
+*.m4a
+!**/fixtures/**/*.mp4
+!**/fixtures/**/*.wav
+
+# --- ML experiment tracking -------------------------------------------------
+mlruns/
+mlartifacts/
+.dvc/cache/
+*.joblib
+*.pkl
+!ml/**/artifacts/demo/**
+
+# --- Service runtime state --------------------------------------------------
+infra/volumes/
+minio-data/
+postgres-data/
+tusd-data/
+*.log
+logs/
+
+# --- Editors / OS -----------------------------------------------------------
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
