@@ -250,14 +250,19 @@ def summarise_masking(profile: CapabilityProfile) -> Mapping[Domain, tuple[str, 
 
 
 def describe_masked_flags(flags: Iterable[CapabilityFlag]) -> str:
-    """Render capability flags as a plain-language clause for the UI and reports.
+    """Render capability flags as a plain-language reason for masking.
 
-    The result is always phrased as a physical limitation, never as absent
-    communication.
+    Uses each flag's ``masked_reason``, not its label. The labels are phrased
+    positively - "Pointing is physically possible" - which would read as a
+    contradiction when given as the reason a feature was excluded. The masked
+    reason states the physical limitation, and never implies absent, unobserved
+    or reduced communication (build spec 2.6).
     """
-    labels = [CAPABILITY_FLAGS[flag].label for flag in flags]
-    if not labels:
+    reasons = [
+        CAPABILITY_FLAGS[flag].masked_reason or CAPABILITY_FLAGS[flag].label for flag in flags
+    ]
+    if not reasons:
         return ""
-    if len(labels) == 1:
-        return labels[0]
-    return ", ".join(labels[:-1]) + " and " + labels[-1]
+    if len(reasons) == 1:
+        return reasons[0]
+    return ", ".join(reasons[:-1]) + " and " + reasons[-1]

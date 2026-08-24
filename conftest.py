@@ -6,8 +6,8 @@ laptop-safe suite runs identically on the dev laptop, in CI and in a container:
 * the repository root, for ``packages.shared.codegen``
 * ``packages/shared/python``, for ``lumasense_shared``
 
-Later phases add ``services/api``, ``services/worker``, ``pipeline`` and ``ml``
-here as they gain code. Nothing in this file imports a heavy library, so
+Later phases add ``services/api``, ``services/worker`` and ``ml`` here as they
+gain code. Nothing in this file imports a heavy library, so
 collection stays fast and GPU-free (build spec Section 1.2).
 """
 
@@ -22,6 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parent
 IMPORT_ROOTS = (
     REPO_ROOT,
     REPO_ROOT / "packages" / "shared" / "python",
+    REPO_ROOT / "pipeline",
 )
 
 for _root in IMPORT_ROOTS:

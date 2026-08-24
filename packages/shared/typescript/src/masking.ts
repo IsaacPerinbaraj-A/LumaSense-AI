@@ -117,15 +117,21 @@ export function maskedDomains(profile: CapabilityProfile): readonly DomainKey[] 
 }
 
 /**
- * Render capability flags as a plain-language clause.
+ * Render capability flags as a plain-language reason for masking.
  *
- * Always phrased as a physical limitation, never as absent communication.
+ * Uses each flag's `maskedReason`, not its label. The labels are phrased
+ * positively - "Pointing is physically possible" - which reads as a
+ * contradiction when given as the reason a feature was excluded. The masked
+ * reason states the physical limitation, and never implies absent, unobserved or
+ * reduced communication (build spec 2.6).
  */
 export function describeMaskedFlags(flags: readonly CapabilityFlagKey[]): string {
-  const labels = flags.map((flag) => CAPABILITY_FLAGS[flag].label);
-  if (labels.length === 0) return '';
-  if (labels.length === 1) return labels[0] ?? '';
-  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1] ?? ''}`;
+  const reasons = flags.map(
+    (flag) => CAPABILITY_FLAGS[flag].maskedReason ?? CAPABILITY_FLAGS[flag].label,
+  );
+  if (reasons.length === 0) return '';
+  if (reasons.length === 1) return reasons[0] ?? '';
+  return `${reasons.slice(0, -1).join(', ')} and ${reasons[reasons.length - 1] ?? ''}`;
 }
 
 /**

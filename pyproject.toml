@@ -83,7 +83,7 @@ strict = true
 # `lumasense_shared`). Without explicit bases mypy resolves the codegen package
 # under two different module names. Mirrors conftest.py.
 explicit_package_bases = true
-mypy_path = "packages/shared/python"
+mypy_path = "packages/shared/python:pipeline"
 warn_unreachable = true
 warn_no_return = true
 disallow_any_generics = true
@@ -106,6 +106,7 @@ warn_required_dynamic_aliases = true
 [[tool.mypy.overrides]]
 module = [
     "cv2.*",
+    "numpy.*",
     "mediapipe.*",
     "torch.*",
     "torchvision.*",

@@ -1,0 +1,47 @@
+# ---------------------------------------------------------------------------
+# LumaSense Detect - REAL MODE dependencies.
+#
+# WORKSPACE PC ONLY (Ubuntu 22.04+, NVIDIA GPU >= 8 GB VRAM).
+# NEVER install these on the 8 GB dev laptop (build spec 1.2).
+#
+#     pip install -r pipeline/requirements.txt
+#     bash scripts/download_models.sh
+#
+# CUDA build of torch: install the matching wheel index first, for example
+#     pip install torch==2.5.1 torchvision==0.20.1 \
+#       --index-url https://download.pytorch.org/whl/cu121
+# ---------------------------------------------------------------------------
+-r requirements-mock.txt
+
+# --- core numerics ---------------------------------------------------------
+numpy==1.26.4
+scipy==1.14.1
+
+# --- vision ----------------------------------------------------------------
+torch==2.5.1
+torchvision==0.20.1
+opencv-python-headless==4.10.0.84
+mediapipe==0.10.18
+
+# --- object detection: YOLOX via MMDetection -------------------------------
+# Explicitly NOT Ultralytics YOLOv8: its AGPL licence is incompatible with this
+# deployment. Licences across the stack are vetted; substitutions need approval.
+mmengine==0.10.5
+mmcv==2.1.0
+mmdet==3.3.0
+
+# --- head pose and gaze ----------------------------------------------------
+sixdrepnet==0.1.6
+l2cs-net==0.0.4
+
+# --- audio -----------------------------------------------------------------
+openai-whisper==20240930
+silero-vad==5.1.2
+pyannote.audio==3.3.2
+soundfile==0.12.1
+
+# --- tracking --------------------------------------------------------------
+# ByteTrack ships inside the YOLOX package.
+yolox==0.3.0
+lap==0.5.12
+cython-bbox==0.1.5

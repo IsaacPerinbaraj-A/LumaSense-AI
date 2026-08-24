@@ -62,6 +62,19 @@ test-integration: ## [workspace] Tests requiring postgres/redis/minio
 test-gpu: ## [workspace] Real-mode pipeline tests (GPU + model weights)
 	LUMASENSE_MODE=real pytest -m "gpu or real_mode"
 
+# --- [laptop] pipeline ------------------------------------------------------
+.PHONY: detect-demo
+detect-demo: ## [laptop] Run LumaSense Detect on a mock recording (no GPU, no file)
+	bash scripts/process_video.sh --mock --activity a3 --participant MUL-0004
+
+.PHONY: detect-demo-masked
+detect-demo-masked: ## [laptop] Same, for a child who cannot point or reach
+	bash scripts/process_video.sh --mock --activity a3 --participant MUL-0004 --no-point --no-reach
+
+.PHONY: models
+models-verify: ## [workspace] Re-verify model weight checksums
+	bash scripts/download_models.sh --verify
+
 # --- [laptop] web review ----------------------------------------------------
 .PHONY: web-dev
 web-dev: ## [laptop] Next.js dev server against MSW mock fixtures

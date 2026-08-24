@@ -274,6 +274,8 @@ def translatable_keys(spec: Spec) -> dict[str, str]:
     for flag in spec.flag_list:
         keys[f"capability_flag.{flag['key']}.label"] = flag["label"]
         keys[f"capability_flag.{flag['key']}.slp_question"] = flag["slp_question"]
+        if "masked_reason" in flag:
+            keys[f"capability_flag.{flag['key']}.masked_reason"] = flag["masked_reason"]
 
     for variable in spec.clinical_variables["variables"]:
         keys[f"clinical_variable.{variable['key']}.label"] = variable["label"]

@@ -3,7 +3,7 @@
 //
 // Source of truth : packages/shared/spec/*.json
 // Generator       : packages/shared/codegen/emit_typescript.py
-// Spec digest     : bc3f928dec7abae3
+// Spec digest     : 3cea81eefd2356b6
 //
 // Regenerate with : python packages/shared/codegen/generate.py
 // Verify in CI    : python packages/shared/codegen/generate.py --check
@@ -20,7 +20,7 @@ export const REPORT_TITLE = 'LumaSense AI Communication Report';
 export const PARTICIPANT_CODE_PREFIX_DEFAULT = 'MUL';
 export const PARTICIPANT_CODE_PATTERN = '^[A-Z]{2,5}-[0-9]{4,6}$';
 export const DEFAULT_LOCALE = 'en';
-export const SPEC_DIGEST = 'bc3f928dec7abae3';
+export const SPEC_DIGEST = '3cea81eefd2356b6';
 export const LOCALES = ['en', 'ta'] as const;
 export type Locale = (typeof LOCALES)[number];
 
@@ -223,6 +223,7 @@ export interface CapabilityFlagInfo {
   readonly role: 'mask' | 'context';
   readonly polarity: 'ability' | 'restriction' | 'context';
   readonly masksWhen: boolean | null;
+  readonly maskedReason: string | null;
   readonly defaultValue: boolean;
   readonly uiNote: string;
 }
@@ -363,12 +364,12 @@ export const FOLLOWUP_OVERDUE_AFTER_DAYS = 30;
 
 /** The six capability flags (build spec 2.6). */
 export const CAPABILITY_FLAGS: Readonly<Record<CapabilityFlagKey, CapabilityFlagInfo>> = {
-  ['pointing_possible']: { key: 'pointing_possible', order: 1, label: 'Pointing is physically possible', slpQuestion: 'Is the child physically able to point?', role: 'mask', polarity: 'ability', masksWhen: false, defaultValue: true, uiNote: 'When false, every pointing feature and every pointing-dependent behaviour is masked and shown as \'Not physically demonstrable\'.' },
-  ['reaching_possible']: { key: 'reaching_possible', order: 2, label: 'Reaching is physically possible', slpQuestion: 'Is the child physically able to reach for an object?', role: 'mask', polarity: 'ability', masksWhen: false, defaultValue: true, uiNote: 'When false, reaching, showing, giving and object-transfer features are masked.' },
-  ['upper_limb_restricted']: { key: 'upper_limb_restricted', order: 3, label: 'Upper-limb movement is restricted', slpQuestion: 'Is the child\'s upper-limb movement restricted?', role: 'mask', polarity: 'restriction', masksWhen: true, defaultValue: false, uiNote: 'INVERTED POLARITY: this flag masks when TRUE. When true, manual gesture, clapping, tapping, stacking and object-manipulation features are masked.' },
-  ['vision_adequate']: { key: 'vision_adequate', order: 4, label: 'Vision is adequate for the assessment', slpQuestion: 'Is the child\'s vision adequate to see the toys and the parent during the activities?', role: 'mask', polarity: 'ability', masksWhen: false, defaultValue: true, uiNote: 'When false, all gaze-based and gaze-shift features are masked. A child with visual impairment may demonstrate communicative intent without conventional gaze behaviours - the profile must not penalise this.' },
-  ['hearing_adequate']: { key: 'hearing_adequate', order: 5, label: 'Hearing is adequate for the assessment', slpQuestion: 'Is the child\'s hearing adequate to hear their name being called?', role: 'mask', polarity: 'ability', masksWhen: false, defaultValue: true, uiNote: 'When false, the entire A1 response-to-name construct is masked: a child who cannot hear their name cannot be scored on responding to it.' },
-  ['uses_aac']: { key: 'uses_aac', order: 6, label: 'Uses AAC', slpQuestion: 'Does the child use or have access to AAC?', role: 'context', polarity: 'context', masksWhen: null, defaultValue: false, uiNote: 'CONTEXT ONLY - this flag never masks anything. It tells the profile that requesting, sharing and intentionality may legitimately be expressed through an AAC device rather than through speech or gesture, and it is surfaced to the SLP alongside the profile.' },
+  ['pointing_possible']: { key: 'pointing_possible', order: 1, label: 'Pointing is physically possible', slpQuestion: 'Is the child physically able to point?', role: 'mask', polarity: 'ability', masksWhen: false, maskedReason: 'Pointing is not physically possible', defaultValue: true, uiNote: 'When false, every pointing feature and every pointing-dependent behaviour is masked and shown as \'Not physically demonstrable\'.' },
+  ['reaching_possible']: { key: 'reaching_possible', order: 2, label: 'Reaching is physically possible', slpQuestion: 'Is the child physically able to reach for an object?', role: 'mask', polarity: 'ability', masksWhen: false, maskedReason: 'Reaching is not physically possible', defaultValue: true, uiNote: 'When false, reaching, showing, giving and object-transfer features are masked.' },
+  ['upper_limb_restricted']: { key: 'upper_limb_restricted', order: 3, label: 'Upper-limb movement is restricted', slpQuestion: 'Is the child\'s upper-limb movement restricted?', role: 'mask', polarity: 'restriction', masksWhen: true, maskedReason: 'Upper-limb movement is restricted', defaultValue: false, uiNote: 'INVERTED POLARITY: this flag masks when TRUE. When true, manual gesture, clapping, tapping, stacking and object-manipulation features are masked.' },
+  ['vision_adequate']: { key: 'vision_adequate', order: 4, label: 'Vision is adequate for the assessment', slpQuestion: 'Is the child\'s vision adequate to see the toys and the parent during the activities?', role: 'mask', polarity: 'ability', masksWhen: false, maskedReason: 'Vision is not adequate for this observation', defaultValue: true, uiNote: 'When false, all gaze-based and gaze-shift features are masked. A child with visual impairment may demonstrate communicative intent without conventional gaze behaviours - the profile must not penalise this.' },
+  ['hearing_adequate']: { key: 'hearing_adequate', order: 5, label: 'Hearing is adequate for the assessment', slpQuestion: 'Is the child\'s hearing adequate to hear their name being called?', role: 'mask', polarity: 'ability', masksWhen: false, maskedReason: 'Hearing is not adequate for this observation', defaultValue: true, uiNote: 'When false, the entire A1 response-to-name construct is masked: a child who cannot hear their name cannot be scored on responding to it.' },
+  ['uses_aac']: { key: 'uses_aac', order: 6, label: 'Uses AAC', slpQuestion: 'Does the child use or have access to AAC?', role: 'context', polarity: 'context', masksWhen: null, maskedReason: null, defaultValue: false, uiNote: 'CONTEXT ONLY - this flag never masks anything. It tells the profile that requesting, sharing and intentionality may legitimately be expressed through an AAC device rather than through speech or gesture, and it is surfaced to the SLP alongside the profile.' },
 } as const;
 
 /** Capability requirements referenced by behavioural features. */

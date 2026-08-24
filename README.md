@@ -258,15 +258,21 @@ Government institute, DPDP Act context.
 
 Each phase is one conventional commit, reviewed before the next begins.
 
+† P2–P5 are **deferred, not dropped**. They all depend on the database, and the
+choice of database is still open (see
+[`docs/CLINICAL_DECISIONS.md`](docs/CLINICAL_DECISIONS.md)). P6 and P7 depend only
+on `packages/shared`, so they were built first; nothing about them changes
+whichever way that decision goes.
+
 | Phase  | Scope                                                                                                                                                       | Status  |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | **P0** | Scaffold: monorepo, tooling (ruff, black, mypy, eslint, prettier, dart analyze), strict configs, `.gitignore`, CI (lint + laptop-safe tests), this README   | ✅ done |
 | **P1** | `packages/shared`: clinical constants/enums single-source + generation into py/ts/dart; Pydantic schema set; feature-schema v1                              | ✅ done |
-| P2     | Database: full Alembic migration set; `seed_demo_data.py` — 2 SLPs, 1 researcher, 1 admin, 3 parents, 12 participants across G1–G3, videos in every status  | ⬜      |
-| P3     | API core: auth, users, participants, identity vault, consent, audit middleware, health                                                                      | ⬜      |
-| P4     | API clinical: baselines, ratings, overall levels, follow-up logic, notifications                                                                            | ⬜      |
-| P5     | API media + jobs: tus, videos, MinIO, signed playback, Celery chain skeleton, job status, FCM sender stub                                                   | ⬜      |
-| P6     | `pipeline/`: complete real implementations (never executed here) + complete mock provider + `download_models.sh` + mock-mode tests                          | ⬜      |
+| P2†    | Database: full Alembic migration set; `seed_demo_data.py` — 2 SLPs, 1 researcher, 1 admin, 3 parents, 12 participants across G1–G3, videos in every status  | ⬜      |
+| P3†    | API core: auth, users, participants, identity vault, consent, audit middleware, health                                                                      | ⬜      |
+| P4†    | API clinical: baselines, ratings, overall levels, follow-up logic, notifications                                                                            | ⬜      |
+| P5†    | API media + jobs: tus, videos, MinIO, signed playback, Celery chain skeleton, job status, FCM sender stub                                                   | ⬜      |
+| **P6** | `pipeline/`: complete real implementations (never executed here) + complete mock provider + `download_models.sh` + mock-mode tests                          | ✅ done |
 | P7     | `ml/`: capability-masked feature engineering, ordinal PROFILE, PREDICT, SHAP + MAPIE, synthetic generator, pre-fit demo artifacts, train/evaluate scripts   | ⬜      |
 | P8     | `apps/web` foundation: shell, auth, i18n, MSW fixtures for every endpoint incl. edge states, OpenAPI-generated client                                       | ⬜      |
 | P9     | `apps/web` clinical: dashboard, participants list, new-participant wizard, workspace Overview/Clinical/Ratings, follow-ups                                  | ⬜      |

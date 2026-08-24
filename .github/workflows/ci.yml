@@ -72,6 +72,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # pipeline/requirements.txt (torch, opencv, mediapipe) is deliberately
+          # NOT installed: mock mode must run without it, and the laptop-safety
+          # guard below proves it does.
           for req in packages/shared/python/requirements.txt \
                      services/api/requirements.txt \
                      services/worker/requirements.txt \
@@ -85,6 +88,11 @@ jobs:
           done
       - name: pytest (excluding gpu / integration / real_mode)
         run: pytest -m "not gpu and not integration and not real_mode"
+      - name: Guard - mock mode loads no heavy library
+        # Redundant with the suite above, but called out as its own step so a
+        # failure reads as "the mock/real split broke" rather than as one of
+        # a hundred test failures.
+        run: pytest pipeline/tests/test_laptop_safety.py -q
 
   web-lint:
     name: Web - eslint / prettier / tsc

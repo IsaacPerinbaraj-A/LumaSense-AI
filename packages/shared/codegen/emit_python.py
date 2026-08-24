@@ -325,6 +325,7 @@ def emit(spec: Spec) -> str:
                 ("role", "str"),
                 ("polarity", "str"),
                 ("masks_when", "bool | None"),
+                ("masked_reason", "str | None"),
                 ("default", "bool"),
                 ("ui_note", "str"),
             ],
@@ -532,7 +533,11 @@ def emit(spec: Spec) -> str:
             f"CapabilityFlagInfo(key=CapabilityFlag.{screaming(f['key'])}, order={f['order']}, "
             f"label={py_str(f['label'])}, slp_question={py_str(f['slp_question'])}, "
             f"role={py_str(f['role'])}, polarity={py_str(f['polarity'])}, "
-            f"masks_when={py_value(f['masks_when'])}, default={py_value(f['default'])}, "
+            f"masks_when={py_value(f['masks_when'])}, "
+            ""
+            f"masked_reason={py_value(f.get('masked_reason'))}, "
+            ""
+            f"default={py_value(f['default'])}, "
             f"ui_note={py_str(f['ui_note'])})"
         )
         rows.append((f"CapabilityFlag.{screaming(f['key'])}", expr))

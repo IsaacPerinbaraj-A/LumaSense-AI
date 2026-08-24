@@ -278,6 +278,7 @@ def emit(spec: Spec) -> str:
                 ("role", "'mask' | 'context'"),
                 ("polarity", "'ability' | 'restriction' | 'context'"),
                 ("masksWhen", "boolean | null"),
+                ("maskedReason", "string | null"),
                 ("defaultValue", "boolean"),
                 ("uiNote", "string"),
             ],
@@ -514,6 +515,7 @@ def emit(spec: Spec) -> str:
                     ("role", ts_str(f["role"])),
                     ("polarity", ts_str(f["polarity"])),
                     ("masksWhen", ts_value(f["masks_when"])),
+                    ("maskedReason", ts_value(f.get("masked_reason"))),
                     ("defaultValue", ts_value(f["default"])),
                     ("uiNote", ts_str(f["ui_note"])),
                 ]

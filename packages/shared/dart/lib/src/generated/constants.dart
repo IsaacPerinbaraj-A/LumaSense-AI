@@ -3,7 +3,7 @@
 //
 // Source of truth : packages/shared/spec/*.json
 // Generator       : packages/shared/codegen/emit_dart.py
-// Spec digest     : bc3f928dec7abae3
+// Spec digest     : 3cea81eefd2356b6
 //
 // Regenerate with : python packages/shared/codegen/generate.py
 // Verify in CI    : python packages/shared/codegen/generate.py --check
@@ -20,7 +20,7 @@ const String specVersion = '1.0.0';
 const String featureSchemaVersion = 'v1';
 const String participantCodePattern = '^[A-Z]{2,5}-[0-9]{4,6}\$';
 const String defaultLocale = 'en';
-const String specDigest = 'bc3f928dec7abae3';
+const String specDigest = '3cea81eefd2356b6';
 const List<String> supportedLocales = ['en', 'ta'];
 
 // --- verbatim clinical wording (build spec 2.6, 2.9, 2.10, 2.11) -----------

@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# ---------------------------------------------------------------------------
+# LumaSense AI - download and verify the AI model weights.
+#
+# WORKSPACE PC ONLY. Never run this on the 8 GB dev laptop: the full set is
+# several gigabytes and the weights are only usable with a GPU.
+#
+#   bash scripts/download_models.sh            # download everything missing
+#   bash scripts/download_models.sh --verify   # re-check checksums, download nothing
+#   MODEL_DIR=/data/models bash scripts/download_models.sh
+#
+# Every file is verified against a pinned sha256. A checksum mismatch aborts the
+# script: silently analysing participant video with unverified weights would make
+# every downstream result untraceable.
+#
+# Weights are NEVER committed. .gitignore excludes *.pt, *.pth, *.onnx and the
+# models/ directory, and the CI secrets-scan job fails the build if one is staged.
+# ---------------------------------------------------------------------------
+set -euo pipefail
+
+MODEL_DIR="${MODEL_DIR:-models}"
+VERIFY_ONLY=0
+[[ "${1:-}" == "--verify" ]] && VERIFY_ONLY=1
+
+# --- the manifest ----------------------------------------------------------
+# Format: relative_path|url|sha256
+#
+# NOTE FOR FIRST RUN ON THE WORKSPACE PC
+# The sha256 values below are placeholders. Upstream projects publish these
+# weights without stable published checksums, so they must be pinned once from a
+# trusted download and then committed. To pin them:
+#
+#   bash scripts/download_models.sh --print-checksums
+#
+# and paste the output back into this manifest. Until then the script refuses to
+# proceed unless PIN_CHECKSUMS=1 is set, so nobody accidentally runs the pipeline
+# against unverified weights.
+MODELS=(
+  "l2cs/l2cs_gaze360_resnet50.pkl|https://github.com/Ahmednull/L2CS-Net/releases/download/v1.0/L2CSNet_gaze360.pkl|PENDING"
+  "sixdrepnet/sixdrepnet_300wlp.pth|https://github.com/thohemp/6DRepNet/releases/download/v1.0/6DRepNet_300W_LP_AFLW2000.pth|PENDING"
+  "yolox/yolox_x_8x8_300e_coco.pth|https://download.openmmlab.com/mmdetection/v2.0/yolox/yolox_x_8x8_300e_coco/yolox_x_8x8_300e_coco_20211126_140254-1ef88d67.pth|PENDING"
+  "whisper/small.pt|https://openaipublic.azureedge.net/main/whisper/models/9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794/small.pt|9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794"
+  "silero/silero_vad.jit|https://github.com/snakers4/silero-vad/raw/v5.1/src/silero_vad/data/silero_vad.jit|PENDING"
+)
+
+# MMDetection needs the model config alongside the checkpoint.
+CONFIGS=(
+  "yolox/yolox_x_8x8_300e_coco.py|https://raw.githubusercontent.com/open-mmlab/mmdetection/v3.3.0/configs/yolox/yolox_x_8x8_300e_coco.py|PENDING"
+)
+
+# pyannote segmentation is gated behind a Hugging Face licence acceptance and
+# cannot be fetched unauthenticated. Handled separately below.
+PYANNOTE_REPO="pyannote/segmentation-3.0"
+
+log()  { printf '\033[36m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[33m warn\033[0m %s\n' "$*" >&2; }
+die()  { printf '\033[31merror\033[0m %s\n' "$*" >&2; exit 1; }
+
+command -v curl    >/dev/null || die "curl is required"
+command -v sha256sum >/dev/null || die "sha256sum is required"
+
+if [[ "${1:-}" == "--print-checksums" ]]; then
+  log "Computing checksums of everything already in ${MODEL_DIR}"
+  find "${MODEL_DIR}" -type f \( -name '*.pt' -o -name '*.pth' -o -name '*.pkl' -o -name '*.jit' -o -name '*.py' \) \
+    | sort | while read -r file; do
+      printf '%s|%s\n' "${file#"${MODEL_DIR}/"}" "$(sha256sum "$file" | cut -d' ' -f1)"
+    done
+  exit 0
+fi
+
+verify() {
+  local path="$1" expected="$2"
+  if [[ "$expected" == "PENDING" ]]; then
+    if [[ "${PIN_CHECKSUMS:-0}" != "1" ]]; then
+      die "no pinned checksum for ${path}.
+  Re-run once with PIN_CHECKSUMS=1 to download, then:
+      bash scripts/download_models.sh --print-checksums
+  and paste the results into the MODELS manifest in this script."
+    fi
+    warn "${path}: checksum not pinned (PIN_CHECKSUMS=1)"
+    return 0
+  fi
+  local actual
+  actual="$(sha256sum "$path" | cut -d' ' -f1)"
+  [[ "$actual" == "$expected" ]] || die "checksum mismatch for ${path}
+  expected ${expected}
+  actual   ${actual}
+  Delete the file and re-run. Do NOT analyse participant video with unverified weights."
+  log "verified ${path}"
+}
+
+fetch() {
+  local relative="$1" url="$2" expected="$3"
+  local target="${MODEL_DIR}/${relative}"
+
+  if [[ -f "$target" ]]; then
+    verify "$target" "$expected"
+    return 0
+  fi
+  if [[ "$VERIFY_ONLY" == "1" ]]; then
+    warn "missing: ${target}"
+    return 0
+  fi
+
+  mkdir -p "$(dirname "$target")"
+  log "downloading ${relative}"
+  curl --fail --location --progress-bar --output "${target}.part" "$url" \
+    || die "download failed: ${url}"
+  mv "${target}.part" "$target"
+  verify "$target" "$expected"
+}
+
+log "Model directory: ${MODEL_DIR}"
+mkdir -p "${MODEL_DIR}"
+
+for entry in "${MODELS[@]}" "${CONFIGS[@]}"; do
+  IFS='|' read -r relative url expected <<< "$entry"
+  fetch "$relative" "$url" "$expected"
+done
+
+# --- pyannote --------------------------------------------------------------
+PYANNOTE_TARGET="${MODEL_DIR}/pyannote/segmentation-3.0.bin"
+if [[ -f "$PYANNOTE_TARGET" ]]; then
+  log "pyannote segmentation already present"
+elif [[ "$VERIFY_ONLY" == "1" ]]; then
+  warn "missing: ${PYANNOTE_TARGET}"
+else
+  if [[ -z "${HUGGINGFACE_TOKEN:-}" ]]; then
+    warn "pyannote ${PYANNOTE_REPO} needs a Hugging Face token.
+  1. Accept the model licence at https://hf.co/${PYANNOTE_REPO}
+  2. Create a read token at https://hf.co/settings/tokens
+  3. Re-run with: HUGGINGFACE_TOKEN=hf_... bash scripts/download_models.sh
+
+  Without it, child-vs-parent vocal turn-taking is unavailable and every other
+  audio feature still works."
+  else
+    mkdir -p "$(dirname "$PYANNOTE_TARGET")"
+    log "downloading pyannote segmentation"
+    curl --fail --location --progress-bar \
+      --header "Authorization: Bearer ${HUGGINGFACE_TOKEN}" \
+      --output "$PYANNOTE_TARGET" \
+      "https://huggingface.co/${PYANNOTE_REPO}/resolve/main/pytorch_model.bin" \
+      || die "pyannote download failed - check the token and that you accepted the licence"
+  fi
+fi
+
+# --- MediaPipe -------------------------------------------------------------
+log "MediaPipe bundles its own weights via pip; nothing to download."
+
+log "Done. Verify at any time with: bash scripts/download_models.sh --verify"
+log "Then smoke-test one recording:  bash scripts/process_video.sh <file> <a1|a2|a3|a4|a5>"

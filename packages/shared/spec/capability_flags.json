@@ -17,7 +17,8 @@
       "imputing a masked feature from other children",
       "counting a masked domain toward an average",
       "displaying a masked behaviour as 'not observed'"
-    ]
+    ],
+    "wording_note": "masked_reason is the phrasing shown to a clinician when a feature is masked. It states the physical limitation. It must never be phrased as absent, unobserved or reduced communication."
   },
   "flags": [
     {
@@ -30,7 +31,8 @@
       "masks_when": false,
       "default": true,
       "derived_hint_from": ["motor_status", "upper_limb_functional_status"],
-      "ui_note": "When false, every pointing feature and every pointing-dependent behaviour is masked and shown as 'Not physically demonstrable'."
+      "ui_note": "When false, every pointing feature and every pointing-dependent behaviour is masked and shown as 'Not physically demonstrable'.",
+      "masked_reason": "Pointing is not physically possible"
     },
     {
       "key": "reaching_possible",
@@ -42,7 +44,8 @@
       "masks_when": false,
       "default": true,
       "derived_hint_from": ["motor_status", "upper_limb_functional_status"],
-      "ui_note": "When false, reaching, showing, giving and object-transfer features are masked."
+      "ui_note": "When false, reaching, showing, giving and object-transfer features are masked.",
+      "masked_reason": "Reaching is not physically possible"
     },
     {
       "key": "upper_limb_restricted",
@@ -54,7 +57,8 @@
       "masks_when": true,
       "default": false,
       "derived_hint_from": ["upper_limb_functional_status"],
-      "ui_note": "INVERTED POLARITY: this flag masks when TRUE. When true, manual gesture, clapping, tapping, stacking and object-manipulation features are masked."
+      "ui_note": "INVERTED POLARITY: this flag masks when TRUE. When true, manual gesture, clapping, tapping, stacking and object-manipulation features are masked.",
+      "masked_reason": "Upper-limb movement is restricted"
     },
     {
       "key": "vision_adequate",
@@ -66,7 +70,8 @@
       "masks_when": false,
       "default": true,
       "derived_hint_from": ["vision_status"],
-      "ui_note": "When false, all gaze-based and gaze-shift features are masked. A child with visual impairment may demonstrate communicative intent without conventional gaze behaviours - the profile must not penalise this."
+      "ui_note": "When false, all gaze-based and gaze-shift features are masked. A child with visual impairment may demonstrate communicative intent without conventional gaze behaviours - the profile must not penalise this.",
+      "masked_reason": "Vision is not adequate for this observation"
     },
     {
       "key": "hearing_adequate",
@@ -78,7 +83,8 @@
       "masks_when": false,
       "default": true,
       "derived_hint_from": ["hearing_status"],
-      "ui_note": "When false, the entire A1 response-to-name construct is masked: a child who cannot hear their name cannot be scored on responding to it."
+      "ui_note": "When false, the entire A1 response-to-name construct is masked: a child who cannot hear their name cannot be scored on responding to it.",
+      "masked_reason": "Hearing is not adequate for this observation"
     },
     {
       "key": "uses_aac",
@@ -100,32 +106,59 @@
         "key": "requires_pointing",
         "label": "Requires that pointing is physically possible",
         "conditions": [
-          { "flag": "pointing_possible", "must_be": true },
-          { "flag": "upper_limb_restricted", "must_be": false }
+          {
+            "flag": "pointing_possible",
+            "must_be": true
+          },
+          {
+            "flag": "upper_limb_restricted",
+            "must_be": false
+          }
         ]
       },
       {
         "key": "requires_reaching",
         "label": "Requires that reaching is physically possible",
         "conditions": [
-          { "flag": "reaching_possible", "must_be": true },
-          { "flag": "upper_limb_restricted", "must_be": false }
+          {
+            "flag": "reaching_possible",
+            "must_be": true
+          },
+          {
+            "flag": "upper_limb_restricted",
+            "must_be": false
+          }
         ]
       },
       {
         "key": "requires_upper_limb",
         "label": "Requires unrestricted upper-limb movement",
-        "conditions": [{ "flag": "upper_limb_restricted", "must_be": false }]
+        "conditions": [
+          {
+            "flag": "upper_limb_restricted",
+            "must_be": false
+          }
+        ]
       },
       {
         "key": "requires_vision",
         "label": "Requires adequate vision",
-        "conditions": [{ "flag": "vision_adequate", "must_be": true }]
+        "conditions": [
+          {
+            "flag": "vision_adequate",
+            "must_be": true
+          }
+        ]
       },
       {
         "key": "requires_hearing",
         "label": "Requires adequate hearing",
-        "conditions": [{ "flag": "hearing_adequate", "must_be": true }]
+        "conditions": [
+          {
+            "flag": "hearing_adequate",
+            "must_be": true
+          }
+        ]
       }
     ]
   }
