@@ -1,0 +1,220 @@
+{
+  "$comment": "Automatic video quality control (build spec 2.9, research protocol section 24). Runs before analysis. EVERY dimension below is stored in qc_results.dimensions and displayed in the QC detail drawer - none may be silently dropped.",
+  "policy": {
+    "runs_before": "behavioural feature extraction",
+    "overall_pass_rule": "overall_pass is true if and only if no dimension with severity 'blocking' has outcome 'fail'. Dimensions with severity 'warning' are recorded and displayed but never block analysis.",
+    "on_failure": {
+      "video_status": "qc_failed",
+      "sets_rerecord_requested": true,
+      "notifies": "the linked parent user, by push notification",
+      "notification_type": "rerecord",
+      "message_wording_key": "rerecord_message"
+    },
+    "outcomes": [
+      { "key": "pass", "label": "Pass", "color_token": "status-success" },
+      { "key": "warn", "label": "Warning", "color_token": "status-warning" },
+      { "key": "fail", "label": "Fail", "color_token": "status-error" },
+      {
+        "key": "not_applicable",
+        "label": "Not applicable",
+        "color_token": "status-neutral",
+        "description": "The dimension does not apply to this activity, for example hands-visible on A1."
+      }
+    ]
+  },
+  "dimension_groups": [
+    {
+      "key": "video",
+      "label": "Video",
+      "order": 1,
+      "dimensions": [
+        {
+          "key": "orientation",
+          "label": "Orientation",
+          "severity": "blocking",
+          "failure_code": "video_orientation",
+          "failure_reason": "The video is not in landscape orientation.",
+          "parent_hint": "Please hold the phone sideways (landscape) when recording.",
+          "measure": "boolean",
+          "expected": "landscape"
+        },
+        {
+          "key": "duration",
+          "label": "Duration",
+          "severity": "blocking",
+          "failure_code": "video_duration",
+          "failure_reason": "The recording is shorter or longer than this activity allows.",
+          "parent_hint": "Please record this activity for about the length shown on screen.",
+          "measure": "seconds",
+          "expected": "between the activity's min_duration_s and max_duration_s"
+        },
+        {
+          "key": "integrity",
+          "label": "File integrity",
+          "severity": "blocking",
+          "failure_code": "video_integrity",
+          "failure_reason": "The video file is truncated, corrupt or undecodable.",
+          "parent_hint": "The video did not upload correctly. Please record and upload it again.",
+          "measure": "boolean",
+          "expected": "decodable to the last frame"
+        },
+        {
+          "key": "resolution",
+          "label": "Resolution",
+          "severity": "warning",
+          "failure_code": "video_resolution",
+          "failure_reason": "The recording is below the 1080p minimum.",
+          "parent_hint": "Please set the camera to its highest quality if you can.",
+          "measure": "pixels",
+          "expected": "height at least 1080",
+          "provisional": true,
+          "provisional_note": "Held as a warning rather than blocking, so a usable 720p recording is analysed rather than discarded. NIEPMD to confirm."
+        },
+        {
+          "key": "frame_rate",
+          "label": "Frame rate",
+          "severity": "warning",
+          "failure_code": "video_frame_rate",
+          "failure_reason": "The frame rate is outside the expected range around 30 fps.",
+          "parent_hint": "No action needed - this is recorded for the clinical team.",
+          "measure": "fps",
+          "expected": "30 fps within tolerance"
+        }
+      ]
+    },
+    {
+      "key": "child",
+      "label": "Child",
+      "order": 2,
+      "dimensions": [
+        {
+          "key": "child_detected",
+          "label": "Child detected",
+          "severity": "blocking",
+          "failure_code": "child_not_detected",
+          "failure_reason": "No child could be detected in the recording.",
+          "parent_hint": "Please make sure your child is in the picture for the whole recording.",
+          "measure": "proportion_of_frames",
+          "expected": "detected in the majority of sampled frames"
+        },
+        {
+          "key": "face_visible",
+          "label": "Face visible",
+          "severity": "blocking",
+          "failure_code": "face_not_visible",
+          "failure_reason": "The child's face was not visible often enough to assess gaze and head orientation.",
+          "parent_hint": "Please place the camera so your child's face can be seen.",
+          "measure": "proportion_of_frames",
+          "expected": "face visible in a sufficient proportion of sampled frames"
+        },
+        {
+          "key": "body_visible",
+          "label": "Body visible",
+          "severity": "blocking",
+          "failure_code": "body_not_visible",
+          "failure_reason": "The child's upper body was not visible often enough.",
+          "parent_hint": "Please move the camera back so your child's head and body are both in the picture.",
+          "measure": "proportion_of_frames",
+          "expected": "upper body visible in a sufficient proportion of sampled frames"
+        },
+        {
+          "key": "hands_visible",
+          "label": "Hands visible when required",
+          "severity": "blocking",
+          "applies_when": "the activity sets hands_visible_required",
+          "failure_code": "hands_not_visible",
+          "failure_reason": "The child's hands were not visible often enough for an activity that depends on them.",
+          "parent_hint": "Please make sure your child's hands are in the picture.",
+          "measure": "proportion_of_frames",
+          "expected": "hands visible in a sufficient proportion of sampled frames",
+          "capability_note": "This dimension is downgraded to a warning when upper_limb_restricted is true, so a child who cannot use their hands is never failed for it."
+        },
+        {
+          "key": "parent_visible",
+          "label": "Parent visible",
+          "severity": "warning",
+          "failure_code": "parent_not_visible",
+          "failure_reason": "The parent was not visible often enough to score partner-directed behaviours.",
+          "parent_hint": "Please make sure you are also in the picture, not only your child.",
+          "measure": "proportion_of_frames",
+          "expected": "parent visible in a sufficient proportion of sampled frames"
+        }
+      ]
+    },
+    {
+      "key": "environment",
+      "label": "Environment",
+      "order": 3,
+      "dimensions": [
+        {
+          "key": "lighting",
+          "label": "Lighting",
+          "severity": "blocking",
+          "failure_code": "poor_lighting",
+          "failure_reason": "The recording is too dark or too strongly backlit to analyse.",
+          "parent_hint": "Please record in a brighter room, and avoid recording with a bright window behind your child.",
+          "measure": "score_0_1",
+          "expected": "adequate luminance without severe backlight"
+        },
+        {
+          "key": "excessive_movement",
+          "label": "Camera movement",
+          "severity": "blocking",
+          "failure_code": "excessive_movement",
+          "failure_reason": "The camera moved too much for reliable analysis.",
+          "parent_hint": "Please rest the phone on a stand or a stable surface.",
+          "measure": "score_0_1",
+          "expected": "camera motion below the stability threshold"
+        },
+        {
+          "key": "background_activity",
+          "label": "Background activity",
+          "severity": "warning",
+          "failure_code": "background_activity",
+          "failure_reason": "Other people or activity in the background may affect the analysis.",
+          "parent_hint": "If you can, record where no one else is moving around.",
+          "measure": "score_0_1",
+          "expected": "no sustained additional person or motion in the background"
+        }
+      ]
+    },
+    {
+      "key": "audio",
+      "label": "Audio",
+      "order": 4,
+      "dimensions": [
+        {
+          "key": "audio_available",
+          "label": "Audio available",
+          "severity": "blocking",
+          "applies_when": "the activity sets audio_required",
+          "failure_code": "audio_missing",
+          "failure_reason": "The recording has no usable audio track.",
+          "parent_hint": "Please check that the microphone is not covered or muted.",
+          "measure": "boolean",
+          "expected": "a decodable, non-silent audio track"
+        },
+        {
+          "key": "background_noise",
+          "label": "Background noise",
+          "severity": "warning",
+          "failure_code": "background_noise",
+          "failure_reason": "Background noise may affect vocalization detection.",
+          "parent_hint": "Please record in a quieter place, and switch off the television.",
+          "measure": "score_0_1",
+          "expected": "signal-to-noise ratio above the usable threshold"
+        },
+        {
+          "key": "multiple_speakers",
+          "label": "Multiple speakers",
+          "severity": "warning",
+          "failure_code": "multiple_speakers",
+          "failure_reason": "More than the child and one parent were speaking, which may affect vocal turn-taking measures.",
+          "parent_hint": "If you can, record with only you and your child in the room.",
+          "measure": "count",
+          "expected": "at most two speakers"
+        }
+      ]
+    }
+  ]
+}

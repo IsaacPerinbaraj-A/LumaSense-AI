@@ -24,9 +24,23 @@ env:
   NODE_VERSION: "22.20.0"
 
 jobs:
+  shared-codegen:
+    name: Shared - clinical spec validates and mirrors are in sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Validate packages/shared/spec and check the generated mirrors
+        # Standard library only - no install step needed. Fails if someone edited
+        # the specification without running the generator.
+        run: python packages/shared/codegen/generate.py --check
+
   python-lint:
     name: Python - ruff / black / mypy
     runs-on: ubuntu-latest
+    needs: shared-codegen
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -89,6 +103,8 @@ jobs:
         run: npm run lint
       - name: tsc --noEmit
         run: npm run typecheck
+      - name: tsc --noEmit (packages/shared/typescript)
+        run: npm run typecheck --workspace @lumasense/shared
 
   web-tests:
     name: Web - build + unit tests (MSW mock mode)

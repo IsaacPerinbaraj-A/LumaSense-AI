@@ -1,0 +1,41 @@
+{
+  "$comment": "Verbatim clinical wording (build spec 2.6, 2.9, 2.10, 2.11). English is contractual and MUST NOT be edited. Tamil lives in i18n/ta.json.",
+  "strings": [
+    {
+      "key": "disclaimer",
+      "verbatim_locked": true,
+      "en": "Decision support — not a replacement for clinical assessment.",
+      "spec_ref": "2.10",
+      "where_shown": ["every AI output screen", "every report", "every generated PDF"]
+    },
+    {
+      "key": "intervention_priorities_title",
+      "verbatim_locked": true,
+      "en": "Suggested intervention priorities for SLP review",
+      "spec_ref": "2.11",
+      "note": "Never render prescriptive wording such as 'the AI recommends treatment X'. The SLP is the clinical decision-maker.",
+      "forbidden_alternatives": [
+        "The AI recommends treatment X",
+        "Recommended treatment",
+        "Prescribed intervention"
+      ]
+    },
+    {
+      "key": "rerecord_message",
+      "verbatim_locked": true,
+      "en": "Please record this activity again.",
+      "spec_ref": "2.9",
+      "where_shown": [
+        "push notification to the parent app when QC fails",
+        "video card in the SLP workspace"
+      ]
+    },
+    {
+      "key": "not_physically_demonstrable",
+      "verbatim_locked": true,
+      "en": "Not physically demonstrable",
+      "spec_ref": "2.6",
+      "note": "Shown wherever a behaviour is masked by a capability flag. A masked behaviour is NEVER rendered as 0, as 'absent', or as 'not observed'."
+    }
+  ]
+}

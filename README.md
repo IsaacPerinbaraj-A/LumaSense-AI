@@ -133,8 +133,14 @@ lumasense-ai/
 
 ## The clinical model
 
-Single source of truth: `packages/shared` — defined once, generated into Python,
-TypeScript and Dart, never hand-duplicated.
+Single source of truth: [`packages/shared/spec`](packages/shared/spec) — defined
+once as JSON, generated into Python, TypeScript and Dart by
+[`packages/shared/codegen`](packages/shared/codegen), never hand-duplicated. CI
+fails if a spec edit lands without regenerating its mirrors:
+
+```bash
+python packages/shared/codegen/generate.py
+```
 
 **Six communication domains** — fixed order, used identically everywhere:
 
@@ -255,7 +261,7 @@ Each phase is one conventional commit, reviewed before the next begins.
 | Phase  | Scope                                                                                                                                                       | Status  |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | **P0** | Scaffold: monorepo, tooling (ruff, black, mypy, eslint, prettier, dart analyze), strict configs, `.gitignore`, CI (lint + laptop-safe tests), this README   | ✅ done |
-| P1     | `packages/shared`: clinical constants/enums single-source + generation into py/ts/dart; Pydantic schema set; feature-schema v1                              | ⬜      |
+| **P1** | `packages/shared`: clinical constants/enums single-source + generation into py/ts/dart; Pydantic schema set; feature-schema v1                              | ✅ done |
 | P2     | Database: full Alembic migration set; `seed_demo_data.py` — 2 SLPs, 1 researcher, 1 admin, 3 parents, 12 participants across G1–G3, videos in every status  | ⬜      |
 | P3     | API core: auth, users, participants, identity vault, consent, audit middleware, health                                                                      | ⬜      |
 | P4     | API clinical: baselines, ratings, overall levels, follow-up logic, notifications                                                                            | ⬜      |

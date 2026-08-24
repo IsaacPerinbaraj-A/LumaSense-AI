@@ -1,0 +1,20 @@
+{
+  "$comment": "SINGLE SOURCE OF TRUTH. Edit here, then run: python packages/shared/codegen/generate.py",
+  "product_name": "LumaSense AI",
+  "protocol_system_name": "MULCOM-AI",
+  "protocol_title": "Development and Validation of an AI-Based Communication Detection, Profiling and Prognostic System for Children with Multiple Disabilities",
+  "institution": "NIEPMD - National Institute for Empowerment of Persons with Multiple Disabilities, Chennai, India",
+  "spec_version": "1.0.0",
+  "feature_schema_version": "v1",
+  "report_title": "LumaSense AI Communication Report",
+  "participant_code_prefix_default": "MUL",
+  "participant_code_pattern": "^[A-Z]{2,5}-[0-9]{4,6}$",
+  "participant_code_example": "MUL-0001",
+  "mode_env_var": "LUMASENSE_MODE",
+  "mode_env_var_legacy_alias": "MULCOM_MODE",
+  "modes": ["mock", "real"],
+  "locales": ["en", "ta"],
+  "default_locale": "en",
+  "ta_review_required": true,
+  "ta_review_note": "Tamil strings are implemented so the EN/TA build is complete end-to-end. Every one requires native-speaker clinical review before field use; tracked in docs/CLINICAL_DECISIONS.md."
+}

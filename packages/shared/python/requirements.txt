@@ -1,0 +1,5 @@
+# ---------------------------------------------------------------------------
+# lumasense-shared runtime dependencies. Laptop-safe.
+# Pinned; every other Python package in the monorepo pins the same pydantic.
+# ---------------------------------------------------------------------------
+pydantic==2.10.6

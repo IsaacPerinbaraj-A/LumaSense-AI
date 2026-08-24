@@ -14,9 +14,19 @@ help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
 	 | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-22s\033[0m %s\n", $$1, $$2}'
 
+# --- [laptop] shared clinical model -----------------------------------------
+.PHONY: generate
+generate: ## [laptop] Regenerate py/ts/dart mirrors from packages/shared/spec
+	npx prettier --write "packages/shared/spec/**/*.json"
+	python packages/shared/codegen/generate.py
+
+.PHONY: generate-check
+generate-check: ## [laptop] Fail if any generated mirror is stale
+	python packages/shared/codegen/generate.py --check
+
 # --- [laptop] quality gates -------------------------------------------------
 .PHONY: lint
-lint: lint-py lint-web ## [laptop] Run every linter
+lint: generate-check lint-py lint-web ## [laptop] Run every linter
 
 .PHONY: lint-py
 lint-py: ## [laptop] ruff + black + mypy

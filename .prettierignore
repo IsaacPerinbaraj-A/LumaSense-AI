@@ -6,6 +6,8 @@ __pycache__/
 out/
 coverage/
 packages/shared/generated/
+packages/shared/typescript/src/generated/
+packages/shared/dart/
 package-lock.json
 pubspec.lock
 *.min.js

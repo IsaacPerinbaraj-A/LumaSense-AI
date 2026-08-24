@@ -9,6 +9,9 @@
     "npm": ">=10.0.0"
   },
   "packageManager": "npm@10.9.3",
+  "workspaces": [
+    "packages/shared/typescript"
+  ],
   "scripts": {
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

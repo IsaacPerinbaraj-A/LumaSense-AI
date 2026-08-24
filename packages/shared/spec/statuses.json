@@ -1,0 +1,282 @@
+{
+  "$comment": "Every status enum in the system, with its UI chip label and semantic colour token. Section 6 of the build spec requires consistent status colour coding across the web app; that consistency comes from these tokens being the only source.",
+  "enums": [
+    {
+      "key": "participant_status",
+      "label": "Participant status",
+      "spec_ref": "4.participants",
+      "values": [
+        {
+          "key": "active",
+          "label": "Active",
+          "color_token": "status-active",
+          "description": "Consented and in the study."
+        },
+        {
+          "key": "withdrawn",
+          "label": "Withdrawn",
+          "color_token": "status-withdrawn",
+          "description": "Consent withdrawn. Soft-deleted, a retention job is scheduled, and no new analysis may be started."
+        }
+      ],
+      "note": "There is no hard delete. Withdrawal is the only removal path."
+    },
+    {
+      "key": "video_status",
+      "label": "Video status",
+      "spec_ref": "4.videos",
+      "values": [
+        {
+          "key": "uploaded",
+          "label": "Uploaded",
+          "color_token": "status-neutral",
+          "terminal": false,
+          "description": "The upload completed and the object is in storage."
+        },
+        {
+          "key": "qc_pending",
+          "label": "QC pending",
+          "color_token": "status-pending",
+          "terminal": false,
+          "description": "Queued for automatic video quality control."
+        },
+        {
+          "key": "qc_failed",
+          "label": "QC failed",
+          "color_token": "status-error",
+          "terminal": true,
+          "description": "One or more blocking QC dimensions failed. A re-record is requested and the parent is notified."
+        },
+        {
+          "key": "processing",
+          "label": "Processing",
+          "color_token": "status-progress",
+          "terminal": false,
+          "description": "QC passed; behavioural feature extraction is running."
+        },
+        {
+          "key": "processed",
+          "label": "Processed",
+          "color_token": "status-success",
+          "terminal": true,
+          "description": "Behavioural features were extracted and stored."
+        },
+        {
+          "key": "error",
+          "label": "Error",
+          "color_token": "status-error",
+          "terminal": true,
+          "description": "The pipeline failed for a technical reason. Reprocessable by an admin."
+        }
+      ],
+      "transitions": [
+        { "from": "uploaded", "to": ["qc_pending", "error"] },
+        { "from": "qc_pending", "to": ["qc_failed", "processing", "error"] },
+        { "from": "qc_failed", "to": ["qc_pending"] },
+        { "from": "processing", "to": ["processed", "error"] },
+        { "from": "processed", "to": ["qc_pending"] },
+        { "from": "error", "to": ["qc_pending"] }
+      ],
+      "derived_chip": {
+        "key": "rerecord_requested",
+        "label": "Re-record requested",
+        "color_token": "status-warning",
+        "derived_from": "the videos.rerecord_requested boolean column, not from videos.status",
+        "description": "Shown instead of the status chip whenever a re-record has been requested, whether automatically after a QC failure or manually by the SLP."
+      }
+    },
+    {
+      "key": "uploaded_via",
+      "label": "Upload source",
+      "spec_ref": "4.recording_sessions",
+      "values": [
+        { "key": "mobile", "label": "Mobile app", "color_token": "status-neutral" },
+        { "key": "web", "label": "Web upload", "color_token": "status-neutral" }
+      ]
+    },
+    {
+      "key": "rating_source",
+      "label": "Rating source",
+      "spec_ref": "4.overall_levels",
+      "values": [
+        {
+          "key": "slp",
+          "label": "SLP",
+          "color_token": "source-slp",
+          "description": "Entered by a speech-language pathologist. Ground truth."
+        },
+        {
+          "key": "ai",
+          "label": "AI",
+          "color_token": "source-ai",
+          "description": "Predicted by LumaSense Profile. Decision support only; never overwrites an SLP rating."
+        }
+      ]
+    },
+    {
+      "key": "job_status",
+      "label": "Analysis job status",
+      "spec_ref": "5.media",
+      "values": [
+        { "key": "queued", "label": "Queued", "color_token": "status-pending", "terminal": false },
+        {
+          "key": "running",
+          "label": "Running",
+          "color_token": "status-progress",
+          "terminal": false
+        },
+        {
+          "key": "succeeded",
+          "label": "Succeeded",
+          "color_token": "status-success",
+          "terminal": true
+        },
+        { "key": "failed", "label": "Failed", "color_token": "status-error", "terminal": true },
+        {
+          "key": "cancelled",
+          "label": "Cancelled",
+          "color_token": "status-neutral",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "key": "job_stage",
+      "label": "Analysis pipeline stage",
+      "spec_ref": "5.media, 3.celery-queues",
+      "ordered": true,
+      "values": [
+        {
+          "key": "qc",
+          "label": "Quality control",
+          "order": 1,
+          "queue": "qc",
+          "description": "Automatic video QC across all four dimension groups."
+        },
+        {
+          "key": "detect",
+          "label": "Behavioural detection",
+          "order": 2,
+          "queue": "detect",
+          "description": "LumaSense Detect: gaze, pose, gesture, objects, audio, feature assembly."
+        },
+        {
+          "key": "profile",
+          "label": "Profiling and prediction",
+          "order": 3,
+          "queue": "profile",
+          "description": "LumaSense Profile and LumaSense Predict."
+        },
+        {
+          "key": "report_refresh",
+          "label": "Report refresh",
+          "order": 4,
+          "queue": "report",
+          "description": "Refreshes the report snapshot for the participant."
+        }
+      ]
+    },
+    {
+      "key": "notification_type",
+      "label": "Notification type",
+      "spec_ref": "4.notifications",
+      "values": [
+        {
+          "key": "rerecord",
+          "label": "Re-record requested",
+          "color_token": "status-warning",
+          "recipient_roles": ["parent"],
+          "push": true,
+          "body_wording_key": "rerecord_message",
+          "deep_links_to": "the activity that must be recorded again"
+        },
+        {
+          "key": "followup_due",
+          "label": "Follow-up due",
+          "color_token": "status-pending",
+          "recipient_roles": ["slp"],
+          "push": false
+        },
+        {
+          "key": "report_ready",
+          "label": "Report ready",
+          "color_token": "status-success",
+          "recipient_roles": ["slp"],
+          "push": false
+        },
+        {
+          "key": "upload_received",
+          "label": "Upload received",
+          "color_token": "status-neutral",
+          "recipient_roles": ["slp"],
+          "push": false
+        }
+      ]
+    },
+    {
+      "key": "audit_action",
+      "label": "Audited action",
+      "spec_ref": "2.12, 4.audit_log",
+      "note": "Every one of these actions writes an audit_log row. The list is exhaustive: if an action is not here, it is not audited, and adding an audited action means adding it here first.",
+      "values": [
+        { "key": "login", "label": "User logged in", "entity_type": "user" },
+        { "key": "login_failed", "label": "Login attempt failed", "entity_type": "user" },
+        { "key": "identity_read", "label": "Identity vault read", "entity_type": "participant" },
+        {
+          "key": "identity_write",
+          "label": "Identity vault written",
+          "entity_type": "participant"
+        },
+        { "key": "video_view", "label": "Video playback URL issued", "entity_type": "video" },
+        { "key": "video_download", "label": "Video downloaded", "entity_type": "video" },
+        { "key": "report_generate", "label": "Report generated", "entity_type": "report" },
+        { "key": "report_view", "label": "Report viewed or downloaded", "entity_type": "report" },
+        { "key": "consent_give", "label": "Consent given", "entity_type": "consent" },
+        { "key": "consent_withdraw", "label": "Consent withdrawn", "entity_type": "consent" },
+        {
+          "key": "participant_withdraw",
+          "label": "Participant withdrawn",
+          "entity_type": "participant"
+        },
+        {
+          "key": "rating_create",
+          "label": "Domain rating created",
+          "entity_type": "domain_rating"
+        },
+        { "key": "rating_edit", "label": "Domain rating edited", "entity_type": "domain_rating" },
+        {
+          "key": "overall_level_create",
+          "label": "Overall level recorded",
+          "entity_type": "overall_level"
+        },
+        {
+          "key": "overall_level_edit",
+          "label": "Overall level edited",
+          "entity_type": "overall_level"
+        },
+        {
+          "key": "baseline_create",
+          "label": "Clinical baseline created",
+          "entity_type": "clinical_baseline"
+        },
+        {
+          "key": "baseline_edit",
+          "label": "Clinical baseline edited",
+          "entity_type": "clinical_baseline"
+        },
+        { "key": "rerecord_request", "label": "Re-record requested", "entity_type": "video" },
+        { "key": "analysis_trigger", "label": "Analysis triggered", "entity_type": "video" },
+        { "key": "user_create", "label": "User account created", "entity_type": "user" },
+        { "key": "user_update", "label": "User account updated", "entity_type": "user" },
+        { "key": "user_deactivate", "label": "User account deactivated", "entity_type": "user" },
+        { "key": "password_reset", "label": "Password reset", "entity_type": "user" },
+        {
+          "key": "retention_purge",
+          "label": "Retention purge executed",
+          "entity_type": "participant"
+        },
+        { "key": "settings_change", "label": "System settings changed", "entity_type": "setting" }
+      ]
+    }
+  ]
+}

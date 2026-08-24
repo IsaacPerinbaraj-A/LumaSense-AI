@@ -1,0 +1,116 @@
+{
+  "$comment": "The six communication domains (build spec 2.1, research protocol section 6). FIXED ORDER - this ordering is used identically in every table, chart, form, report and API response across the whole system.",
+  "domains": [
+    {
+      "number": 1,
+      "key": "requesting",
+      "label": "Requesting / Proto-imperative communication",
+      "report_label": "Requesting",
+      "short_label": "Requesting",
+      "color_token": "domain-requesting",
+      "description": "Communicating a need or want, and acting to obtain a desired object.",
+      "includes": [
+        "requesting",
+        "reaching",
+        "pointing",
+        "obtaining desired objects",
+        "communicating a need or want"
+      ],
+      "primary_activities": ["a3"],
+      "contributing_activities": ["a3", "a5", "a2"]
+    },
+    {
+      "number": 2,
+      "key": "sharing",
+      "label": "Sharing / Proto-declarative communication",
+      "report_label": "Declarative communication",
+      "short_label": "Sharing",
+      "color_token": "domain-sharing",
+      "description": "Communicating for the sake of sharing experience rather than obtaining an object.",
+      "includes": [
+        "sharing attention",
+        "showing",
+        "directing another person's attention",
+        "sharing an object/event",
+        "alternating attention between person and object"
+      ],
+      "primary_activities": ["a2"],
+      "contributing_activities": ["a2", "a5"]
+    },
+    {
+      "number": 3,
+      "key": "rja",
+      "label": "Responding to Joint Attention (RJA)",
+      "report_label": "Joint attention",
+      "short_label": "RJA",
+      "color_token": "domain-rja",
+      "description": "Following another person's gaze or point, and shifting and maintaining attention on what they indicate.",
+      "includes": [
+        "following gaze",
+        "following pointing",
+        "shifting attention toward an indicated object",
+        "maintaining attention",
+        "returning attention to the communication partner"
+      ],
+      "primary_activities": ["a2"],
+      "contributing_activities": ["a2", "a5"]
+    },
+    {
+      "number": 4,
+      "key": "intentionality",
+      "label": "Communicative Intentionality",
+      "report_label": "Intentionality",
+      "short_label": "Intentionality",
+      "color_token": "domain-intentionality",
+      "description": "Whether communication is directed, purposeful and repaired when it fails.",
+      "includes": [
+        "initiation",
+        "persistence",
+        "response",
+        "repeated communication attempts",
+        "communication repair"
+      ],
+      "primary_activities": ["a5"],
+      "contributing_activities": ["a1", "a3", "a4", "a5"]
+    },
+    {
+      "number": 5,
+      "key": "imitation",
+      "label": "Imitation / Symbolic Foundations",
+      "report_label": "Imitation/symbolic foundations",
+      "short_label": "Imitation",
+      "color_token": "domain-imitation",
+      "description": "Reproducing modelled actions, and the functional and emerging symbolic use of objects.",
+      "includes": [
+        "motor imitation",
+        "gesture imitation",
+        "object imitation",
+        "functional object use",
+        "emerging symbolic behaviours"
+      ],
+      "primary_activities": ["a4"],
+      "contributing_activities": ["a4", "a5"]
+    },
+    {
+      "number": 6,
+      "key": "social_engagement",
+      "label": "Social Engagement",
+      "report_label": "Social engagement",
+      "short_label": "Social engagement",
+      "color_token": "domain-social-engagement",
+      "description": "Orientation to, and reciprocal exchange with, a communication partner.",
+      "includes": [
+        "social orientation",
+        "social gaze",
+        "shared engagement",
+        "turn-taking",
+        "reciprocity",
+        "social responsiveness"
+      ],
+      "primary_activities": ["a1", "a4"],
+      "contributing_activities": ["a1", "a2", "a4", "a5"]
+    }
+  ],
+  "source_framework_note": "The source clinical framework contains 44 behavioural items across these six domains. LumaSense AI retains the framework as its clinical foundation while substantially reducing the manual SLP coding required.",
+  "ordering_rule": "domains[].number is the canonical display order everywhere. Never sort domains alphabetically, by score, or by any other key."
+}

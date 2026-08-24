@@ -1,0 +1,162 @@
+{
+  "$comment": "Rating scales (build spec 2.2, 2.3). The domain rating scale is used identically for SLP-entered and AI-predicted ratings.",
+  "scales": [
+    {
+      "key": "domain_rating",
+      "label": "Domain rating",
+      "kind": "ordinal",
+      "min": 0,
+      "max": 3,
+      "spec_ref": "2.2",
+      "provisional": false,
+      "used_by": [
+        "SLP-entered domain ratings at every timepoint",
+        "AI-predicted domain ratings from LumaSense Profile"
+      ],
+      "note": "SLP-entered and AI-predicted ratings share this scale so they can be charted against each other.",
+      "values": [
+        {
+          "value": 0,
+          "key": "not_observed",
+          "label": "Not observed / not yet demonstrated",
+          "short_label": "Not observed",
+          "color_token": "rating-0"
+        },
+        {
+          "value": 1,
+          "key": "emerging",
+          "label": "Emerging",
+          "short_label": "Emerging",
+          "color_token": "rating-1"
+        },
+        {
+          "value": 2,
+          "key": "developing",
+          "label": "Developing",
+          "short_label": "Developing",
+          "color_token": "rating-2"
+        },
+        {
+          "value": 3,
+          "key": "established",
+          "label": "Established",
+          "short_label": "Established",
+          "color_token": "rating-3"
+        }
+      ]
+    },
+    {
+      "key": "overall_level",
+      "label": "Overall communication level",
+      "kind": "ordinal",
+      "min": 1,
+      "max": 5,
+      "spec_ref": "2.3",
+      "provisional": true,
+      "provisional_note": "Labels are provisional in the research protocol and are to be finalized through validation rather than assumed beforehand.",
+      "not_an_average": true,
+      "not_an_average_note": "The overall level is NOT the average of the six domain ratings. An average would obscure the clinically meaningful pattern (for example strong requesting with weak declarative communication). It is implemented as an ordinal classifier with a pluggable clinical decision-rule alternative.",
+      "values": [
+        {
+          "value": 1,
+          "key": "pre_intentional",
+          "label": "Pre-intentional",
+          "color_token": "level-1"
+        },
+        {
+          "value": 2,
+          "key": "intentional_pre_symbolic",
+          "label": "Intentional pre-symbolic",
+          "color_token": "level-2"
+        },
+        {
+          "value": 3,
+          "key": "conventional_gesture",
+          "label": "Conventional gesture communication",
+          "color_token": "level-3"
+        },
+        {
+          "value": 4,
+          "key": "symbolic_aac",
+          "label": "Symbolic/AAC communication",
+          "color_token": "level-4"
+        },
+        {
+          "value": 5,
+          "key": "emerging_spoken",
+          "label": "Emerging spoken communication",
+          "color_token": "level-5"
+        }
+      ]
+    },
+    {
+      "key": "prompt_level",
+      "label": "Prompt level required",
+      "kind": "ordinal",
+      "min": 0,
+      "max": 3,
+      "spec_ref": "2.8-A3, 2.8-A4",
+      "provisional": true,
+      "provisional_note": "The research protocol names 'prompt level' as an AI feature for A3 and A4 but does not enumerate it. This hierarchy follows the conventional least-to-most prompting sequence and requires SLP sign-off.",
+      "values": [
+        {
+          "value": 0,
+          "key": "none",
+          "label": "No prompt - spontaneous",
+          "color_token": "prompt-0"
+        },
+        {
+          "value": 1,
+          "key": "minimal_verbal",
+          "label": "Standardized minimal verbal prompt",
+          "color_token": "prompt-1"
+        },
+        {
+          "value": 2,
+          "key": "model",
+          "label": "Demonstration / model",
+          "color_token": "prompt-2"
+        },
+        {
+          "value": 3,
+          "key": "physical",
+          "label": "Physical assistance",
+          "color_token": "prompt-3"
+        }
+      ]
+    },
+    {
+      "key": "confidence_band",
+      "label": "Model confidence",
+      "kind": "banded",
+      "spec_ref": "2.3, research protocol section 14",
+      "provisional": true,
+      "provisional_note": "Thresholds are provisional and will be re-cut against the calibration curve once real data exists.",
+      "applies_to": "calibrated probability of the predicted class",
+      "values": [
+        {
+          "key": "low",
+          "label": "Low confidence",
+          "min_probability": 0.0,
+          "max_probability": 0.5,
+          "color_token": "confidence-low",
+          "ui_note": "Displayed with an explicit low-confidence warning; the SLP is told the model is uncertain."
+        },
+        {
+          "key": "moderate",
+          "label": "Moderate confidence",
+          "min_probability": 0.5,
+          "max_probability": 0.75,
+          "color_token": "confidence-moderate"
+        },
+        {
+          "key": "high",
+          "label": "High confidence",
+          "min_probability": 0.75,
+          "max_probability": 1.0,
+          "color_token": "confidence-high"
+        }
+      ]
+    }
+  ]
+}

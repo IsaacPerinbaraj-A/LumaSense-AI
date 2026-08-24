@@ -13,7 +13,7 @@ target-version = ["py312"]
 extend-exclude = '''
 /(
     \.venv
-  | packages/shared/generated
+  | packages/shared/python/lumasense_shared/generated
   | .*/alembic/versions
 )/
 '''
@@ -24,7 +24,7 @@ target-version = "py312"
 src = ["services/api", "services/worker", "pipeline", "ml", "packages/shared"]
 extend-exclude = [
     ".venv",
-    "packages/shared/generated",
+    "packages/shared/python/lumasense_shared/generated",
 ]
 
 [tool.ruff.lint]
@@ -67,6 +67,7 @@ check-typed-exception = true
 "**/test_*.py" = ["S101", "D103", "ANN201", "ANN001"]
 "**/conftest.py" = ["D103", "ANN201", "ANN001"]
 "scripts/*.py" = ["T20"]                               # CLI scripts may print
+"packages/shared/codegen/generate.py" = ["T20"]        # codegen CLI reports progress
 "ml/**/train.py" = ["T20"]
 "ml/**/evaluate.py" = ["T20"]
 "**/alembic/versions/*.py" = ["D103", "ANN201", "E501"]
@@ -77,6 +78,12 @@ known-first-party = ["lumasense_shared", "lumasense_api", "lumasense_worker", "l
 [tool.mypy]
 python_version = "3.12"
 strict = true
+# The monorepo has two import roots: the repository root (for
+# `packages.shared.codegen`) and `packages/shared/python` (for
+# `lumasense_shared`). Without explicit bases mypy resolves the codegen package
+# under two different module names. Mirrors conftest.py.
+explicit_package_bases = true
+mypy_path = "packages/shared/python"
 warn_unreachable = true
 warn_no_return = true
 disallow_any_generics = true
@@ -85,7 +92,7 @@ show_error_codes = true
 pretty = true
 plugins = ["pydantic.mypy"]
 exclude = [
-    '^packages/shared/generated/',
+    '^packages/shared/python/lumasense_shared/generated/',
     '/alembic/versions/',
     '^\.venv/',
 ]
@@ -135,7 +142,7 @@ norecursedirs = [
     "dist",
     "apps/mobile",
     "infra/volumes",
-    "packages/shared/generated",
+    "packages/shared/python/lumasense_shared/generated",
 ]
 addopts = "-ra --strict-markers --strict-config"
 markers = [

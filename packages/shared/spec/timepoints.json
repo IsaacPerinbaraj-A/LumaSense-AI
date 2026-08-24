@@ -1,0 +1,33 @@
+{
+  "$comment": "Assessment timepoints (build spec 2.7). At m6 and m12 the SLP re-enters the six domain ratings and the overall level; this is the ground truth for the prognostic models.",
+  "timepoints": [
+    {
+      "key": "baseline",
+      "label": "Baseline",
+      "order": 1,
+      "offset_months": 0,
+      "is_ground_truth_source": false,
+      "description": "First assessment. Clinical baseline, capability flags, six domain ratings and overall level are captured here."
+    },
+    {
+      "key": "m6",
+      "label": "6 months",
+      "order": 2,
+      "offset_months": 6,
+      "is_ground_truth_source": true,
+      "description": "Follow-up at baseline + 6 months. The SLP re-enters the six domain ratings and the overall level."
+    },
+    {
+      "key": "m12",
+      "label": "12 months",
+      "order": 3,
+      "offset_months": 12,
+      "is_ground_truth_source": true,
+      "description": "Follow-up at baseline + 12 months. The SLP re-enters the six domain ratings and the overall level."
+    }
+  ],
+  "prediction_horizons": ["m6", "m12"],
+  "followup_due_rule": "Follow-up due date = baseline assessment date + offset_months. Computed server-side; a management command flags due follow-ups and notifies the assigned SLP.",
+  "followup_window_days": 30,
+  "followup_overdue_after_days": 30
+}

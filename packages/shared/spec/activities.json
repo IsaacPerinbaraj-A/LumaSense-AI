@@ -1,0 +1,237 @@
+{
+  "$comment": "The five-activity video protocol (build spec 2.8, research protocol section 9). Every video is tagged with exactly one activity. Parent-facing instruction text is English here; Tamil lives in i18n/ta.json under the same keys.",
+  "recording_spec": {
+    "$comment": "Enforced by the mobile app camera screen (build spec 2.8 recording spec, 7) and re-checked by automatic video QC (2.9).",
+    "orientation": "landscape",
+    "min_height_px": 1080,
+    "target_fps": 30,
+    "fps_tolerance": 5,
+    "tripod_required": false,
+    "tripod_recommended": true,
+    "must_capture": [
+      "the child's face",
+      "the child's upper body",
+      "the child's hands when relevant",
+      "the parent",
+      "the relevant objects"
+    ],
+    "environment": [
+      "adequate lighting",
+      "relatively quiet",
+      "uncluttered",
+      "no television",
+      "no unnecessary people",
+      "no pets where possible"
+    ],
+    "total_protocol_duration_note": "Approximately 6-8 minutes across all five activities."
+  },
+  "activities": [
+    {
+      "number": 1,
+      "key": "a1",
+      "title": "Response to Name & Social Orientation",
+      "short_title": "Response to name",
+      "approx_duration_label": "about 1 minute",
+      "target_duration_s": 60,
+      "min_duration_s": 40,
+      "max_duration_s": 120,
+      "purpose": [
+        "social orientation",
+        "responsiveness",
+        "response latency",
+        "attention to communication partner",
+        "social response"
+      ],
+      "parent_instructions": [
+        "Let your child play naturally with a toy.",
+        "Call your child's name 2 to 3 times, leaving a clear pause between each call.",
+        "Do not touch or physically guide your child.",
+        "Wait after each call and let your child respond in their own time."
+      ],
+      "parent_warnings": [
+        "Do not touch or guide your child during this activity.",
+        "Do not repeat the name immediately - leave a pause so a slow response can still be seen."
+      ],
+      "parts": [
+        {
+          "key": "a1",
+          "label": "Response to name",
+          "description": "The parent calls the child's name 2 to 3 times with sufficient intervals."
+        }
+      ],
+      "primary_domains": ["social_engagement", "intentionality"],
+      "hands_visible_required": false,
+      "audio_required": true,
+      "audio_required_reason": "The name calls and any vocal response must be audible for this activity to be scoreable."
+    },
+    {
+      "number": 2,
+      "key": "a2",
+      "title": "Toy Presentation, Sharing & Joint Attention",
+      "short_title": "Toy presentation and joint attention",
+      "approx_duration_label": "about 1 to 1.5 minutes",
+      "target_duration_s": 90,
+      "min_duration_s": 60,
+      "max_duration_s": 180,
+      "purpose": [
+        "proto-declarative communication",
+        "responding to joint attention",
+        "social engagement"
+      ],
+      "protocol_note": "This is the primary activity for proto-declarative communication and RJA.",
+      "parent_instructions": [
+        "Part 1: show your child a toy they really like, and then wait.",
+        "Give your child time to react in their own way - do not prompt or ask questions.",
+        "Part 2: look at an object away from your child and point to it.",
+        "Do not physically turn your child or guide their hand."
+      ],
+      "parent_warnings": [
+        "Wait after presenting the toy. The pause is what the assessment measures.",
+        "Do not physically guide your child toward the object you point at."
+      ],
+      "parts": [
+        {
+          "key": "a2a",
+          "label": "Part A - Toy presentation",
+          "description": "The parent presents an attractive or preferred toy and waits for the child's spontaneous response."
+        },
+        {
+          "key": "a2b",
+          "label": "Part B - Embedded RJA probe",
+          "description": "The parent looks toward and points toward an object. The child is not physically guided."
+        }
+      ],
+      "primary_domains": ["sharing", "rja", "social_engagement"],
+      "hands_visible_required": true,
+      "audio_required": true
+    },
+    {
+      "number": 3,
+      "key": "a3",
+      "title": "Requesting a Desired Object",
+      "short_title": "Requesting",
+      "approx_duration_label": "about 1 to 1.5 minutes",
+      "target_duration_s": 90,
+      "min_duration_s": 60,
+      "max_duration_s": 180,
+      "purpose": [
+        "requesting",
+        "communicative intent",
+        "reaching",
+        "pointing",
+        "persistence",
+        "vocal requesting"
+      ],
+      "parent_instructions": [
+        "Place a toy your child likes where they can see it but cannot quite reach it.",
+        "Wait, and let your child try to ask for it in their own way.",
+        "Do not immediately ask \"What do you want?\".",
+        "If your child does not respond at all, one short standard prompt is allowed."
+      ],
+      "parent_warnings": [
+        "Do not immediately ask \"What do you want?\" - wait first.",
+        "Do not hand the toy over before your child has had time to communicate."
+      ],
+      "parts": [
+        {
+          "key": "a3",
+          "label": "Requesting",
+          "description": "A preferred toy is visible but placed just beyond the child's immediate reach. The parent waits. A standardized minimal prompt is allowed if required."
+        }
+      ],
+      "primary_domains": ["requesting"],
+      "secondary_domains": ["intentionality"],
+      "hands_visible_required": true,
+      "audio_required": true
+    },
+    {
+      "number": 4,
+      "key": "a4",
+      "title": "Social Play, Turn-Taking & Imitation",
+      "short_title": "Turn-taking and imitation",
+      "approx_duration_label": "about 1 to 1.5 minutes",
+      "target_duration_s": 90,
+      "min_duration_s": 60,
+      "max_duration_s": 180,
+      "purpose": [
+        "turn-taking",
+        "reciprocity",
+        "motor imitation",
+        "object imitation",
+        "gesture imitation"
+      ],
+      "materials": ["ball", "blocks", "car", "bubbles"],
+      "parent_instructions": [
+        "Part 1: play a back-and-forth game, for example roll a ball to your child, wait for them to respond, then offer another turn.",
+        "Part 2: show your child 2 to 3 simple actions and wait to see whether they copy you.",
+        "Try one action with your hands (clap or tap), one with an object (push the car or stack a block), and one gesture (wave).",
+        "Wait after each demonstration. Do not move your child's hands for them."
+      ],
+      "parent_warnings": [
+        "Wait for your child's turn - do not fill the pause.",
+        "Do not move your child's hands through the action for them."
+      ],
+      "parts": [
+        {
+          "key": "a4a",
+          "label": "Part A - Turn-taking",
+          "description": "Parent rolls the ball, the child responds, the parent waits, and another opportunity is offered."
+        },
+        {
+          "key": "a4b",
+          "label": "Part B - Embedded imitation probe",
+          "description": "The parent demonstrates 2 to 3 simple actions: motor (clap, tap), object (push car, stack block) and gesture (wave).",
+          "demonstration_types": [
+            { "key": "motor", "label": "Motor imitation", "examples": ["clap", "tap"] },
+            {
+              "key": "object",
+              "label": "Object imitation",
+              "examples": ["push car", "stack block"]
+            },
+            { "key": "gesture", "label": "Gesture imitation", "examples": ["wave"] }
+          ]
+        }
+      ],
+      "primary_domains": ["imitation", "social_engagement", "intentionality"],
+      "hands_visible_required": true,
+      "audio_required": true
+    },
+    {
+      "number": 5,
+      "key": "a5",
+      "title": "Naturalistic Free Play",
+      "short_title": "Free play",
+      "approx_duration_label": "about 2 to 3 minutes",
+      "target_duration_s": 150,
+      "min_duration_s": 120,
+      "max_duration_s": 240,
+      "purpose": ["spontaneous communication across all six domains"],
+      "protocol_note": "This is the most important activity for spontaneous communication, and the only activity that contributes to all six domains.",
+      "parent_instructions": [
+        "Put out a few age-appropriate toys.",
+        "Play with your child naturally. Follow your child's interests and respond to their communication.",
+        "Avoid asking a lot of questions or giving repeated commands."
+      ],
+      "parent_warnings": [
+        "Avoid excessive questioning and repeated commands - let your child lead."
+      ],
+      "parts": [
+        {
+          "key": "a5",
+          "label": "Naturalistic free play",
+          "description": "Standardized age-appropriate toys, with the parent following the child's interests and responding to their communication."
+        }
+      ],
+      "primary_domains": [
+        "requesting",
+        "sharing",
+        "rja",
+        "intentionality",
+        "imitation",
+        "social_engagement"
+      ],
+      "hands_visible_required": true,
+      "audio_required": true
+    }
+  ]
+}

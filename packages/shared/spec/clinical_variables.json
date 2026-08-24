@@ -1,0 +1,171 @@
+{
+  "$comment": "Baseline clinical variables (build spec 2.5, research protocol section 12A). All nine are REQUIRED on the SLP baseline form. The research protocol names each variable but does not enumerate its value set; every enumeration below is marked provisional and is registered in docs/CLINICAL_DECISIONS.md for SLP sign-off. Changing one is an edit here plus a codegen run.",
+  "variables": [
+    {
+      "order": 1,
+      "key": "age_months",
+      "label": "Age",
+      "type": "integer",
+      "unit": "months",
+      "required": true,
+      "min": 0,
+      "max": 216,
+      "provisional": true,
+      "provisional_note": "The 0-216 month (0-18 year) range is a safety bound, not a clinical inclusion criterion. NIEPMD to confirm the study age range.",
+      "help_text": "Chronological age in completed months at the baseline assessment."
+    },
+    {
+      "order": 2,
+      "key": "diagnosis_group",
+      "label": "Diagnosis / group",
+      "type": "enum",
+      "enum_source": "groups",
+      "required": true,
+      "provisional": false,
+      "help_text": "The participant group, as defined in the research protocol."
+    },
+    {
+      "order": 3,
+      "key": "developmental_level",
+      "label": "Developmental level",
+      "type": "enum",
+      "required": true,
+      "provisional": true,
+      "provisional_note": "Aligned to the conventional four-band severity classification of intellectual disability (DSM-5 / ICD-11). NIEPMD to confirm, or to request a developmental-age band in months instead.",
+      "values": [
+        { "key": "mild", "label": "Mild", "order": 1 },
+        { "key": "moderate", "label": "Moderate", "order": 2 },
+        { "key": "severe", "label": "Severe", "order": 3 },
+        { "key": "profound", "label": "Profound", "order": 4 },
+        { "key": "not_assessed", "label": "Not formally assessed", "order": 5, "is_unknown": true }
+      ]
+    },
+    {
+      "order": 4,
+      "key": "motor_status",
+      "label": "Motor status",
+      "type": "enum",
+      "required": true,
+      "provisional": true,
+      "provisional_note": "Functional descriptors are used rather than GMFCS levels, because GMFCS is validated for cerebral palsy (G1) and would not apply to G2 or G3. NIEPMD to confirm, or to request a G1-only GMFCS field.",
+      "values": [
+        { "key": "independent", "label": "Independent mobility", "order": 1 },
+        { "key": "minimal_support", "label": "Mobile with minimal support", "order": 2 },
+        {
+          "key": "moderate_support",
+          "label": "Mobile with moderate support or assistive device",
+          "order": 3
+        },
+        { "key": "dependent", "label": "Dependent for mobility", "order": 4 },
+        { "key": "not_assessed", "label": "Not formally assessed", "order": 5, "is_unknown": true }
+      ],
+      "informs_flags": ["pointing_possible", "reaching_possible"]
+    },
+    {
+      "order": 5,
+      "key": "upper_limb_functional_status",
+      "label": "Upper-limb functional status",
+      "type": "enum",
+      "required": true,
+      "provisional": true,
+      "provisional_note": "Aligned to the concept of the Manual Ability Classification System (MACS). NIEPMD to confirm the wording.",
+      "values": [
+        { "key": "functional_both_hands", "label": "Functional use of both hands", "order": 1 },
+        { "key": "functional_one_hand", "label": "Functional use of one hand", "order": 2 },
+        { "key": "limited_function", "label": "Limited functional use", "order": 3 },
+        { "key": "no_functional_use", "label": "No functional use", "order": 4 },
+        { "key": "not_assessed", "label": "Not formally assessed", "order": 5, "is_unknown": true }
+      ],
+      "informs_flags": ["pointing_possible", "reaching_possible", "upper_limb_restricted"]
+    },
+    {
+      "order": 6,
+      "key": "hearing_status",
+      "label": "Hearing status",
+      "type": "enum",
+      "required": true,
+      "provisional": true,
+      "provisional_note": "Framed by adequacy for the assessment rather than by audiometric threshold, because the capability flag it informs asks whether the child can hear their name being called. NIEPMD to confirm.",
+      "values": [
+        { "key": "adequate", "label": "Adequate for assessment", "order": 1 },
+        { "key": "impaired_aided", "label": "Impaired, adequately aided", "order": 2 },
+        { "key": "impaired_unaided", "label": "Impaired, not aided", "order": 3 },
+        { "key": "profound_loss", "label": "Profound hearing loss", "order": 4 },
+        { "key": "not_assessed", "label": "Not formally assessed", "order": 5, "is_unknown": true }
+      ],
+      "informs_flags": ["hearing_adequate"]
+    },
+    {
+      "order": 7,
+      "key": "vision_status",
+      "label": "Vision status",
+      "type": "enum",
+      "required": true,
+      "provisional": true,
+      "provisional_note": "Framed by adequacy for the assessment rather than by acuity, because the capability flag it informs asks whether the child can see the toys and the parent. NIEPMD to confirm.",
+      "values": [
+        { "key": "adequate", "label": "Adequate for assessment", "order": 1 },
+        { "key": "impaired_corrected", "label": "Impaired, adequately corrected", "order": 2 },
+        { "key": "impaired_uncorrected", "label": "Impaired, not corrected", "order": 3 },
+        {
+          "key": "profound_loss",
+          "label": "Blindness or profound visual impairment",
+          "order": 4
+        },
+        { "key": "not_assessed", "label": "Not formally assessed", "order": 5, "is_unknown": true }
+      ],
+      "informs_flags": ["vision_adequate"]
+    },
+    {
+      "order": 8,
+      "key": "current_communication_mode",
+      "label": "Current communication mode",
+      "type": "enum_multi",
+      "required": true,
+      "min_selected": 1,
+      "provisional": true,
+      "provisional_note": "Values are taken from the modalities listed in section 1 of the research protocol. Multi-select, because children commonly use several modes at once. NIEPMD to confirm.",
+      "values": [
+        { "key": "pre_intentional_behaviour", "label": "Pre-intentional behaviour", "order": 1 },
+        { "key": "eye_gaze", "label": "Eye gaze", "order": 2 },
+        { "key": "body_movement", "label": "Body movement", "order": 3 },
+        { "key": "reaching", "label": "Reaching", "order": 4 },
+        { "key": "pointing", "label": "Pointing", "order": 5 },
+        { "key": "gestures", "label": "Gestures", "order": 6 },
+        { "key": "vocalization", "label": "Vocalization", "order": 7 },
+        { "key": "showing_giving", "label": "Showing / giving / object exchange", "order": 8 },
+        { "key": "sign", "label": "Sign", "order": 9 },
+        { "key": "aac_low_tech", "label": "Low-tech AAC (picture board, symbols)", "order": 10 },
+        {
+          "key": "aac_high_tech",
+          "label": "High-tech AAC (speech-generating device)",
+          "order": 11
+        },
+        { "key": "single_words", "label": "Single words", "order": 12 },
+        { "key": "word_combinations", "label": "Word combinations", "order": 13 }
+      ],
+      "informs_flags": ["uses_aac"]
+    },
+    {
+      "order": 9,
+      "key": "aac_use_access",
+      "label": "AAC use / access",
+      "type": "enum",
+      "required": true,
+      "provisional": true,
+      "provisional_note": "Distinguishes access from active use, because a device that has been provided but is not in use has different prognostic meaning. NIEPMD to confirm.",
+      "values": [
+        { "key": "none", "label": "No AAC access", "order": 1 },
+        {
+          "key": "assessed_not_provided",
+          "label": "Assessed for AAC, not yet provided",
+          "order": 2
+        },
+        { "key": "provided_not_used", "label": "AAC provided, not in regular use", "order": 3 },
+        { "key": "in_active_use", "label": "AAC in active use", "order": 4 },
+        { "key": "not_assessed", "label": "Not formally assessed", "order": 5, "is_unknown": true }
+      ],
+      "informs_flags": ["uses_aac"]
+    }
+  ]
+}

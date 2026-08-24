@@ -1,0 +1,30 @@
+{
+  "$comment": "Participant groups (build spec 2.4, research protocol section 5).",
+  "groups": [
+    {
+      "key": "g1",
+      "code": "G1",
+      "label": "Intellectual Disability + Cerebral Palsy",
+      "short_label": "ID + CP",
+      "order": 1,
+      "clinical_note": "Motor and upper-limb capability flags are most often relevant in this group: communicative intent may be present while pointing or reaching is not physically demonstrable."
+    },
+    {
+      "key": "g2",
+      "code": "G2",
+      "label": "Intellectual Disability + Autism Spectrum Disorder",
+      "short_label": "ID + ASD",
+      "order": 2,
+      "clinical_note": "Joint attention and declarative communication are typically the discriminating domains in this group."
+    },
+    {
+      "key": "g3",
+      "code": "G3",
+      "label": "Intellectual Disability + Speech/Language Developmental Delay",
+      "short_label": "ID + SLDD",
+      "order": 3,
+      "clinical_note": "Vocal and speech-like behaviour features carry more signal in this group."
+    }
+  ],
+  "extension_note": "Additional multiple-disability groups may be added for later studies or external validation; adding one is an edit to this file plus a codegen run and an Alembic enum migration."
+}

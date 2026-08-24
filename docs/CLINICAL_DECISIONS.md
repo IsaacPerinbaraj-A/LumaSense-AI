@@ -52,7 +52,8 @@ documents and this codebase stay interoperable:
 ### 1.3 Verbatim clinical strings — **DECIDED, DO NOT EDIT**
 
 Reproduced character-for-character everywhere AI output is shown. They live in
-`packages/shared/spec/wording.json` and are asserted by tests:
+`packages/shared/spec/wording.json`, are asserted by the spec loader, and are
+asserted again by tests:
 
 - `Decision support — not a replacement for clinical assessment.`
 - `Suggested intervention priorities for SLP review`
@@ -61,16 +62,194 @@ Reproduced character-for-character everywhere AI output is shown. They live in
 
 ---
 
-## 2. Clinical value sets
+## 2. Clinical value sets — **PROVISIONAL**
 
-> Filled in by phase **P1**. Every enumeration the protocol names but does not
-> enumerate — developmental level, motor status, upper-limb functional status,
-> hearing status, vision status, current communication mode, AAC use/access — is
-> listed here with its provisional values and the standard it was aligned to.
+The research protocol names each baseline variable (section 12A) but does not
+enumerate its permitted values. The value sets below were chosen so the system
+runs end-to-end, are marked `"provisional": true` in
+`packages/shared/spec/clinical_variables.json`, and **need SLP sign-off**.
+
+Changing any of them is one edit to that file plus
+`python packages/shared/codegen/generate.py` — no call site changes.
+
+### 2.1 Age (variable 1)
+
+Stored in completed months. Bounded 0–216 (0–18 years) as a **safety bound, not a
+clinical inclusion criterion**.
+
+> **Question:** what is the study's actual age range?
+
+### 2.2 Developmental level (variable 3)
+
+`mild` · `moderate` · `severe` · `profound` · `not formally assessed`
+
+Aligned to the conventional four-band severity classification of intellectual
+disability (DSM-5 / ICD-11).
+
+> **Question:** is a severity band correct here, or should this instead record a
+> developmental age band in months?
+
+### 2.3 Motor status (variable 4)
+
+`independent mobility` · `mobile with minimal support` ·
+`mobile with moderate support or assistive device` · `dependent for mobility` ·
+`not formally assessed`
+
+Functional descriptors rather than GMFCS levels, because GMFCS is validated for
+cerebral palsy (G1) and would not apply to G2 or G3.
+
+> **Question:** confirm, or request a G1-only GMFCS field alongside this one.
+
+### 2.4 Upper-limb functional status (variable 5)
+
+`functional use of both hands` · `functional use of one hand` ·
+`limited functional use` · `no functional use` · `not formally assessed`
+
+Aligned to the concept of the Manual Ability Classification System (MACS).
+
+> **Question:** confirm the wording.
+
+### 2.5 Hearing status (variable 6)
+
+`adequate for assessment` · `impaired, adequately aided` · `impaired, not aided` ·
+`profound hearing loss` · `not formally assessed`
+
+Framed by **adequacy for the assessment** rather than by audiometric threshold,
+because the capability flag it informs asks whether the child can hear their name
+being called (activity A1).
+
+> **Question:** confirm, or supply audiometric bands.
+
+### 2.6 Vision status (variable 7)
+
+`adequate for assessment` · `impaired, adequately corrected` ·
+`impaired, not corrected` · `blindness or profound visual impairment` ·
+`not formally assessed`
+
+Framed by adequacy for the assessment rather than by acuity, for the same reason.
+
+> **Question:** confirm, or supply acuity bands.
+
+### 2.7 Current communication mode (variable 8) — multi-select
+
+`pre-intentional behaviour` · `eye gaze` · `body movement` · `reaching` ·
+`pointing` · `gestures` · `vocalization` · `showing / giving / object exchange` ·
+`sign` · `low-tech AAC` · `high-tech AAC` · `single words` · `word combinations`
+
+Taken from the modalities listed in section 1 of the research protocol.
+Multi-select, because children commonly use several modes at once.
+
+> **Question:** confirm the list and the multi-select decision.
+
+### 2.8 AAC use / access (variable 9)
+
+`no AAC access` · `assessed for AAC, not yet provided` ·
+`AAC provided, not in regular use` · `AAC in active use` · `not formally assessed`
+
+Distinguishes **access** from **active use**, because a device that has been
+provided but is not in use has different prognostic meaning.
+
+> **Question:** confirm.
+
+### 2.9 Prompt level — **PROVISIONAL**
+
+`no prompt (spontaneous)` · `standardized minimal verbal prompt` ·
+`demonstration / model` · `physical assistance`
+
+The protocol names "prompt level" as an AI feature for activities A3 and A4
+without enumerating it. This follows the conventional least-to-most prompting
+sequence.
+
+### 2.10 Confidence bands — **PROVISIONAL**
+
+`low` below 0.50 · `moderate` 0.50 to 0.75 · `high` 0.75 and above
+
+Thresholds will be re-cut against the calibration curve once real data exists. A
+`low` band triggers an explicit low-confidence warning in the UI.
+
+### 2.11 Overall communication level labels — **PROVISIONAL (by the protocol)**
+
+The five level labels are marked provisional in the research protocol itself
+(section 12C): _"These levels should be finalized through validation rather than
+assumed beforehand."_ They are implemented as specified and flagged provisional.
+
+### 2.12 Activity duration windows — **PROVISIONAL**
+
+The protocol gives approximate durations ("~1 min", "~1–1.5 min", "~2–3 min").
+The mobile app needs hard bounds, so each activity carries a `min ≤ target ≤ max`
+window. The five targets total 480 s, inside the protocol's stated 6–8 minutes.
+
+| Activity | Protocol   | min | target | max |
+| -------- | ---------- | --- | ------ | --- |
+| A1       | ~1 min     | 40  | 60     | 120 |
+| A2       | ~1–1.5 min | 60  | 90     | 180 |
+| A3       | ~1–1.5 min | 60  | 90     | 180 |
+| A4       | ~1–1.5 min | 60  | 90     | 180 |
+| A5       | ~2–3 min   | 120 | 150    | 240 |
+
+> **Question:** confirm the minimum durations in particular — a recording below
+> the minimum is rejected on device, so a bound set too high would reject usable
+> data from a child who disengages quickly.
+
+### 2.13 QC severity assignment — **PROVISIONAL**
+
+Ten QC dimensions block analysis and six are advisory warnings. Two decisions
+worth confirming:
+
+- **Resolution** is advisory, not blocking, so a usable 720p recording is analysed
+  rather than discarded.
+- **Hands visible** is downgraded from blocking to advisory when
+  `upper_limb_restricted` is true, so a child who cannot use their hands is never
+  failed for not showing them.
+
+### 2.14 Feature schema v1 — **PROVISIONAL**
+
+114 features across the five activities, plus six session-level fields. Every
+feature traces to a phrase in build spec 2.8 through its `protocol_feature` field.
+
+The capability requirements attached to each feature are the clinical judgement
+most worth reviewing, because they decide what gets masked for which child:
+
+- All A1 response-to-name features require `hearing_adequate` — a child who cannot
+  hear their name cannot be scored on responding to it.
+- All gaze features require `vision_adequate`; head-orientation features do not, so
+  RJA remains scoreable for a child with visual impairment.
+- Showing, sharing and giving require `reaching_possible`, since they involve
+  object transfer.
 
 ---
 
 ## 3. Open questions for the clinical team
 
-> Filled in as they arise. Each question blocks nothing: the system runs on the
-> provisional value, and the question is carried here until answered.
+Nothing here blocks development: the system runs on the provisional value and the
+question is carried until answered.
+
+| #   | Question                                                                                 | Affects    |
+| --- | ---------------------------------------------------------------------------------------- | ---------- |
+| 1   | What is the study's age range?                                                           | §2.1       |
+| 2   | Is "developmental level" a severity band or a developmental-age band?                    | §2.2       |
+| 3   | Should G1 carry a GMFCS field in addition to functional motor status?                    | §2.3       |
+| 4   | Are hearing and vision correctly framed by assessment adequacy rather than by threshold? | §2.5, §2.6 |
+| 5   | Are the per-activity minimum durations safe for children who disengage quickly?          | §2.12      |
+| 6   | Should sub-1080p recordings be rejected outright rather than analysed with a warning?    | §2.13      |
+| 7   | Are the capability requirements attached to each behavioural feature clinically correct? | §2.14      |
+| 8   | Who reviews the Tamil clinical terminology?                                              | §4         |
+| 9   | Should the `MUL-` participant-code prefix change now the product is named LumaSense AI?  | §1.2       |
+
+---
+
+## 4. Tamil localization — **REVIEW REQUIRED**
+
+`packages/shared/spec/i18n/ta.json` carries a complete Tamil translation of all
+264 translatable keys — domain names, rating scales, clinical variables, activity
+instructions, QC hints, statuses and the verbatim clinical strings. Coverage is
+enforced by the codegen: a spec string added without a Tamil translation fails the
+build, and a stale translation left behind after a deletion fails it too.
+
+The translations are machine-assisted and structurally validated, but **have not
+been reviewed by a native Tamil-speaking speech-language pathologist**. Clinical
+terminology in particular — the domain names, the rating-scale labels and the
+overall-level labels — needs a clinician's eye before field use.
+
+The parent-facing activity instructions matter most: they are what a parent reads
+while recording, and a mistranslated instruction changes what the video captures.

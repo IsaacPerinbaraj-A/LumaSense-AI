@@ -1,0 +1,132 @@
+{
+  "$comment": "Motor and sensory safeguards (build spec 2.6, research protocol section 25). THE CRITICAL RULE: a behaviour whose capability flag is not satisfied is MASKED - excluded from features and from profiling, never scored zero. The UI shows 'Not physically demonstrable' and never implies absent communication. Mock mode respects this rule too.",
+  "masking_rule": {
+    "statement": "A behaviour whose capability flag is not satisfied must be MASKED in features and in profiling (excluded, not scored zero), and the UI must show 'Not physically demonstrable' - never implying absent communication.",
+    "spec_ref": "2.6",
+    "distinguishes": ["Behaviour absent", "Behaviour cannot be physically demonstrated"],
+    "applies_to": [
+      "pipeline feature extraction (real mode)",
+      "pipeline feature extraction (mock mode)",
+      "ml feature engineering",
+      "ml profiling and prediction",
+      "web UI rendering",
+      "report and PDF rendering"
+    ],
+    "forbidden": [
+      "substituting 0 for a masked feature",
+      "imputing a masked feature from other children",
+      "counting a masked domain toward an average",
+      "displaying a masked behaviour as 'not observed'"
+    ]
+  },
+  "flags": [
+    {
+      "key": "pointing_possible",
+      "order": 1,
+      "label": "Pointing is physically possible",
+      "slp_question": "Is the child physically able to point?",
+      "role": "mask",
+      "polarity": "ability",
+      "masks_when": false,
+      "default": true,
+      "derived_hint_from": ["motor_status", "upper_limb_functional_status"],
+      "ui_note": "When false, every pointing feature and every pointing-dependent behaviour is masked and shown as 'Not physically demonstrable'."
+    },
+    {
+      "key": "reaching_possible",
+      "order": 2,
+      "label": "Reaching is physically possible",
+      "slp_question": "Is the child physically able to reach for an object?",
+      "role": "mask",
+      "polarity": "ability",
+      "masks_when": false,
+      "default": true,
+      "derived_hint_from": ["motor_status", "upper_limb_functional_status"],
+      "ui_note": "When false, reaching, showing, giving and object-transfer features are masked."
+    },
+    {
+      "key": "upper_limb_restricted",
+      "order": 3,
+      "label": "Upper-limb movement is restricted",
+      "slp_question": "Is the child's upper-limb movement restricted?",
+      "role": "mask",
+      "polarity": "restriction",
+      "masks_when": true,
+      "default": false,
+      "derived_hint_from": ["upper_limb_functional_status"],
+      "ui_note": "INVERTED POLARITY: this flag masks when TRUE. When true, manual gesture, clapping, tapping, stacking and object-manipulation features are masked."
+    },
+    {
+      "key": "vision_adequate",
+      "order": 4,
+      "label": "Vision is adequate for the assessment",
+      "slp_question": "Is the child's vision adequate to see the toys and the parent during the activities?",
+      "role": "mask",
+      "polarity": "ability",
+      "masks_when": false,
+      "default": true,
+      "derived_hint_from": ["vision_status"],
+      "ui_note": "When false, all gaze-based and gaze-shift features are masked. A child with visual impairment may demonstrate communicative intent without conventional gaze behaviours - the profile must not penalise this."
+    },
+    {
+      "key": "hearing_adequate",
+      "order": 5,
+      "label": "Hearing is adequate for the assessment",
+      "slp_question": "Is the child's hearing adequate to hear their name being called?",
+      "role": "mask",
+      "polarity": "ability",
+      "masks_when": false,
+      "default": true,
+      "derived_hint_from": ["hearing_status"],
+      "ui_note": "When false, the entire A1 response-to-name construct is masked: a child who cannot hear their name cannot be scored on responding to it."
+    },
+    {
+      "key": "uses_aac",
+      "order": 6,
+      "label": "Uses AAC",
+      "slp_question": "Does the child use or have access to AAC?",
+      "role": "context",
+      "polarity": "context",
+      "masks_when": null,
+      "default": false,
+      "derived_hint_from": ["aac_use_access", "current_communication_mode"],
+      "ui_note": "CONTEXT ONLY - this flag never masks anything. It tells the profile that requesting, sharing and intentionality may legitimately be expressed through an AAC device rather than through speech or gesture, and it is surfaced to the SLP alongside the profile."
+    }
+  ],
+  "capability_tags": {
+    "$comment": "Named capability requirements referenced by features and behaviours. Each tag resolves to a set of flag conditions that must ALL hold for the feature to be scoreable.",
+    "tags": [
+      {
+        "key": "requires_pointing",
+        "label": "Requires that pointing is physically possible",
+        "conditions": [
+          { "flag": "pointing_possible", "must_be": true },
+          { "flag": "upper_limb_restricted", "must_be": false }
+        ]
+      },
+      {
+        "key": "requires_reaching",
+        "label": "Requires that reaching is physically possible",
+        "conditions": [
+          { "flag": "reaching_possible", "must_be": true },
+          { "flag": "upper_limb_restricted", "must_be": false }
+        ]
+      },
+      {
+        "key": "requires_upper_limb",
+        "label": "Requires unrestricted upper-limb movement",
+        "conditions": [{ "flag": "upper_limb_restricted", "must_be": false }]
+      },
+      {
+        "key": "requires_vision",
+        "label": "Requires adequate vision",
+        "conditions": [{ "flag": "vision_adequate", "must_be": true }]
+      },
+      {
+        "key": "requires_hearing",
+        "label": "Requires adequate hearing",
+        "conditions": [{ "flag": "hearing_adequate", "must_be": true }]
+      }
+    ]
+  }
+}

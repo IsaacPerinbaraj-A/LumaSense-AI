@@ -21,6 +21,7 @@ export default tseslint.config(
       '**/out/**',
       '**/coverage/**',
       'packages/shared/generated/**',
+      'packages/shared/typescript/src/generated/**',
       'apps/mobile/**',
       'infra/volumes/**',
     ],

@@ -1,0 +1,33 @@
+{
+  "$comment": "Role-based access control (build spec 2.12).",
+  "roles": [
+    {
+      "key": "parent",
+      "label": "Parent",
+      "description": "Records the five activities in the mobile app and uploads them. Sees only their own child, and never sees AI output, profiles or predictions.",
+      "self_signup": false,
+      "provisioned_by": ["admin", "slp"]
+    },
+    {
+      "key": "slp",
+      "label": "Speech-language pathologist",
+      "description": "The clinical decision-maker. Enters baselines and domain ratings, reviews AI output, generates reports.",
+      "self_signup": false,
+      "provisioned_by": ["admin"]
+    },
+    {
+      "key": "researcher",
+      "label": "Researcher",
+      "description": "Reads pseudonymized aggregate data for analysis. Never reads the identity vault and never sees participant media.",
+      "self_signup": false,
+      "provisioned_by": ["admin"]
+    },
+    {
+      "key": "admin",
+      "label": "Administrator",
+      "description": "Manages users, consent versions, retention and purges. The only role that may read the identity vault, and every read is audit-logged.",
+      "self_signup": false,
+      "provisioned_by": ["admin"]
+    }
+  ]
+}

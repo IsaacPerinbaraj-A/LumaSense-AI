@@ -1,0 +1,17 @@
+# ---------------------------------------------------------------------------
+# lumasense_shared - the clinical model for the LumaSense AI parent app.
+#
+# Pure Dart, no Flutter dependency, so it can be unit-tested without a device.
+# Generated from packages/shared/spec by packages/shared/codegen.
+# ---------------------------------------------------------------------------
+name: lumasense_shared
+description: Shared clinical constants for the LumaSense AI parent app, generated from the specification.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dev_dependencies:
+  lints: ^5.1.1
+  test: ^1.25.15
