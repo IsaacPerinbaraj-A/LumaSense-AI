@@ -28,6 +28,7 @@ from ..generated.constants import (
     OverallLevel,
     PredictionHorizon,
     Timepoint,
+    UnratedReason,
 )
 from .base import AiOutputModel, LumaSenseModel, ParticipantCode, Probability, VersionString
 from .clinical import CapabilityFlagSet, DomainRatingSet, OverallLevelEntry
@@ -69,39 +70,66 @@ class ExplanationFactor(LumaSenseModel):
 class DomainProfileResult(LumaSenseModel):
     """The AI-predicted rating for one domain (build spec 2.1, 2.2, 2.6).
 
-    ``rating`` is ``None`` exactly when the domain could not be physically
-    demonstrated. In that case ``masked_by`` names the responsible capability
-    flags and the UI shows "Not physically demonstrable".
+    A domain with no rating must always say why, and the two reasons are
+    clinically different:
+
+    * ``masked`` - the child cannot physically demonstrate the behaviour. This is
+      permanent, is not a deficiency, and the UI shows "Not physically
+      demonstrable". ``masked_by`` names the responsible capability flags.
+    * ``insufficient_evidence`` - too few scoreable features reached this domain,
+      usually because an activity failed QC. This is temporary and actionable.
+
+    Collapsing them into one empty state would invite a re-record request for
+    something a re-recording cannot fix.
     """
 
     domain: Domain
     rating: DomainRating | None
     confidence: Probability | None = None
+    unrated_reason: UnratedReason | None = None
     masked_by: tuple[CapabilityFlag, ...] = ()
     masked_feature_keys: tuple[str, ...] = ()
     explanation: tuple[ExplanationFactor, ...] = ()
 
     @model_validator(mode="after")
-    def _masked_and_rated_are_exclusive(self) -> DomainProfileResult:
-        """A domain is either rated or masked - never both, never neither."""
-        if self.masked_by and self.rating is not None:
+    def _unrated_domains_say_why(self) -> DomainProfileResult:
+        """A domain is either rated, or unrated with a stated reason."""
+        if self.rating is not None:
+            if self.unrated_reason is not None:
+                raise ValueError(
+                    f"domain {self.domain.value} carries a rating and an unrated reason"
+                )
+            if self.masked_by:
+                raise ValueError(
+                    f"domain {self.domain.value} is masked by "
+                    f"{[f.value for f in self.masked_by]} and must not carry a rating "
+                    "(build spec 2.6)"
+                )
+            return self
+
+        if self.unrated_reason is None:
             raise ValueError(
-                f"domain {self.domain.value} is masked by {[f.value for f in self.masked_by]} "
-                "and must not carry a rating (build spec 2.6)"
+                f"domain {self.domain.value} has no rating and no reason; "
+                "an unrated domain must say why"
             )
-        if not self.masked_by and self.rating is None:
+        if self.unrated_reason is UnratedReason.MASKED and not self.masked_by:
             raise ValueError(
-                f"domain {self.domain.value} has no rating and no masking reason; "
-                "an unrateable domain must say why"
+                f"domain {self.domain.value} is reported as masked but names no "
+                "capability flag; the SLP must be told which limitation applies"
             )
-        if self.rating is None and self.confidence is not None:
-            raise ValueError("a masked domain must not carry a confidence value")
+        if self.confidence is not None:
+            raise ValueError("an unrated domain must not carry a confidence value")
         return self
 
     @property
     def is_masked(self) -> bool:
         """Whether this domain could not be physically demonstrated."""
-        return bool(self.masked_by)
+        return self.unrated_reason is UnratedReason.MASKED
+
+    @property
+    def needs_more_evidence(self) -> bool:
+        """Whether this domain is unrated only for want of usable recordings."""
+        return self.unrated_reason is UnratedReason.INSUFFICIENT_EVIDENCE
 
 
 class ProfileResult(AiOutputModel):
@@ -178,6 +206,9 @@ class DomainImprovementProbability(LumaSenseModel):
     lower: Probability | None = None
     upper: Probability | None = None
     masked_by: tuple[CapabilityFlag, ...] = ()
+    at_ceiling: bool = False
+    """True when the domain is already Established, so there is no higher rating
+    to move to. Distinct from a low probability: the question does not apply."""
 
     @model_validator(mode="after")
     def _interval_is_ordered_and_containing(self) -> DomainImprovementProbability:

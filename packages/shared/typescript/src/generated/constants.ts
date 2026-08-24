@@ -3,7 +3,7 @@
 //
 // Source of truth : packages/shared/spec/*.json
 // Generator       : packages/shared/codegen/emit_typescript.py
-// Spec digest     : 3cea81eefd2356b6
+// Spec digest     : 804ea9d5fdd4dff4
 //
 // Regenerate with : python packages/shared/codegen/generate.py
 // Verify in CI    : python packages/shared/codegen/generate.py --check
@@ -20,7 +20,7 @@ export const REPORT_TITLE = 'LumaSense AI Communication Report';
 export const PARTICIPANT_CODE_PREFIX_DEFAULT = 'MUL';
 export const PARTICIPANT_CODE_PATTERN = '^[A-Z]{2,5}-[0-9]{4,6}$';
 export const DEFAULT_LOCALE = 'en';
-export const SPEC_DIGEST = '3cea81eefd2356b6';
+export const SPEC_DIGEST = '804ea9d5fdd4dff4';
 export const LOCALES = ['en', 'ta'] as const;
 export type Locale = (typeof LOCALES)[number];
 
@@ -103,6 +103,10 @@ export type NotificationType = (typeof NOTIFICATION_TYPE_KEYS)[number];
 /** Audited action. */
 export const AUDIT_ACTION_KEYS = ['login', 'login_failed', 'identity_read', 'identity_write', 'video_view', 'video_download', 'report_generate', 'report_view', 'consent_give', 'consent_withdraw', 'participant_withdraw', 'rating_create', 'rating_edit', 'overall_level_create', 'overall_level_edit', 'baseline_create', 'baseline_edit', 'rerecord_request', 'analysis_trigger', 'user_create', 'user_update', 'user_deactivate', 'password_reset', 'retention_purge', 'settings_change'] as const;
 export type AuditAction = (typeof AUDIT_ACTION_KEYS)[number];
+
+/** Why a domain carries no rating. */
+export const UNRATED_REASON_KEYS = ['masked', 'insufficient_evidence'] as const;
+export type UnratedReason = (typeof UNRATED_REASON_KEYS)[number];
 
 /** Developmental level (build spec 2.5). */
 export const DEVELOPMENTAL_LEVEL_KEYS = ['mild', 'moderate', 'severe', 'profound', 'not_assessed'] as const;
@@ -602,6 +606,8 @@ export const STATUS_COLOR_TOKENS: Readonly<Record<string, string>> = {
   ['audit_action.password_reset']: 'status-neutral',
   ['audit_action.retention_purge']: 'status-neutral',
   ['audit_action.settings_change']: 'status-neutral',
+  ['unrated_reason.masked']: 'status-neutral',
+  ['unrated_reason.insufficient_evidence']: 'status-pending',
 } as const;
 
 /** Translatable message keys, mirrored from the spec i18n inventory. */

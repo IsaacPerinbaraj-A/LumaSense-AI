@@ -57,6 +57,7 @@ from .generated.constants import (
     RatingSource,
     Role,
     Timepoint,
+    UnratedReason,
     VideoStatus,
 )
 from .masking import (
@@ -116,6 +117,7 @@ __all__ = [
     "RatingSource",
     "Role",
     "Timepoint",
+    "UnratedReason",
     "VideoStatus",
     "apply_masking",
     "blocking_flags",

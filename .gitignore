@@ -108,7 +108,8 @@ mlartifacts/
 .dvc/cache/
 *.joblib
 *.pkl
-!ml/**/artifacts/demo/**
+ml/artifacts/trained/
+!ml/artifacts/demo/**
 
 # --- Service runtime state --------------------------------------------------
 infra/volumes/

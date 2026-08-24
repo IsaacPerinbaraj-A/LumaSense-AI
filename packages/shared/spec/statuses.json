@@ -70,12 +70,30 @@
         }
       ],
       "transitions": [
-        { "from": "uploaded", "to": ["qc_pending", "error"] },
-        { "from": "qc_pending", "to": ["qc_failed", "processing", "error"] },
-        { "from": "qc_failed", "to": ["qc_pending"] },
-        { "from": "processing", "to": ["processed", "error"] },
-        { "from": "processed", "to": ["qc_pending"] },
-        { "from": "error", "to": ["qc_pending"] }
+        {
+          "from": "uploaded",
+          "to": ["qc_pending", "error"]
+        },
+        {
+          "from": "qc_pending",
+          "to": ["qc_failed", "processing", "error"]
+        },
+        {
+          "from": "qc_failed",
+          "to": ["qc_pending"]
+        },
+        {
+          "from": "processing",
+          "to": ["processed", "error"]
+        },
+        {
+          "from": "processed",
+          "to": ["qc_pending"]
+        },
+        {
+          "from": "error",
+          "to": ["qc_pending"]
+        }
       ],
       "derived_chip": {
         "key": "rerecord_requested",
@@ -90,8 +108,16 @@
       "label": "Upload source",
       "spec_ref": "4.recording_sessions",
       "values": [
-        { "key": "mobile", "label": "Mobile app", "color_token": "status-neutral" },
-        { "key": "web", "label": "Web upload", "color_token": "status-neutral" }
+        {
+          "key": "mobile",
+          "label": "Mobile app",
+          "color_token": "status-neutral"
+        },
+        {
+          "key": "web",
+          "label": "Web upload",
+          "color_token": "status-neutral"
+        }
       ]
     },
     {
@@ -118,7 +144,12 @@
       "label": "Analysis job status",
       "spec_ref": "5.media",
       "values": [
-        { "key": "queued", "label": "Queued", "color_token": "status-pending", "terminal": false },
+        {
+          "key": "queued",
+          "label": "Queued",
+          "color_token": "status-pending",
+          "terminal": false
+        },
         {
           "key": "running",
           "label": "Running",
@@ -131,7 +162,12 @@
           "color_token": "status-success",
           "terminal": true
         },
-        { "key": "failed", "label": "Failed", "color_token": "status-error", "terminal": true },
+        {
+          "key": "failed",
+          "label": "Failed",
+          "color_token": "status-error",
+          "terminal": true
+        },
         {
           "key": "cancelled",
           "label": "Cancelled",
@@ -219,20 +255,56 @@
       "spec_ref": "2.12, 4.audit_log",
       "note": "Every one of these actions writes an audit_log row. The list is exhaustive: if an action is not here, it is not audited, and adding an audited action means adding it here first.",
       "values": [
-        { "key": "login", "label": "User logged in", "entity_type": "user" },
-        { "key": "login_failed", "label": "Login attempt failed", "entity_type": "user" },
-        { "key": "identity_read", "label": "Identity vault read", "entity_type": "participant" },
+        {
+          "key": "login",
+          "label": "User logged in",
+          "entity_type": "user"
+        },
+        {
+          "key": "login_failed",
+          "label": "Login attempt failed",
+          "entity_type": "user"
+        },
+        {
+          "key": "identity_read",
+          "label": "Identity vault read",
+          "entity_type": "participant"
+        },
         {
           "key": "identity_write",
           "label": "Identity vault written",
           "entity_type": "participant"
         },
-        { "key": "video_view", "label": "Video playback URL issued", "entity_type": "video" },
-        { "key": "video_download", "label": "Video downloaded", "entity_type": "video" },
-        { "key": "report_generate", "label": "Report generated", "entity_type": "report" },
-        { "key": "report_view", "label": "Report viewed or downloaded", "entity_type": "report" },
-        { "key": "consent_give", "label": "Consent given", "entity_type": "consent" },
-        { "key": "consent_withdraw", "label": "Consent withdrawn", "entity_type": "consent" },
+        {
+          "key": "video_view",
+          "label": "Video playback URL issued",
+          "entity_type": "video"
+        },
+        {
+          "key": "video_download",
+          "label": "Video downloaded",
+          "entity_type": "video"
+        },
+        {
+          "key": "report_generate",
+          "label": "Report generated",
+          "entity_type": "report"
+        },
+        {
+          "key": "report_view",
+          "label": "Report viewed or downloaded",
+          "entity_type": "report"
+        },
+        {
+          "key": "consent_give",
+          "label": "Consent given",
+          "entity_type": "consent"
+        },
+        {
+          "key": "consent_withdraw",
+          "label": "Consent withdrawn",
+          "entity_type": "consent"
+        },
         {
           "key": "participant_withdraw",
           "label": "Participant withdrawn",
@@ -243,7 +315,11 @@
           "label": "Domain rating created",
           "entity_type": "domain_rating"
         },
-        { "key": "rating_edit", "label": "Domain rating edited", "entity_type": "domain_rating" },
+        {
+          "key": "rating_edit",
+          "label": "Domain rating edited",
+          "entity_type": "domain_rating"
+        },
         {
           "key": "overall_level_create",
           "label": "Overall level recorded",
@@ -264,18 +340,68 @@
           "label": "Clinical baseline edited",
           "entity_type": "clinical_baseline"
         },
-        { "key": "rerecord_request", "label": "Re-record requested", "entity_type": "video" },
-        { "key": "analysis_trigger", "label": "Analysis triggered", "entity_type": "video" },
-        { "key": "user_create", "label": "User account created", "entity_type": "user" },
-        { "key": "user_update", "label": "User account updated", "entity_type": "user" },
-        { "key": "user_deactivate", "label": "User account deactivated", "entity_type": "user" },
-        { "key": "password_reset", "label": "Password reset", "entity_type": "user" },
+        {
+          "key": "rerecord_request",
+          "label": "Re-record requested",
+          "entity_type": "video"
+        },
+        {
+          "key": "analysis_trigger",
+          "label": "Analysis triggered",
+          "entity_type": "video"
+        },
+        {
+          "key": "user_create",
+          "label": "User account created",
+          "entity_type": "user"
+        },
+        {
+          "key": "user_update",
+          "label": "User account updated",
+          "entity_type": "user"
+        },
+        {
+          "key": "user_deactivate",
+          "label": "User account deactivated",
+          "entity_type": "user"
+        },
+        {
+          "key": "password_reset",
+          "label": "Password reset",
+          "entity_type": "user"
+        },
         {
           "key": "retention_purge",
           "label": "Retention purge executed",
           "entity_type": "participant"
         },
-        { "key": "settings_change", "label": "System settings changed", "entity_type": "setting" }
+        {
+          "key": "settings_change",
+          "label": "System settings changed",
+          "entity_type": "setting"
+        }
+      ]
+    },
+    {
+      "key": "unrated_reason",
+      "label": "Why a domain carries no rating",
+      "spec_ref": "2.6",
+      "note": "A domain with no rating must always say why, and the two reasons mean different things clinically. 'masked' is permanent and is not a deficiency: the child cannot physically demonstrate the behaviour. 'insufficient_evidence' is temporary and actionable: not enough usable recordings fed this domain yet. Collapsing them into one empty state would tell a parent to re-record for something a re-recording cannot fix.",
+      "values": [
+        {
+          "key": "masked",
+          "label": "Not physically demonstrable",
+          "color_token": "status-neutral",
+          "description": "Every contributing behaviour is masked by a capability flag (build spec 2.6).",
+          "actionable": false
+        },
+        {
+          "key": "insufficient_evidence",
+          "label": "Not enough evidence yet",
+          "color_token": "status-pending",
+          "description": "Too few scoreable features reached this domain. Usually one or more activities failed QC.",
+          "actionable": true
+        }
       ]
     }
   ]

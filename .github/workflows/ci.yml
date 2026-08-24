@@ -72,14 +72,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # pipeline/requirements.txt (torch, opencv, mediapipe) is deliberately
-          # NOT installed: mock mode must run without it, and the laptop-safety
-          # guard below proves it does.
+          # pipeline/requirements.txt (torch, opencv, mediapipe) and
+          # ml/requirements.txt (scikit-learn, xgboost, mlflow) are deliberately
+          # NOT installed. Mock mode and the shipped demo models must run without
+          # them, and the laptop-safety guard below proves it.
           for req in packages/shared/python/requirements.txt \
                      services/api/requirements.txt \
                      services/worker/requirements.txt \
                      pipeline/requirements-mock.txt \
-                     ml/requirements.txt; do
+                     ml/requirements-serve.txt; do
             if [ -f "$req" ]; then
               echo "::group::pip install -r $req"
               pip install -r "$req"

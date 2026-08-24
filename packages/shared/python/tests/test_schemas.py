@@ -30,6 +30,7 @@ from lumasense_shared import (
     QcOutcome,
     RatingSource,
     Timepoint,
+    UnratedReason,
 )
 from lumasense_shared.generated.constants import (
     QC_DIMENSIONS,
@@ -353,10 +354,33 @@ def test_masked_domain_must_not_carry_a_rating() -> None:
 
 
 @pytest.mark.laptop_safe
-def test_unrateable_domain_must_explain_itself() -> None:
-    """A domain with no rating and no masking reason is a bug, not an empty state."""
-    with pytest.raises(ValidationError, match="no rating and no masking reason"):
+def test_unrated_domain_must_explain_itself() -> None:
+    """A domain with no rating and no reason is a bug, not an empty state."""
+    with pytest.raises(ValidationError, match="no rating and no reason"):
         DomainProfileResult(domain=Domain.REQUESTING, rating=None)
+
+
+@pytest.mark.laptop_safe
+def test_masked_domain_must_name_the_responsible_flag() -> None:
+    """A masked domain without a flag tells the SLP nothing actionable."""
+    with pytest.raises(ValidationError, match="names no"):
+        DomainProfileResult(
+            domain=Domain.REQUESTING,
+            rating=None,
+            unrated_reason=UnratedReason.MASKED,
+        )
+
+
+@pytest.mark.laptop_safe
+def test_insufficient_evidence_is_distinct_from_masking() -> None:
+    """Thin evidence is temporary and actionable; masking is neither."""
+    thin = DomainProfileResult(
+        domain=Domain.RJA,
+        rating=None,
+        unrated_reason=UnratedReason.INSUFFICIENT_EVIDENCE,
+    )
+    assert thin.needs_more_evidence
+    assert not thin.is_masked
 
 
 @pytest.mark.laptop_safe
@@ -365,10 +389,12 @@ def test_masked_domain_is_reported_as_masked_not_zero() -> None:
     entry = DomainProfileResult(
         domain=Domain.REQUESTING,
         rating=None,
+        unrated_reason=UnratedReason.MASKED,
         masked_by=(CapabilityFlag.POINTING_POSSIBLE, CapabilityFlag.REACHING_POSSIBLE),
         masked_feature_keys=("a3.point.count", "a3.reach.count"),
     )
     assert entry.is_masked is True
+    assert entry.needs_more_evidence is False
     assert entry.rating is None
 
 

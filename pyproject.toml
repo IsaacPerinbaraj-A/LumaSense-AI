@@ -68,6 +68,10 @@ check-typed-exception = true
 "**/conftest.py" = ["D103", "ANN201", "ANN001"]
 "scripts/*.py" = ["T20"]                               # CLI scripts may print
 "packages/shared/codegen/generate.py" = ["T20"]        # codegen CLI reports progress
+"ml/tune_calibration.py" = ["T20"]                     # tuning CLI prints its table
+"ml/lumasense_ml/evaluate.py" = ["T20"]                # evaluation CLI prints its report
+"ml/lumasense_ml/profile/__init__.py" = ["A005"]       # LumaSense Profile; never imported as stdlib `profile`
+"ml/lumasense_ml/profile/*.py" = ["A005"]
 "ml/**/train.py" = ["T20"]
 "ml/**/evaluate.py" = ["T20"]
 "**/alembic/versions/*.py" = ["D103", "ANN201", "E501"]
@@ -83,7 +87,7 @@ strict = true
 # `lumasense_shared`). Without explicit bases mypy resolves the codegen package
 # under two different module names. Mirrors conftest.py.
 explicit_package_bases = true
-mypy_path = "packages/shared/python:pipeline"
+mypy_path = "packages/shared/python:pipeline:ml"
 warn_unreachable = true
 warn_no_return = true
 disallow_any_generics = true
@@ -125,6 +129,8 @@ module = [
     "lightgbm.*",
     "sklearn.*",
     "mlflow.*",
+    "matplotlib.*",
+    "mord.*",
     "weasyprint.*",
     "celery.*",
     "minio.*",

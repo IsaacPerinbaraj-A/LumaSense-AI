@@ -7,6 +7,7 @@
 # ---------------------------------------------------------------------------
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
+export PYTHONPATH := $(CURDIR):$(CURDIR)/packages/shared/python:$(CURDIR)/pipeline:$(CURDIR)/ml
 COMPOSE := docker compose -f infra/docker-compose.yml
 
 .PHONY: help
@@ -74,6 +75,20 @@ detect-demo-masked: ## [laptop] Same, for a child who cannot point or reach
 .PHONY: models
 models-verify: ## [workspace] Re-verify model weight checksums
 	bash scripts/download_models.sh --verify
+
+# --- [laptop] ml ------------------------------------------------------------
+.PHONY: ml-evaluate
+ml-evaluate: ## [laptop] Agreement + calibration report for Profile and Predict
+	python -m lumasense_ml.evaluate --cohort 250
+
+.PHONY: ml-refit-demo
+ml-refit-demo: ## [laptop] Refit the shipped demo model bundles
+	python -m lumasense_ml.profile.train --demo
+	python -m lumasense_ml.predict.train --demo
+
+.PHONY: ml-tune
+ml-tune: ## [laptop] Re-tune the confidence-calibration constant
+	python ml/tune_calibration.py
 
 # --- [laptop] web review ----------------------------------------------------
 .PHONY: web-dev

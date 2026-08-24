@@ -252,6 +252,8 @@
   "status.participant_status.withdrawn.label": "Withdrawn",
   "status.rating_source.ai.label": "AI",
   "status.rating_source.slp.label": "SLP",
+  "status.unrated_reason.insufficient_evidence.label": "Not enough evidence yet",
+  "status.unrated_reason.masked.label": "Not physically demonstrable",
   "status.uploaded_via.mobile.label": "Mobile app",
   "status.uploaded_via.web.label": "Web upload",
   "status.video_status.error.label": "Error",

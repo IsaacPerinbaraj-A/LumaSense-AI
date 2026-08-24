@@ -257,6 +257,8 @@
     "status.participant_status.withdrawn.label": "விலகியது",
     "status.rating_source.ai.label": "செயற்கை நுண்ணறிவு",
     "status.rating_source.slp.label": "பேச்சு-மொழி நிபுணர்",
+    "status.unrated_reason.insufficient_evidence.label": "இன்னும் போதுமான சான்று இல்லை",
+    "status.unrated_reason.masked.label": "உடல் ரீதியாக வெளிப்படுத்த இயலாதது",
     "status.uploaded_via.mobile.label": "செல்லிடப்பேசிச் செயலி",
     "status.uploaded_via.web.label": "இணையம் வழிப் பதிவேற்றம்",
     "status.video_status.error.label": "பிழை",
