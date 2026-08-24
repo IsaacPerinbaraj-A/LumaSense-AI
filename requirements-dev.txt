@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# MULCOM-AI — repo-wide Python developer tooling (linters, formatters, tests).
+# LumaSense AI — repo-wide Python developer tooling (linters, formatters, tests).
 # Laptop-safe: no torch, no opencv, no mediapipe, no model weights.
 #   pip install -r requirements-dev.txt
 # Runtime dependencies live in the per-service manifests:

@@ -1,5 +1,5 @@
 /**
- * MULCOM-AI — root ESLint flat configuration.
+ * LumaSense AI — root ESLint flat configuration.
  *
  * Applies to every TypeScript workspace in the monorepo. `apps/web` extends
  * this with the Next.js plugin set in Phase P8; `packages/shared/ts` inherits

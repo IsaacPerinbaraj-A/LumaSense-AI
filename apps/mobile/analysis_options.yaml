@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# MULCOM-AI parent app — Dart/Flutter static analysis (Section 9: strict typing).
+# LumaSense AI parent app — Dart/Flutter static analysis (Section 9: strict typing).
 # Run on the workspace PC:  cd apps/mobile && dart analyze --fatal-infos
 # ---------------------------------------------------------------------------
 include: package:flutter_lints/flutter.yaml

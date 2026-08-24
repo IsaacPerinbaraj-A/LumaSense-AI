@@ -1,4 +1,4 @@
-# apps/web — MULCOM-AI SLP web application
+# apps/web — LumaSense AI SLP web application
 
 **Phase:** P8 (foundation) → P9 (clinical) → P10 (media / AI / admin)
 

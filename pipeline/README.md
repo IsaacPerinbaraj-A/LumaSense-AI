@@ -1,4 +1,4 @@
-# pipeline — MULCOM DETECT
+# pipeline — LumaSense Detect
 
 **Phase:** P6 · **Real mode executes on the workspace PC GPU only.**
 
@@ -18,6 +18,6 @@ latencies, consistency, sequences — **activity-aware**, each of A1–A5 extrac
 its own Section 2.8 feature set.
 
 Every heavy import (`torch`, `cv2`, `mediapipe`, `mmdet`, `whisper`) is **lazy**
-and reachable only when `MULCOM_MODE=real`. The mock provider is deterministic
+and reachable only when `LUMASENSE_MODE=real`. The mock provider is deterministic
 per video id, activity-aware and capability-flag aware, and imports nothing
 heavy — so every pipeline module has a test that passes on the dev laptop.

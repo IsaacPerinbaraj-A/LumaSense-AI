@@ -4,7 +4,7 @@
 
 Queues: `qc`, `detect`, `profile`, `report`. The analysis chain is
 `qc → detect → profile → report-refresh`, dispatched through the
-`AnalysisProvider` interface so that `MULCOM_MODE=mock|real` changes **no
+`AnalysisProvider` interface so that `LUMASENSE_MODE=mock|real` changes **no
 calling code**.
 
 In `real` mode this service is the GPU consumer (`gpus: all` in

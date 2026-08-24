@@ -1,8 +1,8 @@
 {
-  "name": "mulcom-ai",
+  "name": "lumasense-ai",
   "version": "0.1.0",
   "private": true,
-  "description": "Talk Ahead / MULCOM-AI - AI-based communication detection, profiling and prognostic system for children with multiple disabilities (NIEPMD).",
+  "description": "LumaSense AI - AI-based communication detection, profiling and prognostic system for children with multiple disabilities (NIEPMD).",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=22.0.0",

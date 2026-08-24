@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# MULCOM-AI task runner.
+# LumaSense AI task runner.
 #
 # Targets marked [laptop] are safe on the 8 GB dev laptop (Section 1.2).
 # Targets marked [workspace] require the Ubuntu workspace PC with an NVIDIA GPU
@@ -42,15 +42,15 @@ lint-mobile: ## [workspace] dart format + flutter analyze
 
 .PHONY: test
 test: ## [laptop] Laptop-safe tests only (mock mode, no DB/GPU/network)
-	MULCOM_MODE=mock pytest -m "not gpu and not integration and not real_mode"
+	LUMASENSE_MODE=mock pytest -m "not gpu and not integration and not real_mode"
 
 .PHONY: test-integration
 test-integration: ## [workspace] Tests requiring postgres/redis/minio
-	MULCOM_MODE=mock pytest -m integration
+	LUMASENSE_MODE=mock pytest -m integration
 
 .PHONY: test-gpu
 test-gpu: ## [workspace] Real-mode pipeline tests (GPU + model weights)
-	MULCOM_MODE=real pytest -m "gpu or real_mode"
+	LUMASENSE_MODE=real pytest -m "gpu or real_mode"
 
 # --- [laptop] web review ----------------------------------------------------
 .PHONY: web-dev

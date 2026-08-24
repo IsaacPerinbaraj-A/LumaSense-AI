@@ -3,7 +3,7 @@ name: CI
 # ---------------------------------------------------------------------------
 # Laptop-safe CI only (build spec Section 1.2 / 1.3):
 #   * no GPU, no model weights, no docker-compose stack, no heavy AI imports
-#   * every Python test runs with MULCOM_MODE=mock
+#   * every Python test runs with LUMASENSE_MODE=mock
 #   * every web check runs with NEXT_PUBLIC_API_MODE=mock (MSW fixtures)
 # GPU, integration and real-mode suites run on the workspace PC only.
 # ---------------------------------------------------------------------------
@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  MULCOM_MODE: mock
+  LUMASENSE_MODE: mock
   PYTHON_VERSION: "3.12"
   NODE_VERSION: "22.20.0"
 

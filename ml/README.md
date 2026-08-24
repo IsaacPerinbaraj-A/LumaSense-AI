@@ -1,4 +1,4 @@
-# ml — MULCOM PROFILE + MULCOM PREDICT
+# ml — LumaSense Profile + LumaSense Predict
 
 **Phase:** P7 · CPU-only (no GPU required).
 

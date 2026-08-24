@@ -1,4 +1,4 @@
-# services/api — MULCOM-AI backend API
+# services/api — LumaSense AI backend API
 
 **Phase:** P3 (core) → P4 (clinical) → P5 (media + jobs)
 

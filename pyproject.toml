@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# MULCOM-AI — root Python tooling configuration.
+# LumaSense AI — root Python tooling configuration.
 #
 # This file configures ruff / black / mypy / pytest for EVERY Python package in
 # the monorepo (services/api, services/worker, pipeline, ml, packages/shared).
@@ -72,7 +72,7 @@ check-typed-exception = true
 "**/alembic/versions/*.py" = ["D103", "ANN201", "E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["mulcom_shared", "mulcom_api", "mulcom_worker", "mulcom_pipeline", "mulcom_ml"]
+known-first-party = ["lumasense_shared", "lumasense_api", "lumasense_worker", "lumasense_pipeline", "lumasense_ml"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -95,7 +95,7 @@ init_typed = true
 warn_required_dynamic_aliases = true
 
 # Heavy AI/ML libraries ship no (or partial) type stubs. They are imported
-# lazily and only in `MULCOM_MODE=real`; see Section 1.4 of the build spec.
+# lazily and only in `LUMASENSE_MODE=real`; see Section 1.4 of the build spec.
 [[tool.mypy.overrides]]
 module = [
     "cv2.*",
@@ -142,7 +142,7 @@ markers = [
     "laptop_safe: pure-logic test; no DB, no GPU, no network, no heavy imports (runs in CI and on the dev laptop)",
     "gpu: requires the workspace PC GPU and downloaded model weights (never runs in CI)",
     "integration: requires postgres/redis/minio via docker-compose (never runs on the dev laptop)",
-    "real_mode: requires MULCOM_MODE=real (never runs in CI)",
+    "real_mode: requires LUMASENSE_MODE=real (never runs in CI)",
 ]
 filterwarnings = ["error::DeprecationWarning"]
 asyncio_default_fixture_loop_scope = "function"

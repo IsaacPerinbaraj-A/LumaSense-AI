@@ -1,10 +1,19 @@
-# Talk Ahead — MULCOM-AI
+# LumaSense AI
 
 **Development and Validation of an AI-Based Communication Detection, Profiling and
 Prognostic System for Children with Multiple Disabilities**
 
 Built for **NIEPMD** — National Institute for Empowerment of Persons with Multiple
 Disabilities, Chennai, India.
+
+> **Naming.** _LumaSense AI_ is the product name. The NIEPMD research protocol
+> (`Talk Ahead`) refers to the same system as **MULCOM-AI**, and to its three AI
+> layers as MULCOM DETECT / PROFILE / PREDICT; those map one-to-one onto
+> **LumaSense Detect / Profile / Predict** here. Where the protocol fixes a literal
+> token — the `MUL-` participant-code prefix, the `MULCOM_MODE` environment
+> variable — that token is preserved or accepted as an alias, so protocol
+> documents and this codebase stay interoperable. See
+> [`docs/CLINICAL_DECISIONS.md`](docs/CLINICAL_DECISIONS.md).
 
 > **Decision support — not a replacement for clinical assessment.**
 
@@ -19,13 +28,13 @@ or sensory limitations may prevent a child from _demonstrating_ a behaviour they
 fully capable of intending. A child with cerebral palsy may have clear communicative
 intent and joint attention yet be unable to point.
 
-MULCOM-AI therefore separates three questions that are usually collapsed into one:
+LumaSense AI therefore separates three questions that are usually collapsed into one:
 
-| Layer     | Question                                                 | Component                         |
-| --------- | -------------------------------------------------------- | --------------------------------- |
-| Detection | _What happened in the video?_                            | **MULCOM DETECT** (deep learning) |
-| Profiling | _What does this pattern of behaviours indicate?_         | **MULCOM PROFILE** (ordinal ML)   |
-| Prognosis | _What outcome is associated with this baseline pattern?_ | **MULCOM PREDICT** (ML)           |
+| Layer     | Question                                                 | Component                            |
+| --------- | -------------------------------------------------------- | ------------------------------------ |
+| Detection | _What happened in the video?_                            | **LumaSense Detect** (deep learning) |
+| Profiling | _What does this pattern of behaviours indicate?_         | **LumaSense Profile** (ordinal ML)   |
+| Prognosis | _What outcome is associated with this baseline pattern?_ | **LumaSense Predict** (ML)           |
 
 Parents record five short standardized activities (~6–8 minutes total) in the mobile
 app. The system detects observable behaviours, profiles them across six communication
@@ -66,7 +75,7 @@ flowchart TD
     RR --> P
     QC -->|pass| DET
 
-    subgraph DETECT["MULCOM DETECT — pipeline/ (GPU)"]
+    subgraph DETECT["LumaSense Detect — pipeline/ (GPU)"]
         DET["gaze - pose - gesture<br/>objects - audio"]
         FEAT["Behavioural features, versioned JSON<br/>frequency - duration - latency<br/>consistency - sequence"]
         DET --> FEAT
@@ -82,8 +91,8 @@ flowchart TD
     CLIN --> PROF
 
     subgraph MLL["ml/"]
-        PROF["MULCOM PROFILE<br/>ordinal 0-3 per domain plus confidence<br/>overall level 1-5 plus uncertainty band"]
-        PRED["MULCOM PREDICT<br/>P(improvement) at m6 / m12<br/>overall and per domain"]
+        PROF["LumaSense Profile<br/>ordinal 0-3 per domain plus confidence<br/>overall level 1-5 plus uncertainty band"]
+        PRED["LumaSense Predict<br/>P(improvement) at m6 / m12<br/>overall and per domain"]
     end
 
     SLP6 --> PRED
@@ -93,7 +102,7 @@ flowchart TD
 
     subgraph WEBAPP["SLP web app — apps/web"]
         WEB["Workspace: Overview - Clinical - Ratings<br/>Videos - Profile - Prognosis - Report"]
-        RPT["MULCOM-AI Communication Report, PDF<br/>Suggested intervention priorities for SLP review"]
+        RPT["LumaSense AI Communication Report, PDF<br/>Suggested intervention priorities for SLP review"]
         WEB --> RPT
     end
 
@@ -105,15 +114,15 @@ flowchart TD
 ### Repository layout
 
 ```
-mulcom-ai/
+lumasense-ai/
 ├── apps/
 │   ├── mobile/          Flutter parent app — 5-activity guided recording
 │   └── web/             Next.js 14 SLP application
 ├── services/
 │   ├── api/             FastAPI  /api/v1
 │   └── worker/          Celery: qc · detect · profile · report
-├── pipeline/            MULCOM DETECT — qc, gaze, pose, gesture, objects, audio, features
-├── ml/                  MULCOM PROFILE + MULCOM PREDICT
+├── pipeline/            LumaSense Detect — qc, gaze, pose, gesture, objects, audio, features
+├── ml/                  LumaSense Profile + LumaSense Predict
 ├── packages/shared/     Section 2 enums & scales — defined once, generated to py/ts/dart
 ├── infra/               docker-compose, Dockerfiles, nginx, .env.example set
 ├── scripts/             seed_demo_data.py · download_models.sh · process_video.sh
@@ -181,8 +190,9 @@ demonstrated."_
 
 ## Mock mode — the whole system runs on a CPU-only laptop
 
-A global switch `MULCOM_MODE=mock|real` sits behind an `AnalysisProvider` interface, so
-switching modes changes **no calling code**.
+A global switch `LUMASENSE_MODE=mock|real` sits behind an `AnalysisProvider` interface, so
+switching modes changes **no calling code**. The protocol's original name for this
+switch, `MULCOM_MODE=mock|real`, is accepted as a legacy alias.
 
 |                                                                 | `mock`                                                              | `real`                               |
 | --------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------ |

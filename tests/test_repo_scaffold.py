@@ -77,8 +77,9 @@ def test_no_secrets_or_weights_are_tracked() -> None:
 
 @pytest.mark.laptop_safe
 def test_mode_switch_is_documented() -> None:
-    """The MULCOM_MODE=mock|real switch is documented in the root README."""
+    """Both mode switches, and the legacy MULCOM_MODE alias, are in the README."""
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "LUMASENSE_MODE=mock|real" in readme
     assert "MULCOM_MODE=mock|real" in readme
     assert "NEXT_PUBLIC_API_MODE=mock|real" in readme
 
