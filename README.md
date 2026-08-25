@@ -117,7 +117,7 @@ flowchart TD
 lumasense-ai/
 ├── apps/
 │   ├── mobile/          Flutter parent app — 5-activity guided recording
-│   └── web/             Next.js 14 SLP application
+│   └── web/             Next.js 16 SLP application
 ├── services/
 │   ├── api/             FastAPI  /api/v1
 │   └── worker/          Celery: qc · detect · profile · report
@@ -274,7 +274,7 @@ whichever way that decision goes.
 | P5†    | API media + jobs: tus, videos, MinIO, signed playback, Celery chain skeleton, job status, FCM sender stub                                                   | ⬜      |
 | **P6** | `pipeline/`: complete real implementations (never executed here) + complete mock provider + `download_models.sh` + mock-mode tests                          | ✅ done |
 | **P7** | `ml/`: capability-masked feature engineering, ordinal PROFILE, PREDICT, SHAP + MAPIE, synthetic generator, pre-fit demo artifacts, train/evaluate scripts   | ✅ done |
-| P8     | `apps/web` foundation: shell, auth, i18n, MSW fixtures for every endpoint incl. edge states, OpenAPI-generated client                                       | ⬜      |
+| **P8** | `apps/web` foundation: shell, auth, i18n, MSW fixtures for every endpoint incl. edge states, OpenAPI-generated client                                       | ✅ done |
 | P9     | `apps/web` clinical: dashboard, participants list, new-participant wizard, workspace Overview/Clinical/Ratings, follow-ups                                  | ⬜      |
 | P10    | `apps/web` media + AI + admin: Videos/Profile/Prognosis/Report tabs, uploads page, notifications, admin pages                                               | ⬜      |
 | P11    | `apps/mobile`: all screens, camera enforcement, on-device checks, tus client with offline queue, FCM, EN/TA, Dart API client                                | ⬜      |
@@ -288,7 +288,7 @@ whichever way that decision goes.
 | Layer    | Stack                                                                                                                                                        |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Mobile   | Flutter · MediaPipe tasks (on-device checks) · tus · `flutter_secure_storage` · FCM · EN/TA                                                                  |
-| Web      | Next.js 14 App Router · TypeScript strict · Tailwind · shadcn/ui · Recharts · react-hook-form + zod · TanStack Query · MSW · next-intl                       |
+| Web      | Next.js 16 App Router · TypeScript strict · Tailwind · shadcn/ui · Recharts · react-hook-form + zod · TanStack Query · MSW · next-intl                       |
 | Backend  | Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 · Alembic · PostgreSQL 16 · Redis · Celery · MinIO · tusd · JWT · WeasyPrint                              |
 | Pipeline | PyTorch · OpenCV · FFmpeg · MediaPipe Pose/Hands/Face Mesh · SixDRepNet · L2CS-Net · **YOLOX via MMDetection** · ByteTrack · Whisper · Silero VAD · pyannote |
 | ML       | scikit-learn · XGBoost · LightGBM · mord · SHAP · MAPIE · pandas · MLflow · DVC-ready                                                                        |

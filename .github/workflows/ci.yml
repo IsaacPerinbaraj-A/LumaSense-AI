@@ -114,12 +114,15 @@ jobs:
         run: npm run typecheck
       - name: tsc --noEmit (packages/shared/typescript)
         run: npm run typecheck --workspace @lumasense/shared
+      - name: tsc --noEmit (apps/web)
+        # The web app has its own tsconfig: JSX, the Next plugin and path
+        # aliases. The root project does not cover it.
+        run: npm run typecheck --workspace @lumasense/web
 
   web-tests:
     name: Web - build + unit tests (MSW mock mode)
     runs-on: ubuntu-latest
     needs: web-lint
-    if: ${{ hashFiles('apps/web/package.json') != '' }}
     env:
       NEXT_PUBLIC_API_MODE: mock
     steps:
@@ -129,8 +132,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm run test --workspace apps/web --if-present
-      - run: npm run build --workspace apps/web
+      - run: npm run test --workspace @lumasense/web
+      - run: npm run build --workspace @lumasense/web
 
   mobile-analyze:
     name: Mobile - dart analyze
@@ -154,6 +157,21 @@ jobs:
       - name: flutter test
         working-directory: apps/mobile
         run: flutter test
+
+  dependency-audit:
+    name: Guard - no known vulnerable dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: npm audit
+        # The stack was moved to Next 16 to reach zero advisories; this keeps it
+        # there. Decisions and mitigations are in docs/SECURITY_NOTES.md.
+        run: npm audit --audit-level=moderate
 
   secrets-scan:
     name: Guard - no committed secrets or model weights

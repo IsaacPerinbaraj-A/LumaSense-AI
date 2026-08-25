@@ -23,6 +23,9 @@ export default tseslint.config(
       'packages/shared/generated/**',
       'packages/shared/typescript/src/generated/**',
       'apps/mobile/**',
+      'apps/web/.next/**',
+      // Vendored by `msw init`; not ours to lint.
+      'apps/web/public/**',
       'infra/volumes/**',
     ],
   },
@@ -51,7 +54,7 @@ export default tseslint.config(
   },
   {
     // Config files and mocks are not part of a tsconfig project graph.
-    files: ['**/*.config.{js,mjs,cjs,ts}', '**/mocks/**/*.ts'],
+    files: ['**/*.config.{js,mjs,cjs,ts,mts,cts}'],
     ...tseslint.configs.disableTypeChecked,
   },
   prettier,

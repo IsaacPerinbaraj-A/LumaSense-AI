@@ -93,7 +93,15 @@ ml-tune: ## [laptop] Re-tune the confidence-calibration constant
 # --- [laptop] web review ----------------------------------------------------
 .PHONY: web-dev
 web-dev: ## [laptop] Next.js dev server against MSW mock fixtures
-	NEXT_PUBLIC_API_MODE=mock npm run dev --workspace apps/web
+	NEXT_PUBLIC_API_MODE=mock npm run dev --workspace @lumasense/web
+
+.PHONY: web-test
+web-test: ## [laptop] Web test suite (mock API, tokens, i18n parity)
+	npm run test --workspace @lumasense/web
+
+.PHONY: web-build
+web-build: ## [laptop] Production build of the SLP web app
+	NEXT_PUBLIC_API_MODE=mock npm run build --workspace @lumasense/web
 
 # --- [workspace] stack ------------------------------------------------------
 .PHONY: up

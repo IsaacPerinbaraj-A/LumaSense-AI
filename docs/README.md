@@ -3,6 +3,7 @@
 | Document                | Phase | Contents                                                          |
 | ----------------------- | ----- | ----------------------------------------------------------------- |
 | `CLINICAL_DECISIONS.md` | P0    | Naming decisions, provisional clinical value sets, open questions |
+| `SECURITY_NOTES.md`     | P8    | Dependency-security decisions, mitigations, open items            |
 | `WORKSPACE_SETUP.md`    | P12   | Exact first-run command sequence on the workspace PC              |
 | `RUNBOOK.md`            | P12   | Operate, reprocess a video, backups, purge, model retrain         |
 | `API.md`                | P12   | Endpoint reference generated from the OpenAPI schema              |

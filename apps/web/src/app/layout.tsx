@@ -1,0 +1,47 @@
+/**
+ * Root layout.
+ *
+ * `lang` is set from the resolved locale so screen readers announce Tamil with
+ * the right voice and the Tamil font stack applies - an app that switches
+ * language without switching `lang` is only half translated.
+ */
+import type { Metadata, Viewport } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getMessages } from 'next-intl/server';
+
+import { Providers } from './providers';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: 'LumaSense AI',
+  description:
+    'AI-based communication detection, profiling and prognostic system for children with multiple disabilities. NIEPMD, Chennai.',
+  // Children's clinical data: never indexed, never previewed by a crawler.
+  robots: { index: false, follow: false, nocache: true },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  // Never block zoom: pinch-zoom is an accessibility requirement, not a nuisance.
+  maximumScale: 5,
+};
+
+export default async function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}): Promise<React.JSX.Element> {
+  const locale = await getLocale();
+  const messages = await getMessages();
+
+  return (
+    <html lang={locale} suppressHydrationWarning>
+      <body className="min-h-screen antialiased">
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <Providers>{children}</Providers>
+        </NextIntlClientProvider>
+      </body>
+    </html>
+  );
+}

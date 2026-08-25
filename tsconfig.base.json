@@ -34,6 +34,10 @@
     ".next",
     "out",
     "apps/mobile",
+    // apps/web carries its own tsconfig: JSX, the Next plugin, `@/*` aliases and
+    // the generated next-env types. Checking it from here would apply the wrong
+    // compiler options. CI runs `typecheck --workspace @lumasense/web` instead.
+    "apps/web",
     "packages/shared/generated"
   ]
 }

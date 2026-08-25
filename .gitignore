@@ -119,6 +119,11 @@ tusd-data/
 *.log
 logs/
 
+# --- Assistant-tool scaffolding ---------------------------------------------
+# `next dev` writes a CLAUDE.md that only re-points at AGENTS.md. AGENTS.md is
+# tracked; the pointer file is regenerated on every dev run and is not ours.
+apps/web/CLAUDE.md
+
 # --- Editors / OS -----------------------------------------------------------
 .vscode/
 !.vscode/extensions.json
