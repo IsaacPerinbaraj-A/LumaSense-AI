@@ -184,6 +184,11 @@ ClinicalDep = Annotated[CurrentActor, Depends(require_roles(*CLINICAL_ROLES))]
 #: An SLP or administrator. Anything that writes clinical records.
 ClinicianDep = Annotated[CurrentActor, Depends(require_roles(Role.SLP, Role.ADMIN))]
 
+#: Anyone permitted to see participant media. Researchers are absent by
+#: design: they read pseudonymised aggregate data, and video identifies a
+#: child however it is stored.
+MediaDep = Annotated[CurrentActor, Depends(require_roles(*MEDIA_ROLES))]
+
 
 def client_ip(request: Request) -> str | None:
     """Best-effort caller address for the audit log.

@@ -23,8 +23,10 @@ from lumasense_api.api.routers import (
     followups,
     health,
     identity,
+    media,
     participants,
     ratings,
+    results,
     users,
 )
 from lumasense_api.db.session import dispose_engine
@@ -111,7 +113,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_error_handlers(app)
 
-    for module in (health, auth, users, participants, identity, ratings, followups):
+    for module in (
+        health,
+        auth,
+        users,
+        participants,
+        identity,
+        ratings,
+        followups,
+        media,
+        results,
+    ):
         app.include_router(module.router, prefix=API_PREFIX)
 
     return app

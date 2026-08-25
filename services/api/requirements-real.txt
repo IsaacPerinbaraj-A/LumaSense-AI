@@ -1,0 +1,26 @@
+# ---------------------------------------------------------------------------
+# LumaSense AI - services/api, real-mode extras.
+#
+#   pip install -r services/api/requirements.txt -r services/api/requirements-real.txt
+#
+# NOT installed on the development laptop and NOT installed in CI. Every library
+# here expects a running server - a bucket, a broker, a font stack. Mock mode
+# needs none of them, and services/api/tests/test_laptop_safety.py proves it by
+# checking that importing the API loads none of these modules.
+#
+# These run on the workspace PC and in the P12 container.
+# ---------------------------------------------------------------------------
+
+# Object storage for participant video. Reached only through
+# lumasense_api.storage, which imports it lazily.
+minio==7.2.20
+
+# Task queue for the analysis chain, and its Redis broker.
+celery==5.6.1
+redis==7.1.1
+
+# PDF reports (P12 wires the templates).
+weasyprint==67.0
+
+# Push notifications to the parent app (P11 completes the transport).
+firebase-admin==7.4.0

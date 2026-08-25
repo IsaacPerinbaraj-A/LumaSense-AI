@@ -5,8 +5,10 @@ from lumasense_api.api.routers import (
     followups,
     health,
     identity,
+    media,
     participants,
     ratings,
+    results,
     users,
 )
 
@@ -15,7 +17,9 @@ __all__ = [
     "followups",
     "health",
     "identity",
+    "media",
     "participants",
     "ratings",
+    "results",
     "users",
 ]

@@ -147,6 +147,35 @@ class Settings(BaseSettings):
         ),
     )
 
+    # --- object storage (real mode only) ------------------------------------
+
+    minio_endpoint: str = Field(default="", description="host:port of the MinIO server")
+    minio_access_key: SecretStr | None = Field(default=None)
+    minio_secret_key: SecretStr | None = Field(default=None)
+    minio_bucket: str = Field(default="lumasense-media")
+    minio_secure: bool = Field(default=True, description="TLS to MinIO")
+
+    #: Where the tusd sidecar accepts resumable uploads. The API never proxies
+    #: video bytes; it hands the client this endpoint and records the result.
+    tus_endpoint: str = Field(default="", description="public URL of the tusd sidecar")
+
+    #: Shared secret tusd presents when calling the completion hook. The hook
+    #: writes rows on behalf of an upload nobody is authenticated for, so it is
+    #: the one place a static credential is the right answer.
+    tus_hook_secret: SecretStr | None = Field(default=None)
+
+    # --- job queue (real mode only) -----------------------------------------
+
+    celery_broker_url: str = Field(default="", description="Redis URL for Celery")
+    celery_result_backend: str = Field(default="")
+
+    # --- push notifications (real mode only) --------------------------------
+
+    fcm_credentials_path: str = Field(
+        default="",
+        description="Service-account JSON for Firebase Cloud Messaging",
+    )
+
     # --- retention ---------------------------------------------------------
 
     retention_days: int = Field(

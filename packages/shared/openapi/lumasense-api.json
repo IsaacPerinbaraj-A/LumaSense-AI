@@ -13,6 +13,144 @@
         "title": "AacUseAccess",
         "type": "string"
       },
+      "Activity": {
+        "description": "The five protocol activities (build spec 2.8).",
+        "enum": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5"
+        ],
+        "title": "Activity",
+        "type": "string"
+      },
+      "AnalysisAccepted": {
+        "additionalProperties": false,
+        "description": "The response to requesting analysis.",
+        "properties": {
+          "correlation_id": {
+            "title": "Correlation Id",
+            "type": "string"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/JobStage"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "video_id": {
+            "title": "Video Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video_id",
+          "correlation_id",
+          "stages",
+          "mode"
+        ],
+        "title": "AnalysisAccepted",
+        "type": "object"
+      },
+      "AnalysisJob": {
+        "additionalProperties": false,
+        "description": "One stage of processing.",
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "queued_at": {
+            "format": "date-time",
+            "title": "Queued At",
+            "type": "string"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/JobStage"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "video_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Id"
+          }
+        },
+        "required": [
+          "id",
+          "video_id",
+          "stage",
+          "status",
+          "attempts",
+          "queued_at",
+          "started_at",
+          "finished_at",
+          "error"
+        ],
+        "title": "AnalysisJob",
+        "type": "object"
+      },
+      "AnalysisMode": {
+        "description": "Global mock/real switch (build spec 1.4).",
+        "enum": [
+          "mock",
+          "real"
+        ],
+        "title": "AnalysisMode",
+        "type": "string"
+      },
       "ApiErrorBody": {
         "additionalProperties": false,
         "description": "The error envelope every endpoint uses.\n\n``detail`` is a stable machine code, not a sentence: the web app renders it\nthrough the translation catalogue so the message reaches a Tamil-speaking\nclinician in Tamil.",
@@ -573,6 +711,142 @@
         "title": "DomainEvidenceInfo",
         "type": "object"
       },
+      "DomainImprovementProbability": {
+        "additionalProperties": false,
+        "description": "One domain's probability of improving.",
+        "properties": {
+          "at_ceiling": {
+            "title": "At Ceiling",
+            "type": "boolean"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/Domain"
+          },
+          "lower": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower"
+          },
+          "masked_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Masked By",
+            "type": "array"
+          },
+          "probability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probability"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper"
+          }
+        },
+        "required": [
+          "domain",
+          "probability",
+          "lower",
+          "upper",
+          "masked_by",
+          "at_ceiling"
+        ],
+        "title": "DomainImprovementProbability",
+        "type": "object"
+      },
+      "DomainProfileResult": {
+        "additionalProperties": false,
+        "description": "One domain's inferred rating.",
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/Domain"
+          },
+          "explanation": {
+            "items": {
+              "$ref": "#/components/schemas/ExplanationFactor"
+            },
+            "title": "Explanation",
+            "type": "array"
+          },
+          "masked_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Masked By",
+            "type": "array"
+          },
+          "masked_feature_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Masked Feature Keys",
+            "type": "array"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "unrated_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnratedReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "domain",
+          "rating",
+          "confidence",
+          "unrated_reason",
+          "masked_by",
+          "masked_feature_keys",
+          "explanation"
+        ],
+        "title": "DomainProfileResult",
+        "type": "object"
+      },
       "DomainRatingEntry": {
         "additionalProperties": false,
         "description": "A recorded domain rating.",
@@ -698,6 +972,36 @@
           "domain"
         ],
         "title": "DomainRatingIn",
+        "type": "object"
+      },
+      "ExplanationFactor": {
+        "additionalProperties": false,
+        "description": "One plain-language contributor to a rating.",
+        "properties": {
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "feature_key": {
+            "title": "Feature Key",
+            "type": "string"
+          },
+          "magnitude": {
+            "title": "Magnitude",
+            "type": "number"
+          },
+          "plain_language": {
+            "title": "Plain Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature_key",
+          "plain_language",
+          "direction",
+          "magnitude"
+        ],
+        "title": "ExplanationFactor",
         "type": "object"
       },
       "FollowUpCompletion": {
@@ -961,6 +1265,29 @@
         ],
         "title": "IdentityRecord",
         "type": "object"
+      },
+      "JobStage": {
+        "description": "Analysis pipeline stage.",
+        "enum": [
+          "qc",
+          "detect",
+          "profile",
+          "report_refresh"
+        ],
+        "title": "JobStage",
+        "type": "string"
+      },
+      "JobStatus": {
+        "description": "Analysis job status.",
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "failed",
+          "cancelled"
+        ],
+        "title": "JobStatus",
+        "type": "string"
       },
       "LoginRequest": {
         "additionalProperties": false,
@@ -1277,6 +1604,76 @@
         "title": "Paginated[ParticipantSummary]",
         "type": "object"
       },
+      "Paginated_ReportSummary_": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "minimum": 1.0,
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "minimum": 1.0,
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Paginated[ReportSummary]",
+        "type": "object"
+      },
+      "Paginated_RetentionJobEntry_": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RetentionJobEntry"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "minimum": 1.0,
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "minimum": 1.0,
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Paginated[RetentionJobEntry]",
+        "type": "object"
+      },
       "Paginated_UserSummary_": {
         "additionalProperties": false,
         "properties": {
@@ -1560,6 +1957,365 @@
         "title": "PasswordChange",
         "type": "object"
       },
+      "PlaybackUrl": {
+        "additionalProperties": false,
+        "description": "A short-lived URL for viewing one recording.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "PlaybackUrl",
+        "type": "object"
+      },
+      "PredictionHorizon": {
+        "description": "Prognostic horizons for LumaSense Predict (build spec 2.7).",
+        "enum": [
+          "m6",
+          "m12"
+        ],
+        "title": "PredictionHorizon",
+        "type": "string"
+      },
+      "PredictionResult": {
+        "additionalProperties": false,
+        "description": "A LumaSense Predict run.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/DomainImprovementProbability"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "horizon": {
+            "$ref": "#/components/schemas/PredictionHorizon"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AnalysisMode"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "overall_lower": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Lower"
+          },
+          "overall_upper": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Upper"
+          },
+          "p_improve_overall": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Improve Overall"
+          },
+          "participant_code": {
+            "title": "Participant Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "participant_code",
+          "horizon",
+          "p_improve_overall",
+          "overall_lower",
+          "overall_upper",
+          "domains",
+          "model_version",
+          "mode",
+          "disclaimer",
+          "created_at"
+        ],
+        "title": "PredictionResult",
+        "type": "object"
+      },
+      "ProfileResult": {
+        "additionalProperties": false,
+        "description": "A LumaSense Profile run.",
+        "properties": {
+          "capability_flags": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Capability Flags",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/DomainProfileResult"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AnalysisMode"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "overall_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Confidence"
+          },
+          "overall_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Level"
+          },
+          "overall_uncertainty_band": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Uncertainty Band"
+          },
+          "participant_code": {
+            "title": "Participant Code",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "participant_code",
+          "session_id",
+          "domains",
+          "overall_level",
+          "overall_confidence",
+          "overall_uncertainty_band",
+          "capability_flags",
+          "model_version",
+          "mode",
+          "disclaimer",
+          "created_at"
+        ],
+        "title": "ProfileResult",
+        "type": "object"
+      },
+      "QcDimension": {
+        "description": "Every automatic video QC dimension (build spec 2.9).",
+        "enum": [
+          "orientation",
+          "duration",
+          "integrity",
+          "resolution",
+          "frame_rate",
+          "child_detected",
+          "face_visible",
+          "body_visible",
+          "hands_visible",
+          "parent_visible",
+          "lighting",
+          "excessive_movement",
+          "background_activity",
+          "audio_available",
+          "background_noise",
+          "multiple_speakers"
+        ],
+        "title": "QcDimension",
+        "type": "string"
+      },
+      "QcDimensionResult": {
+        "additionalProperties": false,
+        "description": "One quality-control dimension.",
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "dimension": {
+            "$ref": "#/components/schemas/QcDimension"
+          },
+          "measured_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Value"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/QcOutcome"
+          }
+        },
+        "required": [
+          "dimension",
+          "outcome",
+          "measured_value",
+          "detail"
+        ],
+        "title": "QcDimensionResult",
+        "type": "object"
+      },
+      "QcOutcome": {
+        "description": "Outcome of a single QC dimension.",
+        "enum": [
+          "pass",
+          "warn",
+          "fail",
+          "not_applicable"
+        ],
+        "title": "QcOutcome",
+        "type": "string"
+      },
+      "QcResult": {
+        "additionalProperties": false,
+        "description": "Quality control for one recording.\n\nEvery declared dimension appears, including those that passed and those that\ndid not apply. A missing dimension reads as \"not checked\", which looks the\nsame as \"checked and fine\" and means something very different to a clinician\ndeciding whether to ask a family to record again.",
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/Activity"
+          },
+          "analysed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysed At"
+          },
+          "dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/QcDimensionResult"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "failure_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failure Reasons",
+            "type": "array"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AnalysisMode"
+          },
+          "overall_pass": {
+            "title": "Overall Pass",
+            "type": "boolean"
+          },
+          "parent_hints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parent Hints",
+            "type": "array"
+          },
+          "video_id": {
+            "title": "Video Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video_id",
+          "activity",
+          "overall_pass",
+          "dimensions",
+          "failure_reasons",
+          "parent_hints",
+          "mode",
+          "analysed_at"
+        ],
+        "title": "QcResult",
+        "type": "object"
+      },
       "RatingSource": {
         "description": "Rating source.",
         "enum": [
@@ -1667,6 +2423,60 @@
         "title": "ReadyResponse",
         "type": "object"
       },
+      "RecordingSession": {
+        "additionalProperties": false,
+        "description": "One visit's recordings.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "participant_code": {
+            "title": "Participant Code",
+            "type": "string"
+          },
+          "session_date": {
+            "format": "date",
+            "title": "Session Date",
+            "type": "string"
+          },
+          "timepoint": {
+            "$ref": "#/components/schemas/Timepoint"
+          },
+          "uploaded_via": {
+            "$ref": "#/components/schemas/UploadedVia"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/VideoSummary"
+            },
+            "title": "Videos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "participant_code",
+          "timepoint",
+          "session_date",
+          "uploaded_via",
+          "notes",
+          "videos"
+        ],
+        "title": "RecordingSession",
+        "type": "object"
+      },
       "RefreshRequest": {
         "additionalProperties": false,
         "description": "A refresh token being exchanged for a new pair.",
@@ -1682,6 +2492,148 @@
         "title": "RefreshRequest",
         "type": "object"
       },
+      "ReportRequest": {
+        "additionalProperties": false,
+        "description": "Asking for a report.",
+        "properties": {
+          "locale": {
+            "default": "en",
+            "pattern": "^(en|ta)$",
+            "title": "Locale",
+            "type": "string"
+          },
+          "participant_code": {
+            "title": "Participant Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "participant_code"
+        ],
+        "title": "ReportRequest",
+        "type": "object"
+      },
+      "ReportSummary": {
+        "additionalProperties": false,
+        "description": "A generated report.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "generated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated By"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          },
+          "participant_code": {
+            "title": "Participant Code",
+            "type": "string"
+          },
+          "pdf_available": {
+            "title": "Pdf Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "participant_code",
+          "generated_by",
+          "locale",
+          "created_at",
+          "pdf_available"
+        ],
+        "title": "ReportSummary",
+        "type": "object"
+      },
+      "RerecordRequest": {
+        "additionalProperties": false,
+        "description": "Asking a family to record an activity again.\n\nThe reason is required and is shown to a parent, so it must describe what to\ndo differently — not what the child failed to do.",
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RerecordRequest",
+        "type": "object"
+      },
+      "RetentionJobEntry": {
+        "additionalProperties": false,
+        "description": "A scheduled purge following consent withdrawal.",
+        "properties": {
+          "executed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "boolean"
+          },
+          "participant_code": {
+            "title": "Participant Code",
+            "type": "string"
+          },
+          "scheduled_purge_at": {
+            "format": "date-time",
+            "title": "Scheduled Purge At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "participant_code",
+          "scheduled_purge_at",
+          "executed_at",
+          "overdue",
+          "note"
+        ],
+        "title": "RetentionJobEntry",
+        "type": "object"
+      },
       "Role": {
         "description": "Role-based access control roles (build spec 2.12).",
         "enum": [
@@ -1692,6 +2644,48 @@
         ],
         "title": "Role",
         "type": "string"
+      },
+      "SessionCreate": {
+        "additionalProperties": false,
+        "description": "A new recording session.",
+        "properties": {
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "session_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Date"
+          },
+          "timepoint": {
+            "$ref": "#/components/schemas/Timepoint"
+          },
+          "uploaded_via": {
+            "$ref": "#/components/schemas/UploadedVia",
+            "default": "mobile"
+          }
+        },
+        "required": [
+          "timepoint"
+        ],
+        "title": "SessionCreate",
+        "type": "object"
       },
       "Timepoint": {
         "description": "Assessment timepoints (build spec 2.7).",
@@ -1734,6 +2728,76 @@
         "title": "TokenPairResponse",
         "type": "object"
       },
+      "TusHookPayload": {
+        "additionalProperties": false,
+        "description": "What the tusd sidecar posts when an upload finishes.\n\nAuthenticated by a shared secret, not by a user: tusd is a service, and the\nparent whose upload it was has already gone.",
+        "properties": {
+          "checksum_sha256": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checksum Sha256"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "fps": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fps"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "size_bytes": {
+            "minimum": 1.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "video_id": {
+            "title": "Video Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video_id",
+          "size_bytes"
+        ],
+        "title": "TusHookPayload",
+        "type": "object"
+      },
       "UnratedReason": {
         "description": "Why a domain carries no rating.",
         "enum": [
@@ -1741,6 +2805,53 @@
           "insufficient_evidence"
         ],
         "title": "UnratedReason",
+        "type": "string"
+      },
+      "UploadTicket": {
+        "additionalProperties": false,
+        "description": "Where to send a recording, and under what identity.\n\nThe API never proxies video bytes. It creates the row, reserves the object\nkey, and hands back the tus endpoint — so a dropped mobile connection\nresumes against the sidecar instead of restarting a 90 MB upload.",
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/Activity"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "upload_endpoint": {
+            "title": "Upload Endpoint",
+            "type": "string"
+          },
+          "upload_metadata": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Upload Metadata",
+            "type": "object"
+          },
+          "video_id": {
+            "title": "Video Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video_id",
+          "activity",
+          "upload_endpoint",
+          "upload_metadata",
+          "expires_at"
+        ],
+        "title": "UploadTicket",
+        "type": "object"
+      },
+      "UploadedVia": {
+        "description": "Upload source.",
+        "enum": [
+          "mobile",
+          "web"
+        ],
+        "title": "UploadedVia",
         "type": "string"
       },
       "UpperLimbFunctionalStatus": {
@@ -1882,6 +2993,111 @@
           }
         },
         "title": "UserUpdate",
+        "type": "object"
+      },
+      "VideoStatus": {
+        "description": "Video status.",
+        "enum": [
+          "uploaded",
+          "qc_pending",
+          "qc_failed",
+          "processing",
+          "processed",
+          "error"
+        ],
+        "title": "VideoStatus",
+        "type": "string"
+      },
+      "VideoSummary": {
+        "additionalProperties": false,
+        "description": "One activity recording.\n\nCarries an object **key**, never a URL. A stored URL outlives its signature,\nis copied into logs and exports, and turns a row into a link to a child's\nface. Playback is requested per view and expires.",
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/Activity"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fps"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "qc_available": {
+            "title": "Qc Available",
+            "type": "boolean"
+          },
+          "rerecord_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rerecord Reason"
+          },
+          "rerecord_requested": {
+            "title": "Rerecord Requested",
+            "type": "boolean"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VideoStatus"
+          },
+          "uploaded_at": {
+            "format": "date-time",
+            "title": "Uploaded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "activity",
+          "status",
+          "rerecord_requested",
+          "rerecord_reason",
+          "duration_s",
+          "resolution",
+          "fps",
+          "uploaded_at",
+          "qc_available"
+        ],
+        "title": "VideoSummary",
         "type": "object"
       },
       "VisionStatus": {
@@ -2080,6 +3296,138 @@
         "summary": "List Audit Log",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/retention": {
+      "get": {
+        "description": "List scheduled data purges.\n\nExecuted jobs are kept, not deleted. The evidence that data *was* destroyed\non time is itself something the ethics committee will ask to see, so the\nrecord outlives what it removed.\n\nArgs:\n    actor: the authenticated administrator.\n    session: database session.\n    page: pagination parameters.\n    pending_only: hide jobs already carried out.\n\nReturns:\n    One page of retention jobs.",
+        "operationId": "list_retention_jobs_api_v1_admin_retention_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pending_only",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Pending Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paginated_RetentionJobEntry_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Retention Jobs",
+        "tags": [
+          "results"
         ]
       }
     },
@@ -3371,6 +4719,119 @@
         "summary": "Ready",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/internal/tus-hook": {
+      "post": {
+        "description": "Record a completed upload.\n\nCalled by the tusd sidecar, not by a person: the parent whose upload it was\nhas already gone. Authenticated by a shared secret, which is the one place\nin this system a static credential is the right answer.\n\nArgs:\n    payload: what tusd reports about the finished upload.\n    session: database session.\n    x_tus_secret: the shared secret tusd presents.\n\nRaises:\n    ApiError: 401 if the secret is missing or wrong; 404 if the video is\n        unknown; 503 if no secret is configured, since accepting unsigned\n        writes would let anyone mark a recording complete.",
+        "operationId": "tus_hook_api_v1_internal_tus_hook_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-tus-secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tus-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TusHookPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "summary": "Tus Hook",
+        "tags": [
+          "media"
         ]
       }
     },
@@ -5389,6 +6850,234 @@
         ]
       }
     },
+    "/api/v1/participants/{code}/sessions": {
+      "get": {
+        "description": "List a participant's recording sessions.\n\nAvailable to researchers as well: knowing that five recordings exist and\nwhat state they are in is metadata, not media.\n\nArgs:\n    code: the participant code.\n    actor: the authenticated caller.\n    session: database session.\n\nReturns:\n    The sessions, newest first.",
+        "operationId": "list_sessions_api_v1_participants__code__sessions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecordingSession"
+                  },
+                  "title": "Response List Sessions Api V1 Participants  Code  Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Sessions",
+        "tags": [
+          "media"
+        ]
+      },
+      "post": {
+        "description": "Open a recording session for a participant.\n\nArgs:\n    code: the participant code.\n    payload: the session details.\n    actor: the authenticated clinician.\n    session: database session.\n\nReturns:\n    The created session, with no videos yet.\n\nRaises:\n    ApiError: 409 if the participant has withdrawn — a withdrawn family must\n        not have new recordings collected from them.",
+        "operationId": "create_session_api_v1_participants__code__sessions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Session",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/participants/{code}/withdraw": {
       "post": {
         "description": "Withdraw a participant from the study.\n\nWithdrawal is not a delete. The clinical record stays until the retention\nperiod elapses, and a purge job is scheduled to destroy the recordings at\nthat point — the evidence that data *was* destroyed on time is itself\nsomething the ethics committee will ask to see.\n\nArgs:\n    code: the participant code.\n    payload: the reason for withdrawal.\n    actor: the authenticated clinician.\n    request: the incoming request.\n    session: database session.\n\nReturns:\n    The updated participant.\n\nRaises:\n    ApiError: 409 if they are already withdrawn.",
@@ -5504,6 +7193,1145 @@
         "summary": "Withdraw Participant",
         "tags": [
           "participants"
+        ]
+      }
+    },
+    "/api/v1/reports": {
+      "get": {
+        "description": "List generated reports, newest first.\n\nArgs:\n    actor: the authenticated caller.\n    session: database session.\n    page: pagination parameters.\n    participant_code: restrict to one participant.\n\nReturns:\n    One page of reports.",
+        "operationId": "list_reports_api_v1_reports_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "participant_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 12,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Participant Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paginated_ReportSummary_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Reports",
+        "tags": [
+          "results"
+        ]
+      },
+      "post": {
+        "description": "Request a report for a participant.\n\n202, not 201: the row exists but the PDF does not. Rendering happens on the\nworker (P12 wires WeasyPrint), and ``pdf_available`` stays false until it\ndoes — so a clinician is never offered a download that would 404.\n\nArgs:\n    payload: which participant, and in which language.\n    actor: the authenticated clinician.\n    request: the incoming request.\n    session: database session.\n\nReturns:\n    The report row.",
+        "operationId": "request_report_api_v1_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Request Report",
+        "tags": [
+          "results"
+        ]
+      }
+    },
+    "/api/v1/results/prediction/{code}": {
+      "get": {
+        "description": "Return the most recent LumaSense Predict run at a horizon.\n\nArgs:\n    code: the participant code.\n    actor: the authenticated caller.\n    session: database session.\n    horizon: m6 or m12.\n\nReturns:\n    The latest prediction.\n\nRaises:\n    ApiError: 409 if there is no prediction at that horizon.",
+        "operationId": "get_prediction_api_v1_results_prediction__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "horizon",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PredictionHorizon",
+              "default": "m6"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Prediction",
+        "tags": [
+          "results"
+        ]
+      }
+    },
+    "/api/v1/results/profile/{code}": {
+      "get": {
+        "description": "Return the most recent LumaSense Profile run.\n\nArgs:\n    code: the participant code.\n    actor: the authenticated caller.\n    session: database session.\n\nReturns:\n    The latest profile.\n\nRaises:\n    ApiError: 409 if the participant has no profile yet — distinct from 404,\n        which would say the participant does not exist.",
+        "operationId": "get_profile_api_v1_results_profile__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Profile",
+        "tags": [
+          "results"
+        ]
+      }
+    },
+    "/api/v1/sessions/{session_id}/uploads": {
+      "post": {
+        "description": "Reserve a slot for one activity recording.\n\nCreates the row and the object key before any bytes move, so a completed\nupload always has somewhere to land and an abandoned one leaves a visible\nrow rather than a silent gap.\n\nArgs:\n    session_id: the recording session.\n    activity: which activity, a1-a5.\n    actor: the authenticated clinician.\n    session: database session.\n\nReturns:\n    Where to upload, and the metadata tusd echoes back.\n\nRaises:\n    ApiError: 404 if the session is unknown.",
+        "operationId": "create_upload_api_v1_sessions__session_id__uploads_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "activity",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Activity"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadTicket"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Upload",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/videos/{video_id}/analyse": {
+      "post": {
+        "description": "Queue the analysis chain for one recording.\n\n202, not 200: nothing has been analysed when this returns. The job rows are\nwritten in the same transaction, so a broker that loses the message still\nleaves a record that work was owed.\n\nArgs:\n    video_id: the recording.\n    actor: the authenticated clinician.\n    request: the incoming request.\n    session: database session.\n\nReturns:\n    What was queued.\n\nRaises:\n    ApiError: 409 if nothing has been uploaded, or a chain is already running.",
+        "operationId": "request_analysis_api_v1_videos__video_id__analyse_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Request Analysis",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/videos/{video_id}/jobs": {
+      "get": {
+        "description": "Return the processing history for one recording.\n\nArgs:\n    video_id: the recording.\n    actor: the authenticated caller.\n    session: database session.\n\nReturns:\n    Jobs, oldest first, so the chain reads in the order it ran.",
+        "operationId": "list_jobs_api_v1_videos__video_id__jobs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnalysisJob"
+                  },
+                  "title": "Response List Jobs Api V1 Videos  Video Id  Jobs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Jobs",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/videos/{video_id}/playback-url": {
+      "post": {
+        "description": "Issue a short-lived URL for viewing one recording.\n\nA POST rather than a GET: this has a side effect — it mints a credential and\nwrites an audit entry — and a GET would be cached, prefetched and put in\nbrowser history.\n\nArgs:\n    video_id: the recording.\n    actor: the authenticated caller. Researchers are excluded by the guard.\n    request: the incoming request.\n    session: database session.\n\nReturns:\n    The URL and its expiry.\n\nRaises:\n    ApiError: 404 if unknown; 409 if no file has been uploaded yet.",
+        "operationId": "playback_url_api_v1_videos__video_id__playback_url_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackUrl"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Playback Url",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/videos/{video_id}/qc": {
+      "get": {
+        "description": "Return quality control for one recording.\n\nArgs:\n    video_id: the recording.\n    actor: the authenticated caller.\n    session: database session.\n\nReturns:\n    Every declared QC dimension, including those that passed.\n\nRaises:\n    ApiError: 404 if the video is unknown; 409 if QC has not run.",
+        "operationId": "get_qc_api_v1_videos__video_id__qc_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Qc",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/videos/{video_id}/rerecord": {
+      "post": {
+        "description": "Ask the family to record this activity again.\n\nArgs:\n    video_id: the recording.\n    payload: the reason, which a parent will read.\n    actor: the authenticated clinician.\n    request: the incoming request.\n    session: database session.\n\nReturns:\n    The updated video.",
+        "operationId": "request_rerecord_api_v1_videos__video_id__rerecord_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RerecordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Request Rerecord",
+        "tags": [
+          "media"
         ]
       }
     }
