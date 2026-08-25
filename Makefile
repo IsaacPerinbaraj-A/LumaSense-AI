@@ -127,6 +127,12 @@ db-test: ## [laptop] API tests: models, migrations, crypto, seed (SQLite)
 vault-key: ## [laptop] Generate an identity-vault encryption key
 	@python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 
+# --- [laptop] API contract --------------------------------------------------
+.PHONY: api-schema
+api-schema: ## [laptop] Export the OpenAPI schema and regenerate the web client types
+	python services/api/scripts/export_openapi.py
+	npm run generate:api --workspace @lumasense/web
+
 # --- [laptop] web review ----------------------------------------------------
 .PHONY: web-dev
 web-dev: ## [laptop] Next.js dev server against MSW mock fixtures

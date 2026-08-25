@@ -125,7 +125,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     throw new ApiError(
       response.status,
       error.detail ?? `Request failed with status ${String(response.status)}`,
-      error.code,
+      // The API sends null rather than omitting the field; ApiError takes an
+      // optional, so collapse the two absences into one.
+      error.code ?? undefined,
     );
   }
 

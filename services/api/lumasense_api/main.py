@@ -28,6 +28,7 @@ from lumasense_api.api.routers import (
     users,
 )
 from lumasense_api.db.session import dispose_engine
+from lumasense_api.schemas.common import ApiErrorBody
 from lumasense_api.settings import Settings, get_settings
 
 #: Every route lives under this prefix. The web client's base URL ends here, and
@@ -80,6 +81,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=f"{API_PREFIX}/openapi.json",
         docs_url=f"{API_PREFIX}/docs",
         redoc_url=None,
+        # Declared on every route so the published schema describes failures as
+        # well as successes. Without this the generated client knows the shape
+        # of a 200 and nothing about a 401 — and error handling is exactly where
+        # a wrong guess reaches a clinician as a blank screen.
+        responses={
+            400: {"model": ApiErrorBody, "description": "Bad request"},
+            401: {"model": ApiErrorBody, "description": "Not authenticated"},
+            403: {"model": ApiErrorBody, "description": "Forbidden"},
+            404: {"model": ApiErrorBody, "description": "Not found"},
+            409: {"model": ApiErrorBody, "description": "Conflict"},
+            422: {"model": ApiErrorBody, "description": "Validation error"},
+            500: {"model": ApiErrorBody, "description": "Internal error"},
+        },
     )
 
     # Empty by default: nginx serves the web app from the same origin (P12), so

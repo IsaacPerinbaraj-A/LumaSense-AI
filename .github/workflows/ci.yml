@@ -89,6 +89,16 @@ jobs:
           done
       - name: pytest (excluding gpu / integration / real_mode)
         run: pytest -m "not gpu and not integration and not real_mode"
+      - name: Guard - the published API schema is current
+        # The web client's types are generated from the committed schema. If a
+        # route changes and the schema is not re-exported, the client keeps
+        # compiling against a contract the server no longer serves.
+        env:
+          PYTHONPATH: packages/shared/python
+        run: |
+          set -euo pipefail
+          python services/api/scripts/export_openapi.py
+          git diff --exit-code -- packages/shared/openapi/lumasense-api.json             || { echo "::error::OpenAPI schema is stale - run 'make api-schema'"; exit 1; }
       - name: Guard - the migration set renders without a database
         # Offline mode connects to nothing: it proves the revision imports and
         # emits valid PostgreSQL. CI has no database, and waiting until a real

@@ -308,7 +308,8 @@ export interface DashboardSummary {
 /** The error envelope every endpoint uses. */
 export interface ApiErrorBody {
   detail: string;
-  code?: string;
+  /** Nullable, not merely optional: the API omits it or sends null. */
+  code?: string | null;
 }
 
 export interface Paginated<T> {
