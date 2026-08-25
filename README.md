@@ -277,7 +277,7 @@ whichever way that decision goes.
 | **P8**  | `apps/web` foundation: shell, auth, i18n, MSW fixtures for every endpoint incl. edge states, OpenAPI-generated client                                       | ✅ done |
 | **P9**  | `apps/web` clinical: dashboard, participants list, new-participant wizard, workspace Overview/Clinical/Ratings, follow-ups                                  | ✅ done |
 | **P10** | `apps/web` media + AI + admin: Videos/Profile/Prognosis/Report tabs, uploads page, notifications, admin pages                                               | ✅ done |
-| P11     | `apps/mobile`: all screens, camera enforcement, on-device checks, tus client with offline queue, FCM, EN/TA, Dart API client                                | ⬜      |
+| P11     | `apps/mobile`: all screens, camera enforcement, on-device checks, tus client with offline queue, FCM, EN/TA, Dart API client                                | ✅ code |
 | P12     | `infra/` + `docs/`: Dockerfiles, docker-compose with healthchecks and GPU worker, nginx, `.env.example` set, WORKSPACE_SETUP, RUNBOOK, API, DATA_DICTIONARY | ⬜      |
 | P13     | Final audit: verify every rule, table, endpoint, page and screen exists → `docs/COMPLETENESS.md`, with any deviation listed explicitly                      | ⬜      |
 

@@ -36,6 +36,14 @@ TYPESCRIPT_TARGET = SHARED_ROOT / "typescript" / "src" / "generated" / "constant
 DART_TARGET = SHARED_ROOT / "dart" / "lib" / "src" / "generated" / "constants.dart"
 I18N_DIR = SHARED_ROOT / "generated" / "i18n"
 
+#: The same catalogues, bundled into the Dart package as Flutter assets.
+#:
+#: Flutter cannot read files outside a package root, so the parent app loads
+#: them through `packages/lumasense_shared/assets/i18n/<locale>.json`. Without
+#: this the app would have the clinical constants but none of the reviewed
+#: wording, and would end up restating activity instructions in app code.
+DART_I18N_DIR = SHARED_ROOT / "dart" / "assets" / "i18n"
+
 
 def build_outputs() -> dict[Path, str]:
     """Render every generated artefact in memory.
@@ -54,6 +62,7 @@ def build_outputs() -> dict[Path, str]:
     }
     for locale, text in emit_i18n.emit_catalogues(spec).items():
         outputs[I18N_DIR / f"{locale}.json"] = text
+        outputs[DART_I18N_DIR / f"{locale}.json"] = text
     return outputs
 
 

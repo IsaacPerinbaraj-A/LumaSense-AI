@@ -155,25 +155,28 @@ jobs:
       - run: npm run build --workspace @lumasense/web
 
   mobile-analyze:
-    name: Mobile - dart analyze
+    name: Mobile - flutter analyze, format and test
     runs-on: ubuntu-latest
-    if: ${{ hashFiles('apps/mobile/pubspec.yaml') != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: 3.27.1
           channel: stable
-          cache: true
-      - name: flutter pub get
+      - name: Resolve dependencies
         working-directory: apps/mobile
         run: flutter pub get
       - name: dart format --set-exit-if-changed
         working-directory: apps/mobile
         run: dart format --output=none --set-exit-if-changed lib test
-      - name: flutter analyze
+      - name: flutter analyze --fatal-infos
+        # The dev laptop has no Flutter toolchain, so this job is where the
+        # parent app is actually checked. It must stay strict.
         working-directory: apps/mobile
         run: flutter analyze --fatal-infos
       - name: flutter test
+        # Unit tests only: no emulator, no APK. The recording rules, the
+        # localisation catalogues and the no-tracking guard all run headless.
         working-directory: apps/mobile
         run: flutter test
 

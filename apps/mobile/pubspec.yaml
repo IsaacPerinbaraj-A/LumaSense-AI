@@ -1,0 +1,71 @@
+# ---------------------------------------------------------------------------
+# LumaSense AI - parent recording app.
+#
+# Every version is pinned exactly (build spec Section 1). Ranges would let a
+# rebuild months from now produce a different app from the one that was tested
+# in a clinic.
+#
+# THERE ARE NO ANALYTICS OR TRACKING PACKAGES HERE, AND THERE MUST NEVER BE.
+# This app runs on a family's phone and handles video of a disabled child. The
+# DPDP Act forbids behavioural monitoring of children, and a crash reporter that
+# uploads a stack trace containing a file path containing a participant code is
+# a disclosure. test/no_tracking_test.dart enforces this by inspection.
+#
+# Build on the workspace PC:  cd apps/mobile && flutter build apk --release
+# Never on the 8 GB development laptop.
+# ---------------------------------------------------------------------------
+name: lumasense_parent
+description: Record the five-activity communication protocol at home, for NIEPMD.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # The clinical model, generated from packages/shared/spec. Activity titles,
+  # duration bounds and QC hints come from here and are never restated.
+  lumasense_shared:
+    path: ../../packages/shared/dart
+
+  # Camera capture, locked to landscape 1080p in code.
+  camera: 0.11.0+2
+
+  # Tokens. Keychain on iOS, EncryptedSharedPreferences on Android - never
+  # SharedPreferences, which is world-readable on a rooted device.
+  flutter_secure_storage: 9.2.4
+
+  # The upload queue survives the app being killed mid-session, which on a
+  # low-end phone during a 90 MB upload is normal rather than exceptional.
+  sqflite: 2.4.1
+  path_provider: 2.1.5
+  path: 1.9.0
+
+  # tus resumable upload is implemented directly in lib/src/upload/tus_client.dart
+  # against this, rather than through a package: the protocol is small, and the
+  # available packages pull in dependencies this app has no business carrying.
+  http: 1.2.2
+
+  # Connectivity, so the queue waits rather than burning a family's mobile data
+  # on retries that cannot succeed.
+  connectivity_plus: 6.1.0
+
+  # Push notifications. Carries no clinical content - see lib/src/push/.
+  firebase_core: 3.8.1
+  firebase_messaging: 15.1.6
+
+  intl: 0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: 5.0.0
+
+flutter:
+  uses-material-design: true

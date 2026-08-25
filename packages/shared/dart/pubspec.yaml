@@ -15,3 +15,11 @@ environment:
 dev_dependencies:
   lints: ^5.1.1
   test: ^1.25.15
+
+# The generated message catalogues, bundled so the parent app renders clinical
+# wording from the specification rather than restating it. Written by
+# packages/shared/codegen/generate.py; do not edit by hand.
+flutter:
+  assets:
+    - assets/i18n/en.json
+    - assets/i18n/ta.json
