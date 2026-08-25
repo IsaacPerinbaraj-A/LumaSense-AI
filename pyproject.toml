@@ -67,6 +67,7 @@ check-typed-exception = true
 "**/test_*.py" = ["S101", "D103", "ANN201", "ANN001"]
 "**/conftest.py" = ["D103", "ANN201", "ANN001"]
 "scripts/*.py" = ["T20"]                               # CLI scripts may print
+"**/scripts/*.py" = ["T20"]                            # ...including per-service ones
 "packages/shared/codegen/generate.py" = ["T20"]        # codegen CLI reports progress
 "ml/tune_calibration.py" = ["T20"]                     # tuning CLI prints its table
 "ml/lumasense_ml/evaluate.py" = ["T20"]                # evaluation CLI prints its report
@@ -82,12 +83,12 @@ known-first-party = ["lumasense_shared", "lumasense_api", "lumasense_worker", "l
 [tool.mypy]
 python_version = "3.12"
 strict = true
-# The monorepo has two import roots: the repository root (for
-# `packages.shared.codegen`) and `packages/shared/python` (for
-# `lumasense_shared`). Without explicit bases mypy resolves the codegen package
+# The monorepo has several import roots: the repository root (for
+# `packages.shared.codegen`), `packages/shared/python` (for `lumasense_shared`),
+# and one per service. Without explicit bases mypy resolves the codegen package
 # under two different module names. Mirrors conftest.py.
 explicit_package_bases = true
-mypy_path = "packages/shared/python:pipeline:ml"
+mypy_path = "packages/shared/python:pipeline:ml:services/api"
 warn_unreachable = true
 warn_no_return = true
 disallow_any_generics = true

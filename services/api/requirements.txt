@@ -1,0 +1,40 @@
+# ---------------------------------------------------------------------------
+# LumaSense AI - services/api pinned dependencies.
+#
+#   pip install -r services/api/requirements.txt
+#
+# Every version is pinned exactly (build spec Section 1). Nothing here is heavy:
+# the whole set installs on the 8 GB dev laptop and needs no GPU, because the
+# database is hosted (docs/DATABASE_DECISION.md) and this process is a client.
+#
+# P3 appends FastAPI, uvicorn and python-jose. They are deliberately absent
+# until code imports them, so the manifest never overstates what is built.
+# ---------------------------------------------------------------------------
+
+# --- ORM and migrations ----------------------------------------------------
+SQLAlchemy[asyncio]==2.0.44
+alembic==1.16.5
+
+# Async PostgreSQL driver. Configured with statement_cache_size=0 because the
+# runtime connection goes through Supabase's transaction pooler, which does not
+# preserve server-side prepared statements (docs/DATABASE_DECISION.md).
+asyncpg==0.30.0
+
+# SQLAlchemy's async layer is built on greenlet; pinned rather than left to
+# resolve transitively so a rebuild cannot silently change it.
+greenlet==3.5.5
+
+# --- configuration ---------------------------------------------------------
+pydantic==2.10.6
+pydantic-settings==2.12.0
+python-dotenv==1.1.1
+
+# --- password hashing ------------------------------------------------------
+# Argon2id. Used by the seed script now and by authentication in P3, so the two
+# never disagree about how a stored hash was produced.
+argon2-cffi==25.1.0
+
+# --- identity vault encryption ---------------------------------------------
+# Fernet (AES-128-CBC + HMAC-SHA256). Direct identifiers are encrypted before
+# they reach the hosted database; the key never leaves NIEPMD hardware.
+cryptography==46.0.3

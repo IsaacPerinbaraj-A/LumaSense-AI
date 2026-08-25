@@ -1,0 +1,209 @@
+"""Configuration for the API service.
+
+Every value arrives from the environment, prefixed ``LUMASENSE_``. Nothing is
+hardcoded and no default points at a real host, so an unconfigured process fails
+loudly rather than connecting somewhere unintended.
+
+The database is hosted PostgreSQL (``docs/DATABASE_DECISION.md``), which needs
+two connection strings rather than one: Alembic requires session-level state and
+advisory locks that a transaction pooler does not preserve.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+#: Async driver this service speaks. A URL pasted from a hosting dashboard uses
+#: the bare ``postgresql://`` scheme, so it is normalised rather than rejected.
+ASYNC_DRIVER = "postgresql+asyncpg"
+
+#: libpq connection parameters asyncpg does not accept in the URL. They are
+#: lifted out and translated into connect args instead of being passed through,
+#: where they would raise ``TypeError: connect() got an unexpected keyword``.
+_LIBPQ_ONLY_PARAMS = frozenset({"sslmode", "target_session_attrs", "options"})
+
+#: Default TLS posture. The database is reached across the public internet; an
+#: unencrypted connection is never acceptable, so this is the floor, not a hint.
+DEFAULT_SSL_MODE = "require"
+
+
+class ConfigError(RuntimeError):
+    """The API configuration is invalid or incomplete."""
+
+
+def normalise_database_url(url: str) -> tuple[str, str | None]:
+    """Split a PostgreSQL URL into an asyncpg-safe URL and its TLS mode.
+
+    Hosting dashboards hand out libpq-style URLs — ``postgresql://…?sslmode=require``.
+    asyncpg accepts neither the bare scheme nor that query parameter, and the
+    resulting failure is opaque, so both are handled here once.
+
+    Args:
+        url: connection URL as pasted from the hosting dashboard or ``.env``.
+
+    Returns:
+        A ``(url, sslmode)`` pair. ``sslmode`` is ``None`` when the URL named no
+        TLS preference, leaving the caller to apply its own default.
+
+    Raises:
+        ConfigError: if the URL is not a PostgreSQL URL at all.
+    """
+    parts = urlsplit(url)
+    # SQLite passes through untouched. It is what the 8 GB laptop runs unit
+    # tests against; PostgreSQL is what everything else uses.
+    if parts.scheme.startswith("sqlite"):
+        return url, None
+    if not parts.scheme.startswith("postgres"):
+        message = f"expected a postgresql:// or sqlite:// URL, got scheme {parts.scheme!r}"
+        raise ConfigError(message)
+
+    query = [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True)]
+    ssl_mode = next((value for key, value in query if key == "sslmode"), None)
+    kept = [(key, value) for key, value in query if key not in _LIBPQ_ONLY_PARAMS]
+
+    return (
+        urlunsplit((ASYNC_DRIVER, parts.netloc, parts.path, urlencode(kept), parts.fragment)),
+        ssl_mode,
+    )
+
+
+class Settings(BaseSettings):
+    """Runtime configuration, read once from the environment."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="LUMASENSE_",
+        env_file=(Path(__file__).resolve().parents[1] / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    # --- database ----------------------------------------------------------
+
+    database_url: str = Field(
+        default="",
+        description="Runtime connection. Transaction pooler (port 6543) when hosted.",
+    )
+    database_migration_url: str = Field(
+        default="",
+        description="Alembic connection. Session pooler or direct (port 5432).",
+    )
+    db_schema: str | None = Field(
+        default="lumasense",
+        description=(
+            "Schema the application owns. Deliberately not `public`, which some "
+            "hosts expose through an automatic REST API. Empty disables schema "
+            "qualification, which is what SQLite unit tests need."
+        ),
+    )
+    db_echo: bool = Field(
+        default=False,
+        description="Log every statement. Never enable against real data.",
+    )
+
+    # --- identity vault ----------------------------------------------------
+
+    identity_vault_key: SecretStr | None = Field(
+        default=None,
+        description=(
+            "Fernet key encrypting direct identifiers before they reach the "
+            "database. Held on NIEPMD hardware; never stored alongside a backup."
+        ),
+    )
+
+    # --- retention ---------------------------------------------------------
+
+    retention_days: int = Field(
+        default=90,
+        ge=1,
+        description="Days after consent withdrawal before a purge job runs.",
+    )
+
+    @field_validator("db_schema", mode="after")
+    @classmethod
+    def _blank_schema_is_none(cls, value: str | None) -> str | None:
+        """Treat an empty ``LUMASENSE_DB_SCHEMA`` as "no schema qualification"."""
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+    @property
+    def runtime_url(self) -> str:
+        """The asyncpg URL the application connects with.
+
+        Returns:
+            A normalised ``postgresql+asyncpg://`` URL.
+
+        Raises:
+            ConfigError: if no database URL is configured.
+        """
+        if not self.database_url:
+            message = (
+                "LUMASENSE_DATABASE_URL is not set. Copy services/api/.env.example "
+                "to services/api/.env and fill in the connection string."
+            )
+            raise ConfigError(message)
+        return normalise_database_url(self.database_url)[0]
+
+    @property
+    def migration_url(self) -> str:
+        """The asyncpg URL Alembic connects with.
+
+        Falls back to the runtime URL so a self-hosted server — where one
+        connection string is genuinely enough — needs no second variable.
+
+        Returns:
+            A normalised ``postgresql+asyncpg://`` URL.
+        """
+        if self.database_migration_url:
+            return normalise_database_url(self.database_migration_url)[0]
+        return self.runtime_url
+
+    @property
+    def ssl_mode(self) -> str:
+        """TLS mode for outbound connections.
+
+        Returns:
+            The mode named in the URL, or ``require`` when it named none.
+        """
+        if not self.database_url:
+            return DEFAULT_SSL_MODE
+        return normalise_database_url(self.database_url)[1] or DEFAULT_SSL_MODE
+
+    @property
+    def is_sqlite(self) -> bool:
+        """Whether the configured database is SQLite.
+
+        Returns:
+            True for a SQLite URL, which needs none of the pooling or TLS
+            configuration a hosted PostgreSQL server does.
+        """
+        return self.database_url.startswith("sqlite")
+
+    @property
+    def is_local_database(self) -> bool:
+        """Whether the database is on this machine.
+
+        Returns:
+            True for localhost, which is the one case where TLS is not required.
+        """
+        if self.is_sqlite:
+            return True
+        host = urlsplit(self.database_url).hostname or ""
+        return host in {"localhost", "127.0.0.1", "::1"}
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return the process-wide settings, read from the environment once.
+
+    Returns:
+        The cached :class:`Settings` instance.
+    """
+    return Settings()

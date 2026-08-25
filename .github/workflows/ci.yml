@@ -89,6 +89,15 @@ jobs:
           done
       - name: pytest (excluding gpu / integration / real_mode)
         run: pytest -m "not gpu and not integration and not real_mode"
+      - name: Guard - the migration set renders without a database
+        # Offline mode connects to nothing: it proves the revision imports and
+        # emits valid PostgreSQL. CI has no database, and waiting until a real
+        # deployment to discover a broken migration is too late.
+        env:
+          PYTHONPATH: packages/shared/python
+          LUMASENSE_DB_SCHEMA: lumasense
+          LUMASENSE_DATABASE_MIGRATION_URL: postgresql+asyncpg://ci:ci@localhost:5432/postgres
+        run: alembic -c services/api/alembic.ini upgrade head --sql > /dev/null
       - name: Guard - mock mode loads no heavy library
         # Redundant with the suite above, but called out as its own step so a
         # failure reads as "the mock/real split broke" rather than as one of

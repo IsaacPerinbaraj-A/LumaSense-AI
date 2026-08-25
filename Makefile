@@ -90,6 +90,43 @@ ml-refit-demo: ## [laptop] Refit the shipped demo model bundles
 ml-tune: ## [laptop] Re-tune the confidence-calibration constant
 	python ml/tune_calibration.py
 
+# --- [laptop] database ------------------------------------------------------
+# The database is hosted, so these run from the laptop: they are network clients,
+# not a database server. Configuration and rationale: docs/DATABASE_DECISION.md
+ALEMBIC := alembic -c services/api/alembic.ini
+
+.PHONY: db-upgrade
+db-upgrade: ## [laptop] Apply Alembic migrations to the configured database
+	$(ALEMBIC) upgrade head
+
+.PHONY: db-downgrade
+db-downgrade: ## [laptop] Roll back the most recent migration
+	$(ALEMBIC) downgrade -1
+
+.PHONY: db-current
+db-current: ## [laptop] Show the revision the database is on
+	$(ALEMBIC) current --verbose
+
+.PHONY: db-revision
+db-revision: ## [laptop] Autogenerate a migration (make db-revision m="add x")
+	$(ALEMBIC) revision --autogenerate -m "$(m)"
+
+.PHONY: db-sql
+db-sql: ## [laptop] Print the DDL without connecting, for review
+	$(ALEMBIC) upgrade head --sql
+
+.PHONY: db-seed
+db-seed: ## [laptop] Load the synthetic demo dataset (12 participants)
+	python services/api/scripts/seed_demo_data.py --reset
+
+.PHONY: db-test
+db-test: ## [laptop] API tests: models, migrations, crypto, seed (SQLite)
+	python -m pytest services/api/tests -q
+
+.PHONY: vault-key
+vault-key: ## [laptop] Generate an identity-vault encryption key
+	@python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+
 # --- [laptop] web review ----------------------------------------------------
 .PHONY: web-dev
 web-dev: ## [laptop] Next.js dev server against MSW mock fixtures
@@ -113,11 +150,11 @@ down: ## [workspace] Stop the stack (keeps volumes)
 	$(COMPOSE) down
 
 .PHONY: migrate
-migrate: ## [workspace] Apply Alembic migrations
+migrate: ## [workspace] Apply Alembic migrations inside the container (self-hosted DB)
 	$(COMPOSE) run --rm api alembic upgrade head
 
 .PHONY: seed
-seed: ## [workspace] Load demo data for every screen and status
+seed: ## [workspace] Load demo data inside the container (self-hosted DB)
 	$(COMPOSE) run --rm api python scripts/seed_demo_data.py
 
 .PHONY: models
