@@ -1,0 +1,47 @@
+#!/bin/sh
+# ---------------------------------------------------------------------------
+# tusd post-finish hook — tell the API an upload completed.
+#
+# tusd hands the event JSON on stdin and does not care what this returns; the
+# upload is already stored either way. What this does is move the video row out
+# of `uploaded`, which is what makes it visible to the SLP workspace and
+# eligible for analysis.
+#
+# An adapter rather than a direct call: tusd's event envelope is its own shape,
+# and the API takes the fields it actually needs. Translating here keeps the API
+# contract independent of which upload server sits in front of it.
+#
+# The video id travels in tus metadata, which the API set when it created the
+# upload. It is a UUID, not a participant code, so it is not an identifier even
+# if this line ends up in a log.
+# ---------------------------------------------------------------------------
+
+set -eu
+
+event="$(cat)"
+
+video_id="$(printf '%s' "$event" | jq -r '.Event.Upload.MetaData.video_id // empty')"
+size_bytes="$(printf '%s' "$event" | jq -r '.Event.Upload.Size // empty')"
+
+if [ -z "$video_id" ] || [ -z "$size_bytes" ]; then
+    # Nothing useful to report. Exit 0: failing here would make tusd log an
+    # error for an upload that succeeded, and the row is recoverable by hand.
+    echo "post-finish: upload carried no video_id; nothing reported" >&2
+    exit 0
+fi
+
+payload="$(jq -n \
+    --arg video_id "$video_id" \
+    --argjson size_bytes "$size_bytes" \
+    '{video_id: $video_id, size_bytes: $size_bytes}')"
+
+# --fail-with-body so a 401 from a rotated secret shows up as a failure with the
+# reason, rather than a silent 0. --max-time so a hung API cannot wedge tusd.
+curl --silent --show-error --fail-with-body --max-time 15 \
+    -X POST "${LUMASENSE_API_INTERNAL_URL}/internal/tus-hook" \
+    -H "Content-Type: application/json" \
+    -H "X-Tus-Secret: ${LUMASENSE_TUS_HOOK_SECRET}" \
+    -d "$payload" \
+    || echo "post-finish: the API did not accept the completion for $video_id" >&2
+
+exit 0

@@ -1,0 +1,199 @@
+# Workspace PC setup
+
+Everything in this document runs on the **workspace PC**, never on the
+development laptop. The build specification (Section 1.2) forbids running
+Docker, the GPU pipeline or model downloads on the 8 GB development machine, and
+the constraint is not advisory: the GPU worker alone wants more memory than that
+laptop has.
+
+---
+
+## 1. What the machine needs
+
+|         | Minimum                       | Why                                                                                             |
+| ------- | ----------------------------- | ----------------------------------------------------------------------------------------------- |
+| OS      | Ubuntu 22.04 LTS or 24.04 LTS | What the NVIDIA container toolkit is packaged for.                                              |
+| RAM     | 32 GB                         | Detection holds several models plus decoded frames.                                             |
+| GPU     | NVIDIA, 8 GB VRAM             | Detection runs at concurrency 1 on 8 GB; below that it OOMs part-way through a recording.       |
+| Disk    | 250 GB free                   | ~40 GB of images, ~10 GB of weights, and the video of every session until retention removes it. |
+| Network | Outbound HTTPS                | The database is hosted (`docs/DATABASE_DECISION.md`).                                           |
+
+The system **starts** without a GPU — `worker-gpu` fails and everything else
+comes up — which is how to check networking and TLS before the card arrives.
+It cannot **analyse** anything without one in `real` mode.
+
+---
+
+## 2. Install the runtime
+
+```bash
+sudo apt-get update && sudo apt-get install -y ca-certificates curl git
+```
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+```
+
+```bash
+sudo usermod -aG docker "$USER" && newgrp docker
+```
+
+Then the NVIDIA container toolkit, which is what lets a container see the card:
+
+```bash
+curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+```
+
+```bash
+curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
+```
+
+```bash
+sudo apt-get update && sudo apt-get install -y nvidia-container-toolkit && sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker
+```
+
+**Verify before going further.** If this prints your card, the hard part is done:
+
+```bash
+docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
+```
+
+If it does not, stop here. Every later failure will be a symptom of this one,
+and they will not look like it.
+
+---
+
+## 3. Get the code
+
+```bash
+git clone https://github.com/IsaacPerinbaraj-A/LumaSense-AI.git && cd LumaSense-AI
+```
+
+---
+
+## 4. Configure
+
+```bash
+cp infra/.env.example infra/.env
+```
+
+Then edit `infra/.env`. Every value marked REQUIRED has no default — compose
+refuses to start rather than falling back to something that looks like it works.
+
+Generate the three secrets **on this machine** and paste them straight into the
+file. Do not send them over email or chat, and do not reuse the development
+values:
+
+```bash
+python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(64))"
+```
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+> **The vault key is not recoverable.** Losing
+> `LUMASENSE_IDENTITY_VAULT_KEY` makes every participant name permanently
+> unreadable. The hosted database holds only ciphertext, which is the design —
+> but it means the key is the single point of failure for re-identification.
+> Back it up offline, separately from the database, before anyone enrols a
+> participant.
+
+---
+
+## 5. TLS
+
+nginx terminates TLS and is the only container with a published port. Put
+NIEPMD's certificate and key here:
+
+```
+infra/tls/fullchain.pem
+infra/tls/privkey.pem
+```
+
+`infra/tls/` is gitignored. A private key must never reach the repository; if
+one ever does, rotate it — deleting the commit does not undo the exposure.
+
+---
+
+## 6. Model weights
+
+Not baked into any image. They are large, individually licensed, and an image
+carrying them could not be pushed to a registry NIEPMD does not control.
+
+```bash
+mkdir -p infra/models
+```
+
+Place the checkpoints there. The directory is mounted read-only at `/models`
+and `infra/models/` is gitignored. Which checkpoints, and where each comes from,
+is listed in `pipeline/README.md`.
+
+Running with an empty `infra/models/` in `LUMASENSE_MODE=real` starts the worker
+and fails the first detection task with a missing-model error. That is the
+intended behaviour — the alternative would be silently producing fixtures and
+labelling them real.
+
+---
+
+## 7. Migrate the database
+
+Once, before the first start. Alembic needs the **session** pooler, which is why
+`LUMASENSE_DATABASE_MIGRATION_URL` is a separate variable:
+
+```bash
+docker compose -f infra/docker-compose.yml run --rm api alembic -c services/api/alembic.ini upgrade head
+```
+
+---
+
+## 8. Start
+
+```bash
+docker compose -f infra/docker-compose.yml up -d --build
+```
+
+The first build downloads several gigabytes of wheels for the GPU worker and
+takes a while. Watch it settle:
+
+```bash
+docker compose -f infra/docker-compose.yml ps
+```
+
+Every service should reach `healthy`. `minio-init` is expected to show
+`exited (0)` — it creates the bucket and stops.
+
+---
+
+## 9. Check it actually works
+
+```bash
+curl -fsS http://localhost/healthz
+```
+
+```bash
+docker compose -f infra/docker-compose.yml exec api python -c "import urllib.request,json; print(json.load(urllib.request.urlopen('http://localhost:8000/api/v1/health/ready')))"
+```
+
+`/health/ready` touches the database. If it reports not-ready while `/health` is
+fine, the problem is the connection string or the hosted database, not this
+machine.
+
+---
+
+## 10. What is still open
+
+Two things are not settled by any command in this document, and both are
+NIEPMD's to decide before real participant data exists:
+
+1. **Where participant video may be stored.** This deployment writes it to MinIO
+   on this machine. Whether that satisfies the IEC protocol and the DPDP Act is
+   an institutional question — see `docs/SECURITY_NOTES.md`.
+2. **Whether clinical data may live on hosted PostgreSQL** — see
+   `docs/DATABASE_DECISION.md`.
+
+Bringing the stack up does not answer either.

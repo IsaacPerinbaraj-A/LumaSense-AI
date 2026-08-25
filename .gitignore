@@ -133,3 +133,10 @@ apps/web/CLAUDE.md
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Deployment material that must never be committed.
+# TLS private keys and model weights live beside the compose file on the
+# workspace PC; neither belongs in a repository, and a weight file would make
+# the clone unusable on a laptop besides.
+infra/tls/
+infra/models/

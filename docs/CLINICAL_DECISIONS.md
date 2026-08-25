@@ -224,22 +224,22 @@ most worth reviewing, because they decide what gets masked for which child:
 Nothing here blocks development: the system runs on the provisional value and the
 question is carried until answered.
 
-| #   | Question                                                                                   | Affects    |
-| --- | ------------------------------------------------------------------------------------------ | ---------- |
-| 1   | What is the study's age range?                                                             | §2.1       |
-| 2   | Is "developmental level" a severity band or a developmental-age band?                      | §2.2       |
-| 3   | Should G1 carry a GMFCS field in addition to functional motor status?                      | §2.3       |
-| 4   | Are hearing and vision correctly framed by assessment adequacy rather than by threshold?   | §2.5, §2.6 |
-| 5   | Are the per-activity minimum durations safe for children who disengage quickly?            | §2.12      |
-| 6   | Should sub-1080p recordings be rejected outright rather than analysed with a warning?      | §2.13      |
-| 7   | Are the capability requirements attached to each behavioural feature clinically correct?   | §2.14      |
-| 8   | Who reviews the Tamil clinical terminology?                                                | §4         |
-| 9   | Should the `MUL-` participant-code prefix change now the product is named LumaSense AI?    | §1.2       |
-| 10  | What evidence threshold justifies an automatic domain rating?                              | §2.15      |
-| 11  | How late may a follow-up run before it is overdue, and is the baseline session the anchor? | §2.16      |
-| 12  | Which ratings make a domain a strength, an area requiring support, or neither?             | §2.17      |
-| 13  | What are the report's strengths and areas-requiring-support headings, in English and Tamil?| §2.18      |
-| 14  | Should a domain whose primary modality is masked be reported as masked, not rated?         | §2.19      |
+| #   | Question                                                                                    | Affects    |
+| --- | ------------------------------------------------------------------------------------------- | ---------- |
+| 1   | What is the study's age range?                                                              | §2.1       |
+| 2   | Is "developmental level" a severity band or a developmental-age band?                       | §2.2       |
+| 3   | Should G1 carry a GMFCS field in addition to functional motor status?                       | §2.3       |
+| 4   | Are hearing and vision correctly framed by assessment adequacy rather than by threshold?    | §2.5, §2.6 |
+| 5   | Are the per-activity minimum durations safe for children who disengage quickly?             | §2.12      |
+| 6   | Should sub-1080p recordings be rejected outright rather than analysed with a warning?       | §2.13      |
+| 7   | Are the capability requirements attached to each behavioural feature clinically correct?    | §2.14      |
+| 8   | Who reviews the Tamil clinical terminology?                                                 | §4         |
+| 9   | Should the `MUL-` participant-code prefix change now the product is named LumaSense AI?     | §1.2       |
+| 10  | What evidence threshold justifies an automatic domain rating?                               | §2.15      |
+| 11  | How late may a follow-up run before it is overdue, and is the baseline session the anchor?  | §2.16      |
+| 12  | Which ratings make a domain a strength, an area requiring support, or neither?              | §2.17      |
+| 13  | What are the report's strengths and areas-requiring-support headings, in English and Tamil? | §2.18      |
+| 14  | Should a domain whose primary modality is masked be reported as masked, not rated?          | §2.19      |
 
 ### 2.15 Evidence threshold for an automatic rating — **PROVISIONAL**
 
@@ -365,7 +365,7 @@ two blocks is a template change, not a rework.
 ### 2.19 Whole-domain masking is currently unreachable — **FOR REVIEW**
 
 Capability masking operates per behaviour: a feature whose capability flag is
-unsatisfied is withheld from the model (2.6). A whole *domain* is reported as
+unsatisfied is withheld from the model (2.6). A whole _domain_ is reported as
 `masked` only when it has no scoreable evidence left at all.
 
 With the current feature set (`§2.14`) no combination of the six capability
@@ -375,12 +375,12 @@ receives a rating for `requesting`, computed from the evidence that remains,
 with the withheld behaviours recorded against the domain in
 `masked_feature_keys`.
 
-This is defensible: a child who requests vocally *is* requesting. But it means
+This is defensible: a child who requests vocally _is_ requesting. But it means
 the `masked` state that the workspace, the report and the database all handle is
 reachable today only from an SLP's own rating, never from the model. The
 clinical team should confirm that is intended.
 
-**Question for the SLP team:** should a domain whose *primary* modality is
+**Question for the SLP team:** should a domain whose _primary_ modality is
 masked be reported as not physically demonstrable, even when secondary evidence
 exists — or is a rating from the remaining evidence the right output?
 

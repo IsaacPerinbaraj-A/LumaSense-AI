@@ -12,6 +12,11 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const nextConfig = {
   reactStrictMode: true,
 
+  // Trace the minimal server into .next/standalone so the container copies a
+  // runtime rather than a node_modules tree. Without this the web image carries
+  // the whole dependency graph, including everything only the build needed.
+  output: 'standalone',
+
   // Fail the build on a type error rather than shipping one. Linting is run
   // separately by the repo-wide flat ESLint config; `next lint` was removed in
   // Next 16 and configuring it here is no longer supported.

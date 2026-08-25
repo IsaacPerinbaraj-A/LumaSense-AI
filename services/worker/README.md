@@ -12,13 +12,13 @@ this package, which is what keeps torch out of the web process (build spec 1.2).
 
 ## Layout
 
-| Path | What it is |
-| --- | --- |
-| `lumasense_worker/steps/` | What each stage does. Plain functions over a SQLAlchemy session. **No Celery import anywhere beneath here.** |
-| `lumasense_worker/tasks.py` | Thin Celery wrappers: job-row bookkeeping, retries. |
-| `lumasense_worker/celery_app.py` | The application `celery -A` resolves. |
-| `lumasense_worker/report/` | `snapshot.py` decides what a report contains; `render.py` turns it into a PDF. |
-| `tests/` | Laptop-safe. In-memory SQLite, no broker, no bucket, no GPU. |
+| Path                             | What it is                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `lumasense_worker/steps/`        | What each stage does. Plain functions over a SQLAlchemy session. **No Celery import anywhere beneath here.** |
+| `lumasense_worker/tasks.py`      | Thin Celery wrappers: job-row bookkeeping, retries.                                                          |
+| `lumasense_worker/celery_app.py` | The application `celery -A` resolves.                                                                        |
+| `lumasense_worker/report/`       | `snapshot.py` decides what a report contains; `render.py` turns it into a PDF.                               |
+| `tests/`                         | Laptop-safe. In-memory SQLite, no broker, no bucket, no GPU.                                                 |
 
 The split between `steps/` and `tasks.py` is the reason the clinical behaviour —
 masking, short-circuiting a chain, refusing to profile thin evidence — is tested
@@ -28,9 +28,9 @@ on the development laptop, where Celery is not installed.
 
 Two, because the work is not alike:
 
-| Queue | Stages | Why |
-| --- | --- | --- |
-| `lumasense.gpu` | `qc`, `detect` | Needs the GPU; minutes per recording; runs at concurrency 1–2. |
+| Queue           | Stages                      | Why                                                                              |
+| --------------- | --------------------------- | -------------------------------------------------------------------------------- |
+| `lumasense.gpu` | `qc`, `detect`              | Needs the GPU; minutes per recording; runs at concurrency 1–2.                   |
 | `lumasense.cpu` | `profile`, `report_refresh` | CPU-only and cheap. Kept separate so report renders do not queue behind a video. |
 
 ## Running it

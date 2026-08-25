@@ -195,6 +195,45 @@ jobs:
         # there. Decisions and mitigations are in docs/SECURITY_NOTES.md.
         run: npm audit --audit-level=moderate
 
+  infra-validate:
+    name: Infra - compose and Dockerfiles are valid
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The development laptop has no Docker, so this is the first place the
+      # deployment files are checked at all. It validates structure and variable
+      # interpolation - it does not build or run anything, which needs the
+      # workspace PC and a GPU.
+      - name: docker compose config
+        working-directory: infra
+        run: |
+          set -euo pipefail
+          # Placeholder values only. Every REQUIRED variable has no default, so
+          # without these `config` fails on the first one and tells us nothing
+          # about the rest of the file.
+          cp .env.example .env
+          sed -i 's|^LUMASENSE_IDENTITY_VAULT_KEY=.*|LUMASENSE_IDENTITY_VAULT_KEY=ci-placeholder|' .env
+          sed -i 's|^LUMASENSE_JWT_SECRET=.*|LUMASENSE_JWT_SECRET=ci-placeholder|' .env
+          sed -i 's|^LUMASENSE_TUS_HOOK_SECRET=.*|LUMASENSE_TUS_HOOK_SECRET=ci-placeholder|' .env
+          sed -i 's|^MINIO_ROOT_USER=.*|MINIO_ROOT_USER=ci-placeholder|' .env
+          sed -i 's|^MINIO_ROOT_PASSWORD=.*|MINIO_ROOT_PASSWORD=ci-placeholder|' .env
+          docker compose config --quiet
+          rm -f .env
+
+      - name: hadolint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          recursive: true
+          dockerfile: "infra/*.Dockerfile"
+          # DL3008: apt packages are deliberately unpinned. A pinned apt version
+          # disappears from the Debian archive within months and breaks the
+          # build; the pip layer is where versions are pinned exactly.
+          ignore: DL3008
+
+      - name: Shell-check the tus hook
+        run: sudo apt-get update && sudo apt-get install -y shellcheck && shellcheck infra/tusd/hooks/post-finish
+
   secrets-scan:
     name: Guard - no committed secrets or model weights
     runs-on: ubuntu-latest
