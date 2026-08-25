@@ -275,7 +275,7 @@ whichever way that decision goes.
 | **P6** | `pipeline/`: complete real implementations (never executed here) + complete mock provider + `download_models.sh` + mock-mode tests                          | ✅ done |
 | **P7** | `ml/`: capability-masked feature engineering, ordinal PROFILE, PREDICT, SHAP + MAPIE, synthetic generator, pre-fit demo artifacts, train/evaluate scripts   | ✅ done |
 | **P8** | `apps/web` foundation: shell, auth, i18n, MSW fixtures for every endpoint incl. edge states, OpenAPI-generated client                                       | ✅ done |
-| P9     | `apps/web` clinical: dashboard, participants list, new-participant wizard, workspace Overview/Clinical/Ratings, follow-ups                                  | ⬜      |
+| **P9** | `apps/web` clinical: dashboard, participants list, new-participant wizard, workspace Overview/Clinical/Ratings, follow-ups                                  | ✅ done |
 | P10    | `apps/web` media + AI + admin: Videos/Profile/Prognosis/Report tabs, uploads page, notifications, admin pages                                               | ⬜      |
 | P11    | `apps/mobile`: all screens, camera enforcement, on-device checks, tus client with offline queue, FCM, EN/TA, Dart API client                                | ⬜      |
 | P12    | `infra/` + `docs/`: Dockerfiles, docker-compose with healthchecks and GPU worker, nginx, `.env.example` set, WORKSPACE_SETUP, RUNBOOK, API, DATA_DICTIONARY | ⬜      |

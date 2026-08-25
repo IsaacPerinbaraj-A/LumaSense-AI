@@ -6,6 +6,7 @@
  */
 import { setupWorker } from 'msw/browser';
 
+import { clinicalHandlers } from './handlers-clinical';
 import { handlers } from './handlers';
 
-export const worker = setupWorker(...handlers);
+export const worker = setupWorker(...handlers, ...clinicalHandlers);

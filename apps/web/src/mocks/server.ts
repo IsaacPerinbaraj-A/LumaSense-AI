@@ -7,6 +7,7 @@
  */
 import { setupServer } from 'msw/node';
 
+import { clinicalHandlers } from './handlers-clinical';
 import { handlers } from './handlers';
 
-export const server = setupServer(...handlers);
+export const server = setupServer(...handlers, ...clinicalHandlers);
