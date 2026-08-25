@@ -22,12 +22,22 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
+from pathlib import Path
+
+# Run directly — `python services/api/scripts/seed_demo_data.py` — and Python puts
+# only this script's own directory on the path. Add the two package roots so the
+# script works without a task runner setting PYTHONPATH first. Mirrors conftest.py.
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+for _root in (_REPO_ROOT / "services" / "api", _REPO_ROOT / "packages" / "shared" / "python"):
+    if str(_root) not in sys.path:
+        sys.path.insert(0, str(_root))
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from random import Random
 
 import sqlalchemy as sa
 from argon2 import PasswordHasher
+from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumasense_api.db.base import Base
@@ -1154,7 +1164,14 @@ async def main(reset: bool) -> int:
 
     try:
         async with session_scope() as session:
-            existing = await _existing_row_count(session)
+            try:
+                existing = await _existing_row_count(session)
+            except (ProgrammingError, OperationalError):
+                sys.stderr.write(
+                    "The schema is not there yet. Apply the migrations first:\n"
+                    "  alembic -c services/api/alembic.ini upgrade head\n"
+                )
+                return 3
             if existing and not reset:
                 sys.stderr.write(
                     f"Refusing to seed: {existing} participants already present. "

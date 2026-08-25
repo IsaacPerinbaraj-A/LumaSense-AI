@@ -7,7 +7,7 @@
 # ---------------------------------------------------------------------------
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
-export PYTHONPATH := $(CURDIR):$(CURDIR)/packages/shared/python:$(CURDIR)/pipeline:$(CURDIR)/ml
+export PYTHONPATH := $(CURDIR):$(CURDIR)/packages/shared/python:$(CURDIR)/pipeline:$(CURDIR)/ml:$(CURDIR)/services/api
 COMPOSE := docker compose -f infra/docker-compose.yml
 
 .PHONY: help
