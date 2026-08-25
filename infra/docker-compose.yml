@@ -194,6 +194,12 @@ services:
     environment:
       <<: *api-env
       LUMASENSE_MODEL_DIR: /models
+      # Pipeline tuning. Passed explicitly rather than inherited so that what
+      # the extractor ran with is visible next to the service that ran it.
+      LUMASENSE_DEVICE: ${LUMASENSE_DEVICE:-cuda}
+      LUMASENSE_VISION_FPS: ${LUMASENSE_VISION_FPS:-12}
+      LUMASENSE_VISION_MAX_HEIGHT: ${LUMASENSE_VISION_MAX_HEIGHT:-720}
+      LUMASENSE_EXTRACTOR_VERSION: ${LUMASENSE_EXTRACTOR_VERSION:-detect-v1}
     volumes:
       # Weights are mounted, never baked in: they are large, individually
       # licensed, and an image carrying them could not be pushed anywhere.
