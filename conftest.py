@@ -6,7 +6,8 @@ laptop-safe suite runs identically on the dev laptop, in CI and in a container:
 * the repository root, for ``packages.shared.codegen``
 * ``packages/shared/python``, for ``lumasense_shared``
 
-``services/worker`` joins the list when it gains code. Nothing in this file
+``services/worker`` is on the list too: its stage logic is pure Python over a
+SQLAlchemy session and is tested here. Nothing in this file
 imports a heavy library, so collection stays fast and GPU-free (build spec
 Section 1.2).
 """
@@ -25,6 +26,7 @@ IMPORT_ROOTS = (
     REPO_ROOT / "pipeline",
     REPO_ROOT / "ml",
     REPO_ROOT / "services" / "api",
+    REPO_ROOT / "services" / "worker",
 )
 
 for _root in IMPORT_ROOTS:

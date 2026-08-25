@@ -44,6 +44,15 @@ I18N_DIR = SHARED_ROOT / "generated" / "i18n"
 #: wording, and would end up restating activity instructions in app code.
 DART_I18N_DIR = SHARED_ROOT / "dart" / "assets" / "i18n"
 
+#: The same catalogues again, inside the Python package.
+#:
+#: The worker renders the PDF report server-side and needs the reviewed clinical
+#: wording to do it. A container ships an installed package, not the repository,
+#: so a path pointing at `packages/shared/generated/` resolves to nothing there.
+#: Bundling the catalogues into the package is what makes the report readable
+#: from wherever the worker happens to be running.
+PYTHON_I18N_DIR = SHARED_ROOT / "python" / "lumasense_shared" / "generated" / "i18n"
+
 
 def build_outputs() -> dict[Path, str]:
     """Render every generated artefact in memory.
@@ -63,6 +72,7 @@ def build_outputs() -> dict[Path, str]:
     for locale, text in emit_i18n.emit_catalogues(spec).items():
         outputs[I18N_DIR / f"{locale}.json"] = text
         outputs[DART_I18N_DIR / f"{locale}.json"] = text
+        outputs[PYTHON_I18N_DIR / f"{locale}.json"] = text
     return outputs
 
 

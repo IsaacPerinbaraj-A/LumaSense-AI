@@ -10,15 +10,23 @@ something plausible would let a broken configuration reach review looking fine.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from lumasense_api.storage.provider import (
     PLAYBACK_URL_TTL,
     UPLOAD_URL_TTL,
     SignedUrl,
+    StorageError,
     expiry,
 )
 
 #: Resolves nowhere, on purpose. `.invalid` is reserved by RFC 2606.
 MOCK_HOST = "https://mock-storage.invalid"
+
+#: What a mock download writes. Not a valid MP4, and deliberately so: anything
+#: that tried to decode this should fail loudly rather than treat mock mode as
+#: real footage.
+MOCK_OBJECT_BYTES = b"lumasense-mock-object\n"
 
 
 class MockStorage:
@@ -78,6 +86,53 @@ class MockStorage:
             True if the key was issued an upload URL or marked present.
         """
         return key in self._keys
+
+    def download(self, key: str, destination: Path) -> Path:
+        """Write a placeholder file standing in for the object.
+
+        The mock analysis provider never decodes what it is handed — it returns
+        fixtures — so the bytes are irrelevant. What matters is that a key which
+        was never uploaded fails here exactly as it would against MinIO, rather
+        than quietly producing an empty file the pipeline then blames the child
+        for.
+
+        Args:
+            key: the object key.
+            destination: where to write it.
+
+        Returns:
+            The path written.
+
+        Raises:
+            StorageError: if the key was never uploaded.
+        """
+        if key not in self._keys:
+            message = "could not fetch the requested object"
+            raise StorageError(message)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(MOCK_OBJECT_BYTES)
+        return destination
+
+    def upload(self, key: str, source: Path, content_type: str) -> None:
+        """Record that a generated file was stored.
+
+        The bytes are dropped. What the tests need to know is that the key was
+        written and is now fetchable, which is what a caller goes on to assert.
+
+        Args:
+            key: the object key.
+            source: the local file. Read only to fail loudly if it is missing,
+                which is the bug a mock that accepted anything would hide.
+            content_type: the MIME type. Unused here.
+
+        Raises:
+            StorageError: if the local file does not exist.
+        """
+        del content_type
+        if not source.is_file():
+            message = "the file to store does not exist"
+            raise StorageError(message)
+        self._keys.add(key)
 
     def remember(self, key: str) -> None:
         """Mark a key as present, as a completed upload would.

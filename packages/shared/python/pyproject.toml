@@ -20,4 +20,8 @@ dependencies = ["pydantic==2.10.6"]
 include = ["lumasense_shared*"]
 
 [tool.setuptools.package-data]
-lumasense_shared = ["py.typed"]
+# The clinical string catalogues ship inside the package. The worker renders the
+# report PDF server-side and needs the reviewed wording; a container installs
+# this package rather than checking out the repository, so a catalogue left
+# outside it would simply not be there.
+lumasense_shared = ["py.typed", "generated/i18n/*.json"]

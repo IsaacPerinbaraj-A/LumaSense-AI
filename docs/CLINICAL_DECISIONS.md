@@ -237,6 +237,9 @@ question is carried until answered.
 | 9   | Should the `MUL-` participant-code prefix change now the product is named LumaSense AI?    | §1.2       |
 | 10  | What evidence threshold justifies an automatic domain rating?                              | §2.15      |
 | 11  | How late may a follow-up run before it is overdue, and is the baseline session the anchor? | §2.16      |
+| 12  | Which ratings make a domain a strength, an area requiring support, or neither?             | §2.17      |
+| 13  | What are the report's strengths and areas-requiring-support headings, in English and Tamil?| §2.18      |
+| 14  | Should a domain whose primary modality is masked be reported as masked, not rated?         | §2.19      |
 
 ### 2.15 Evidence threshold for an automatic rating — **PROVISIONAL**
 
@@ -306,6 +309,80 @@ six months after the recording that anchors their measurement.
 
 **Questions for the SLP team:** is ±30 days the right tolerance, and is the
 baseline session the right anchor, or does the protocol intend enrolment?
+
+---
+
+### 2.17 Report strengths and intervention priorities — **PROVISIONAL**
+
+**Constants:** `STRENGTH_MIN_RATING = 3`, `SUPPORT_MAX_RATING = 1` in
+`services/worker/lumasense_worker/report/snapshot.py`
+
+The build spec names three lists on the Communication Report — strengths, areas
+requiring support, and intervention priorities under the verbatim heading
+"Suggested intervention priorities for SLP review" (2.11). It does not say which
+ratings put a domain into which list.
+
+Implemented as: a domain rated 3 is a strength; a domain rated 0 or 1 requires
+support; a domain rated 2 appears in neither. Intervention priorities are the
+same domains as the areas requiring support, in canonical domain order — not a
+separate, cleverer ranking, because the heading says these are for SLP review
+and a bespoke ordering would read as more prescriptive than the AI is entitled
+to be.
+
+One rule here is **not** provisional and must not be relaxed: a domain with no
+rating appears in none of the three lists, whatever the reason it was unrated.
+Listing a behaviour a child could not physically demonstrate as an area
+requiring support would convert the masking safeguard into a deficit, on a
+document the family keeps (2.6).
+
+**Questions for the SLP team:** is 3 the right floor for a strength, and 1 the
+right ceiling for an area requiring support? Should a rating of 2 really appear
+in neither list?
+
+---
+
+### 2.18 Report section headings — **MISSING WORDING**
+
+Two headings the report needs do not exist in the specification and so do not
+exist in either catalogue: one above the strengths list and one above the areas
+requiring support.
+
+They have deliberately **not** been invented. Writing "Strengths" in
+`render.py` would put unreviewed, untranslated clinical wording on a document a
+family keeps, and it would be indistinguishable on the page from the wording
+that was reviewed. Until NIEPMD supplies both headings in English and Tamil, the
+rendered PDF shows the six-domain table, the overall level, the intervention
+priorities under their verbatim heading, and the prognosis — and omits the two
+sections that would need a heading.
+
+The data is still assembled and stored in the report snapshot, so adding the
+two blocks is a template change, not a rework.
+
+**Needed from NIEPMD:** the two headings, in English and in Tamil.
+
+---
+
+### 2.19 Whole-domain masking is currently unreachable — **FOR REVIEW**
+
+Capability masking operates per behaviour: a feature whose capability flag is
+unsatisfied is withheld from the model (2.6). A whole *domain* is reported as
+`masked` only when it has no scoreable evidence left at all.
+
+With the current feature set (`§2.14`) no combination of the six capability
+flags empties a domain — every domain also draws on vocal, gaze or proximity
+features that no flag gates. A child who can neither reach nor point still
+receives a rating for `requesting`, computed from the evidence that remains,
+with the withheld behaviours recorded against the domain in
+`masked_feature_keys`.
+
+This is defensible: a child who requests vocally *is* requesting. But it means
+the `masked` state that the workspace, the report and the database all handle is
+reachable today only from an SLP's own rating, never from the model. The
+clinical team should confirm that is intended.
+
+**Question for the SLP team:** should a domain whose *primary* modality is
+masked be reported as not physically demonstrable, even when secondary evidence
+exists — or is a rating from the remaining evidence the right output?
 
 ---
 

@@ -1,0 +1,45 @@
+# ---------------------------------------------------------------------------
+# LumaSense AI - services/worker pinned dependencies.
+#
+#   pip install -r services/worker/requirements.txt
+#
+# NOT installed on the development laptop. Every line here expects a running
+# server - a broker, a bucket, a font stack - and the laptop-safe tests reach
+# none of them: the stage logic under lumasense_worker/steps/ is plain Python
+# over a SQLAlchemy session and is tested against in-memory SQLite.
+#
+# The GPU stack is deliberately absent. It is installed separately from
+# pipeline/requirements.txt inside the worker image, so that a CPU-only worker
+# running only the profile and report queues does not pull torch.
+# ---------------------------------------------------------------------------
+
+# --- the packages this service is built on ---------------------------------
+# Installed editable from the monorepo by the Dockerfile, not resolved from an
+# index. Listed here so the dependency is visible rather than implied:
+#   packages/shared/python   lumasense_shared
+#   pipeline                 lumasense_pipeline
+#   ml                       lumasense_ml
+#   services/api             lumasense_api  (ORM models and provider seams)
+-r ../api/requirements.txt
+
+# --- task queue ------------------------------------------------------------
+celery==5.6.1
+redis==7.1.1
+
+# --- synchronous database driver -------------------------------------------
+# psycopg 3, not psycopg2: psycopg2 is maintenance-only and this is new code.
+# The binary wheel avoids needing libpq headers in the image.
+# Configured with prepare_threshold=None because the runtime connection goes
+# through Supabase's transaction pooler (docs/DATABASE_DECISION.md).
+psycopg[binary]==3.2.12
+
+# --- object storage --------------------------------------------------------
+minio==7.2.20
+
+# --- report rendering ------------------------------------------------------
+# WeasyPrint needs Pango, Cairo and GDK-PixBuf from the system, and a font with
+# Tamil coverage. The Dockerfile installs both; a bare pip install is not enough.
+weasyprint==67.0
+
+# --- push notifications ----------------------------------------------------
+firebase-admin==7.4.0

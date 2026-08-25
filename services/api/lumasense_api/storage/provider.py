@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Protocol
 
 #: How long a playback URL stays valid. Long enough to start a video, short
@@ -124,6 +125,43 @@ class StorageProvider(Protocol):
 
         Returns:
             True if the object exists.
+        """
+        ...
+
+    def download(self, key: str, destination: Path) -> Path:
+        """Copy an object out of the store onto local disk.
+
+        The analysis worker needs the actual bytes: a decoder reads a file, not
+        a URL. Fetching through a signed URL would work but would send a
+        child's recording out to the public endpoint and back for no reason,
+        so the worker pulls it directly instead.
+
+        Args:
+            key: the object key.
+            destination: where to write it. Parent directories are created.
+
+        Returns:
+            The path written, which is ``destination``.
+
+        Raises:
+            StorageError: if the object is missing or cannot be read.
+        """
+        ...
+
+    def upload(self, key: str, source: Path, content_type: str) -> None:
+        """Put a locally-produced file into the store.
+
+        Video arrives from a family's phone through tus and never passes through
+        this call. What does is what the system generates: the report PDF. It is
+        written server-side, so there is no browser to hand a signed URL to.
+
+        Args:
+            key: the object key to write.
+            source: the local file.
+            content_type: the MIME type to store against the object.
+
+        Raises:
+            StorageError: if the object cannot be written.
         """
         ...
 

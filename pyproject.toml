@@ -90,7 +90,7 @@ strict = true
 # and one per service. Without explicit bases mypy resolves the codegen package
 # under two different module names. Mirrors conftest.py.
 explicit_package_bases = true
-mypy_path = "packages/shared/python:pipeline:ml:services/api"
+mypy_path = "packages/shared/python:pipeline:ml:services/api:services/worker"
 warn_unreachable = true
 warn_no_return = true
 disallow_any_generics = true
@@ -102,6 +102,11 @@ exclude = [
     '^packages/shared/python/lumasense_shared/generated/',
     '/alembic/versions/',
     '^\.venv/',
+    # Two conftest.py files in one monorepo resolve to the same module name
+    # (`tests.conftest`) and mypy refuses to check either. The worker's holds
+    # only the environment bootstrap and two fixtures; everything worth checking
+    # moved to services/worker/tests/factories.py, which is checked.
+    '^services/worker/tests/conftest\.py$',
 ]
 
 [tool.pydantic-mypy]

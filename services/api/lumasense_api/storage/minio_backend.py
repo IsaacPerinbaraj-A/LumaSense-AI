@@ -12,6 +12,7 @@ and reviewed here; it runs where the bucket is.
 from __future__ import annotations
 
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 from lumasense_api.storage.provider import (
@@ -165,3 +166,48 @@ class MinioStorage:
         except Exception:  # pragma: no cover - deployment only
             return False
         return True
+
+    def download(self, key: str, destination: Path) -> Path:
+        """Fetch an object from MinIO onto local disk.
+
+        Args:
+            key: the object key.
+            destination: where to write it.
+
+        Returns:
+            The path written.
+
+        Raises:
+            StorageError: if the object cannot be fetched.
+        """
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            self._get_client().fget_object(self._bucket, key, str(destination))
+        except Exception as error:  # pragma: no cover - deployment only
+            # The key is deliberately absent from the message. It contains the
+            # participant code, and this string reaches logs.
+            message = "could not fetch the requested object"
+            raise StorageError(message) from error
+        return destination
+
+    def upload(self, key: str, source: Path, content_type: str) -> None:
+        """Write a local file into MinIO.
+
+        Args:
+            key: the object key.
+            source: the local file.
+            content_type: the MIME type to store against the object.
+
+        Raises:
+            StorageError: if the object cannot be written.
+        """
+        try:
+            self._get_client().fput_object(
+                self._bucket,
+                key,
+                str(source),
+                content_type=content_type,
+            )
+        except Exception as error:  # pragma: no cover - deployment only
+            message = "could not store the generated object"
+            raise StorageError(message) from error
