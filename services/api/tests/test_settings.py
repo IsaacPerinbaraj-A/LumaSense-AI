@@ -97,3 +97,28 @@ def test_localhost_is_recognised_as_local() -> None:
     local = Settings(database_url="postgresql://u:p@localhost:5432/db")
     assert local.is_local_database
     assert not Settings(database_url=DASHBOARD_URL).is_local_database
+
+
+def test_a_postgresql_engine_actually_builds() -> None:
+    # Regression: the SQLite tests never construct a PostgreSQL engine, so a
+    # bad keyword argument or a missing import in that branch reached a live
+    # database before anything caught it. create_async_engine does not connect,
+    # so this stays laptop-safe while covering the branch that deploys.
+    from lumasense_api.db.session import build_engine
+
+    engine = build_engine(Settings(database_url=DASHBOARD_URL))
+    assert engine.dialect.name == "postgresql"
+    assert engine.dialect.driver == "asyncpg"
+
+
+def test_the_pooler_workarounds_are_actually_passed() -> None:
+    # A transaction pooler multiplexes clients onto one backend, so both
+    # prepared-statement caches must be off and statement names must be unique.
+    # Each of these has its own failure mode, all of them intermittent.
+    from lumasense_api.db.session import _connect_args
+
+    args = _connect_args(Settings(database_url=DASHBOARD_URL))
+    assert args["statement_cache_size"] == 0
+    assert args["prepared_statement_cache_size"] == 0
+    assert args["prepared_statement_name_func"]() != args["prepared_statement_name_func"]()
+    assert args["ssl"] == "require"

@@ -17,6 +17,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from typing import Any
+from uuid import uuid4
 
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -41,6 +42,15 @@ def _connect_args(settings: Settings) -> dict[str, Any]:
         # asyncpg's own cache. Zero because a transaction pooler does not keep
         # the backend that prepared the statement.
         "statement_cache_size": 0,
+        # SQLAlchemy's separate cache, consumed by the asyncpg dialect from the
+        # DBAPI arguments rather than from create_async_engine().
+        "prepared_statement_cache_size": 0,
+        # Even uncached, asyncpg names its prepared statements __asyncpg_stmt_1__,
+        # __asyncpg_stmt_2__ and so on, counting per connection. A transaction
+        # pooler multiplexes several clients onto one backend, so two of them
+        # reach for the same name and the second gets
+        # DuplicatePreparedStatementError. Unique names remove the collision.
+        "prepared_statement_name_func": lambda: f"__lumasense_{uuid4()}__",
         # Long enough to absorb a cold start on a hosted database that has
         # scaled down, short enough that a genuine outage still surfaces.
         "timeout": 15.0,
@@ -70,9 +80,6 @@ def build_engine(settings: Settings | None = None) -> AsyncEngine:
     return create_async_engine(
         resolved.runtime_url,
         echo=resolved.db_echo,
-        # SQLAlchemy's own prepared-statement cache, separate from asyncpg's and
-        # broken by the same pooler behaviour.
-        prepared_statement_cache_size=0,
         # A pooled connection can be closed at the far end without this end
         # noticing. Pre-ping trades one round trip for not surfacing a dead
         # connection as a request failure.
