@@ -264,22 +264,22 @@ choice of database is still open (see
 on `packages/shared`, so they were built first; nothing about them changes
 whichever way that decision goes.
 
-| Phase  | Scope                                                                                                                                                       | Status  |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| **P0** | Scaffold: monorepo, tooling (ruff, black, mypy, eslint, prettier, dart analyze), strict configs, `.gitignore`, CI (lint + laptop-safe tests), this README   | ✅ done |
-| **P1** | `packages/shared`: clinical constants/enums single-source + generation into py/ts/dart; Pydantic schema set; feature-schema v1                              | ✅ done |
-| **P2** | Database: full Alembic migration set; `seed_demo_data.py` — 2 SLPs, 1 researcher, 1 admin, 3 parents, 12 participants across G1–G3, videos in every status  | ✅ done |
-| **P3** | API core: auth, users, participants, identity vault, consent, audit middleware, health                                                                      | ✅ done |
-| **P4** | API clinical: baselines, ratings, overall levels, follow-up logic, notifications                                                                            | ✅ done |
-| **P5** | API media + jobs: tus, videos, MinIO, signed playback, Celery chain skeleton, job status, FCM sender stub                                                   | ✅ done |
-| **P6** | `pipeline/`: complete real implementations (never executed here) + complete mock provider + `download_models.sh` + mock-mode tests                          | ✅ done |
-| **P7** | `ml/`: capability-masked feature engineering, ordinal PROFILE, PREDICT, SHAP + MAPIE, synthetic generator, pre-fit demo artifacts, train/evaluate scripts   | ✅ done |
-| **P8** | `apps/web` foundation: shell, auth, i18n, MSW fixtures for every endpoint incl. edge states, OpenAPI-generated client                                       | ✅ done |
-| **P9** | `apps/web` clinical: dashboard, participants list, new-participant wizard, workspace Overview/Clinical/Ratings, follow-ups                                  | ✅ done |
-| P10    | `apps/web` media + AI + admin: Videos/Profile/Prognosis/Report tabs, uploads page, notifications, admin pages                                               | ⬜      |
-| P11    | `apps/mobile`: all screens, camera enforcement, on-device checks, tus client with offline queue, FCM, EN/TA, Dart API client                                | ⬜      |
-| P12    | `infra/` + `docs/`: Dockerfiles, docker-compose with healthchecks and GPU worker, nginx, `.env.example` set, WORKSPACE_SETUP, RUNBOOK, API, DATA_DICTIONARY | ⬜      |
-| P13    | Final audit: verify every rule, table, endpoint, page and screen exists → `docs/COMPLETENESS.md`, with any deviation listed explicitly                      | ⬜      |
+| Phase   | Scope                                                                                                                                                       | Status  |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| **P0**  | Scaffold: monorepo, tooling (ruff, black, mypy, eslint, prettier, dart analyze), strict configs, `.gitignore`, CI (lint + laptop-safe tests), this README   | ✅ done |
+| **P1**  | `packages/shared`: clinical constants/enums single-source + generation into py/ts/dart; Pydantic schema set; feature-schema v1                              | ✅ done |
+| **P2**  | Database: full Alembic migration set; `seed_demo_data.py` — 2 SLPs, 1 researcher, 1 admin, 3 parents, 12 participants across G1–G3, videos in every status  | ✅ done |
+| **P3**  | API core: auth, users, participants, identity vault, consent, audit middleware, health                                                                      | ✅ done |
+| **P4**  | API clinical: baselines, ratings, overall levels, follow-up logic, notifications                                                                            | ✅ done |
+| **P5**  | API media + jobs: tus, videos, MinIO, signed playback, Celery chain skeleton, job status, FCM sender stub                                                   | ✅ done |
+| **P6**  | `pipeline/`: complete real implementations (never executed here) + complete mock provider + `download_models.sh` + mock-mode tests                          | ✅ done |
+| **P7**  | `ml/`: capability-masked feature engineering, ordinal PROFILE, PREDICT, SHAP + MAPIE, synthetic generator, pre-fit demo artifacts, train/evaluate scripts   | ✅ done |
+| **P8**  | `apps/web` foundation: shell, auth, i18n, MSW fixtures for every endpoint incl. edge states, OpenAPI-generated client                                       | ✅ done |
+| **P9**  | `apps/web` clinical: dashboard, participants list, new-participant wizard, workspace Overview/Clinical/Ratings, follow-ups                                  | ✅ done |
+| **P10** | `apps/web` media + AI + admin: Videos/Profile/Prognosis/Report tabs, uploads page, notifications, admin pages                                               | ✅ done |
+| P11     | `apps/mobile`: all screens, camera enforcement, on-device checks, tus client with offline queue, FCM, EN/TA, Dart API client                                | ⬜      |
+| P12     | `infra/` + `docs/`: Dockerfiles, docker-compose with healthchecks and GPU worker, nginx, `.env.example` set, WORKSPACE_SETUP, RUNBOOK, API, DATA_DICTIONARY | ⬜      |
+| P13     | Final audit: verify every rule, table, endpoint, page and screen exists → `docs/COMPLETENESS.md`, with any deviation listed explicitly                      | ⬜      |
 
 ---
 

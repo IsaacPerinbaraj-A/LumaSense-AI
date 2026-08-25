@@ -174,8 +174,13 @@ describe('the demo dataset covers every edge state (build spec 1.4)', () => {
   it('includes a participant with no profile yet, as a real empty state', async () => {
     const token = await signIn('slp1@niepmd.example');
     // MUL-0011 has a baseline but no recordings.
-    const response = await fetch(`${BASE}/results/profile/MUL-0011`, { headers: authed(token) });
-    expect(response.status).toBe(404);
+    const response = await fetch(`${BASE}/results/profile/MUL-0011`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    // 409, not 404: the participant exists, the profile does not. 404 would say
+    // the participant is unknown, which is a different fact and a different
+    // thing to tell a clinician. The API draws the same distinction.
+    expect(response.status).toBe(409);
   });
 
   it('includes a low-confidence prediction, so the warning path is reachable', async () => {

@@ -151,7 +151,82 @@ function followUps(): FollowUpEntry[] {
     .sort((a, b) => a.due_on.localeCompare(b.due_on));
 }
 
+/** Videos an analysis chain has been requested for, and when. */
+const analysisRequests = new Map<string, string>();
+
 export const clinicalHandlers: readonly HttpHandler[] = [
+  http.get(`${BASE}/participants/:code/sessions`, ({ request, params }) => {
+    const user = currentUser(request);
+    if (user === null) return unauthorised();
+    if (!CLINICAL_ROLES.has(user.role)) return forbidden();
+
+    const detail = PARTICIPANTS.get(String(params['code']).toUpperCase());
+    if (detail === undefined) {
+      return HttpResponse.json({ detail: 'participant_not_found' }, { status: 404 });
+    }
+    // Metadata only. Knowing five recordings exist and what state they are in
+    // is not identifying; the media itself is behind its own guard.
+    return HttpResponse.json(
+      detail.sessions.map((session) => ({
+        id: session.id,
+        participant_code: detail.participant.participant_code,
+        timepoint: 'baseline',
+        session_date: session.session_date,
+        uploaded_via: session.uploaded_via,
+        notes: session.notes,
+        videos: session.videos,
+      })),
+    );
+  }),
+
+  http.get(`${BASE}/videos/:videoId/jobs`, ({ request, params }) => {
+    const user = currentUser(request);
+    if (user === null) return unauthorised();
+    if (!CLINICAL_ROLES.has(user.role)) return forbidden();
+
+    const videoId = String(params['videoId']);
+    const queued = analysisRequests.get(videoId);
+    if (queued === undefined) return HttpResponse.json([]);
+
+    // Ordered, because each stage needs the one before it and a clinician
+    // reading the list is reading a sequence.
+    return HttpResponse.json(
+      ['qc', 'detect', 'profile', 'report_refresh'].map((stage, index) => ({
+        id: `${videoId}-${stage}`,
+        video_id: videoId,
+        stage,
+        status: 'queued',
+        attempts: 0,
+        queued_at: queued,
+        started_at: null,
+        finished_at: null,
+        error: null,
+        position: index,
+      })),
+    );
+  }),
+
+  http.post(`${BASE}/videos/:videoId/analyse`, ({ request, params }) => {
+    const user = currentUser(request);
+    if (user === null) return unauthorised();
+    if (!WRITE_ROLES.has(user.role)) return forbidden();
+
+    const videoId = String(params['videoId']);
+    if (analysisRequests.has(videoId)) {
+      return HttpResponse.json({ detail: 'analysis_already_running' }, { status: 409 });
+    }
+    analysisRequests.set(videoId, new Date().toISOString());
+    return HttpResponse.json(
+      {
+        video_id: videoId,
+        correlation_id: `mock-chain-${videoId}`,
+        stages: ['qc', 'detect', 'profile', 'report_refresh'],
+        mode: 'mock',
+      },
+      { status: 202 },
+    );
+  }),
+
   http.get(`${BASE}/participants/:code/ratings`, ({ request, params }) => {
     const user = currentUser(request);
     if (user === null) return unauthorised();
@@ -334,4 +409,5 @@ export function resetClinicalState(): void {
   ratingStore.clear();
   overallStore.clear();
   completedFollowUps.clear();
+  analysisRequests.clear();
 }

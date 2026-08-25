@@ -210,11 +210,13 @@ export function ConfidenceBar({
  * message catalogue, which is generated from the clinical spec, so it cannot
  * drift from the contractual wording.
  */
-export function Disclaimer({ className }: ChipProps): React.JSX.Element {
+export function Disclaimer({ className, text }: ChipProps & { text?: string }): React.JSX.Element {
   const t = useTranslations();
   return (
     <p className={cn('text-xs text-muted-foreground', className)} role="note">
-      {t('wording.disclaimer')}
+      {/* The stored text when a result carries one: what a clinician saw must
+          not change when the catalogue wording is revised. */}
+      {text ?? t('wording.disclaimer')}
     </p>
   );
 }

@@ -19,20 +19,36 @@ import {
 
 import { apiRequest, queryString } from './client';
 import type {
+  AnalysisAccepted,
   DomainRatingInput,
   FollowUpEntry,
   ParticipantCreate,
   ParticipantRatings,
   RatingsAtTimepoint,
+  UserSummary,
 } from './clinical-types';
 import type {
+  AnalysisJob,
+  AuditLogEntry,
   DashboardSummary,
   NotificationItem,
   Paginated,
   ParticipantDetail,
   ParticipantSummary,
+  PlaybackUrl,
+  PredictionResult,
+  ProfileResult,
+  QcResult,
+  RecordingSession,
+  ReportSummary,
+  RetentionJob,
 } from './types';
-import type { ParticipantGroupKey, ParticipantStatus, TimepointKey } from '@lumasense/shared';
+import type {
+  ParticipantGroupKey,
+  ParticipantStatus,
+  PredictionHorizon,
+  TimepointKey,
+} from '@lumasense/shared';
 
 /** Every cache key in the app, in one place. */
 export const keys = {
@@ -42,6 +58,16 @@ export const keys = {
   ratings: (code: string) => ['participant', code.toUpperCase(), 'ratings'] as const,
   followUps: (overdueOnly: boolean) => ['follow-ups', overdueOnly] as const,
   notifications: () => ['notifications'] as const,
+  sessions: (code: string) => ['participant', code.toUpperCase(), 'sessions'] as const,
+  qc: (videoId: string) => ['video', videoId, 'qc'] as const,
+  jobs: (videoId: string) => ['video', videoId, 'jobs'] as const,
+  profile: (code: string) => ['participant', code.toUpperCase(), 'profile'] as const,
+  prediction: (code: string, horizon: string) =>
+    ['participant', code.toUpperCase(), 'prediction', horizon] as const,
+  reports: (code: string | undefined) => ['reports', code ?? 'all'] as const,
+  adminUsers: () => ['admin', 'users'] as const,
+  auditLog: (action: string | undefined) => ['admin', 'audit', action ?? 'all'] as const,
+  retention: () => ['admin', 'retention'] as const,
 };
 
 /**
@@ -217,5 +243,171 @@ export function useCompleteFollowUp(): UseMutationResult<
       void client.invalidateQueries({ queryKey: keys.participant(code) });
       void client.invalidateQueries({ queryKey: keys.dashboard() });
     },
+  });
+}
+
+// --- media -------------------------------------------------------------------
+
+export function useSessions(code: string): UseQueryResult<RecordingSession[]> {
+  return useQuery({
+    queryKey: keys.sessions(code),
+    queryFn: () => apiRequest<RecordingSession[]>(`/participants/${code}/sessions`),
+    enabled: code !== '',
+  });
+}
+
+export function useQcResult(videoId: string | null): UseQueryResult<QcResult> {
+  return useQuery({
+    queryKey: keys.qc(videoId ?? ''),
+    queryFn: () => apiRequest<QcResult>(`/videos/${videoId ?? ''}/qc`),
+    enabled: videoId !== null,
+    // A 409 means quality control has not run yet, which is a state rather than
+    // a failure. Retrying it just delays showing the truth.
+    retry: false,
+  });
+}
+
+export function useJobs(videoId: string | null): UseQueryResult<AnalysisJob[]> {
+  return useQuery({
+    queryKey: keys.jobs(videoId ?? ''),
+    queryFn: () => apiRequest<AnalysisJob[]>(`/videos/${videoId ?? ''}/jobs`),
+    enabled: videoId !== null,
+  });
+}
+
+/**
+ * Request a playback URL.
+ *
+ * A mutation rather than a query, because it is one: it mints a short-lived
+ * credential and writes an audit entry. Caching it would keep a URL alive past
+ * its expiry and lose the record of who watched what.
+ */
+export function useRequestPlayback(): UseMutationResult<PlaybackUrl, Error, string> {
+  return useMutation({
+    mutationFn: (videoId: string) =>
+      apiRequest<PlaybackUrl>(`/videos/${videoId}/playback-url`, { method: 'POST', body: {} }),
+  });
+}
+
+export function useRequestAnalysis(): UseMutationResult<AnalysisAccepted, Error, string> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (videoId: string) =>
+      apiRequest<AnalysisAccepted>(`/videos/${videoId}/analyse`, { method: 'POST', body: {} }),
+    onSuccess: (_data, videoId) => {
+      void client.invalidateQueries({ queryKey: keys.jobs(videoId) });
+      void client.invalidateQueries({ queryKey: ['participant'] });
+    },
+  });
+}
+
+export function useRequestRerecord(): UseMutationResult<
+  unknown,
+  Error,
+  { videoId: string; reason: string }
+> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ videoId, reason }: { videoId: string; reason: string }) =>
+      apiRequest(`/videos/${videoId}/rerecord`, { method: 'POST', body: { reason } }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['participant'] });
+      void client.invalidateQueries({ queryKey: keys.dashboard() });
+    },
+  });
+}
+
+// --- model results -----------------------------------------------------------
+
+export function useProfile(code: string): UseQueryResult<ProfileResult> {
+  return useQuery({
+    queryKey: keys.profile(code),
+    queryFn: () => apiRequest<ProfileResult>(`/results/profile/${code}`),
+    enabled: code !== '',
+    retry: false,
+  });
+}
+
+export function usePrediction(
+  code: string,
+  horizon: PredictionHorizon,
+): UseQueryResult<PredictionResult> {
+  return useQuery({
+    queryKey: keys.prediction(code, horizon),
+    queryFn: () =>
+      apiRequest<PredictionResult>(`/results/prediction/${code}${queryString({ horizon })}`),
+    enabled: code !== '',
+    retry: false,
+  });
+}
+
+export function useReports(participantCode?: string): UseQueryResult<Paginated<ReportSummary>> {
+  return useQuery({
+    queryKey: keys.reports(participantCode),
+    queryFn: () =>
+      apiRequest<Paginated<ReportSummary>>(
+        `/reports${queryString({ participant_code: participantCode })}`,
+      ),
+  });
+}
+
+export function useRequestReport(): UseMutationResult<
+  ReportSummary,
+  Error,
+  { participant_code: string; locale: string }
+> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { participant_code: string; locale: string }) =>
+      apiRequest<ReportSummary>('/reports', { method: 'POST', body }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['reports'] });
+    },
+  });
+}
+
+// --- notifications -----------------------------------------------------------
+
+export function useMarkNotificationRead(): UseMutationResult<unknown, Error, string> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiRequest(`/notifications/${id}/read`, { method: 'POST', body: {} }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: keys.notifications() });
+    },
+  });
+}
+
+export function useMarkAllNotificationsRead(): UseMutationResult<unknown, Error, void> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiRequest('/notifications/read-all', { method: 'POST', body: {} }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: keys.notifications() });
+    },
+  });
+}
+
+// --- administration ----------------------------------------------------------
+
+export function useAdminUsers(): UseQueryResult<Paginated<UserSummary>> {
+  return useQuery({
+    queryKey: keys.adminUsers(),
+    queryFn: () => apiRequest<Paginated<UserSummary>>('/admin/users'),
+  });
+}
+
+export function useAuditLog(action?: string): UseQueryResult<Paginated<AuditLogEntry>> {
+  return useQuery({
+    queryKey: keys.auditLog(action),
+    queryFn: () => apiRequest<Paginated<AuditLogEntry>>(`/admin/audit${queryString({ action })}`),
+  });
+}
+
+export function useRetentionJobs(): UseQueryResult<Paginated<RetentionJob>> {
+  return useQuery({
+    queryKey: keys.retention(),
+    queryFn: () => apiRequest<Paginated<RetentionJob>>('/admin/retention'),
   });
 }

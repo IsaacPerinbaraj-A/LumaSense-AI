@@ -144,6 +144,8 @@ export interface ParticipantDetail {
 
 export interface RecordingSession {
   id: string;
+  participant_code: string;
+  timepoint: TimepointKey;
   session_date: string;
   uploaded_via: UploadedVia;
   notes: string | null;
@@ -257,7 +259,8 @@ export interface PredictionResult {
 export interface ReportSummary {
   id: string;
   participant_code: string;
-  generated_by: string;
+  generated_by: string | null;
+  locale: string;
   created_at: string;
   pdf_available: boolean;
 }
@@ -279,8 +282,9 @@ export interface AuditLogEntry {
   user_email: string;
   action: string;
   entity_type: string;
-  entity_id: string;
-  ip: string;
+  /** Nullable: a sign-in names a session, which has no subject id. */
+  entity_id: string | null;
+  ip: string | null;
   at: string;
 }
 

@@ -17,7 +17,11 @@ import { useParams, useSearchParams } from 'next/navigation';
 
 import { ClinicalTab } from './clinical-tab';
 import { OverviewTab } from './overview-tab';
+import { PrognosisTab } from './prognosis-tab';
+import { ProfileTab } from './profile-tab';
 import { RatingsTab } from './ratings-tab';
+import { ReportTab } from './report-tab';
+import { VideosTab } from './videos-tab';
 import { StatusChip } from '@/components/clinical/chips';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -42,10 +46,16 @@ export default function ParticipantWorkspace(): React.JSX.Element {
     );
   }
 
+  // Order matters: what a clinician needs first, then what the model produced,
+  // then what leaves the building.
   const items = [
     { value: 'overview', label: t('ui.workspace.tabOverview') },
     { value: 'clinical', label: t('ui.workspace.tabClinical') },
     { value: 'ratings', label: t('ui.workspace.tabRatings') },
+    { value: 'videos', label: t('ui.videos.title') },
+    { value: 'profile', label: t('ui.profile.title') },
+    { value: 'prognosis', label: t('ui.prognosis.title') },
+    { value: 'report', label: t('ui.reports.title') },
   ];
 
   return (
@@ -82,6 +92,14 @@ export default function ParticipantWorkspace(): React.JSX.Element {
         <ClinicalTab detail={data} />
       ) : tab === 'ratings' ? (
         <RatingsTab code={code} />
+      ) : tab === 'videos' ? (
+        <VideosTab code={code} />
+      ) : tab === 'profile' ? (
+        <ProfileTab code={code} />
+      ) : tab === 'prognosis' ? (
+        <PrognosisTab code={code} />
+      ) : tab === 'report' ? (
+        <ReportTab code={code} />
       ) : (
         <OverviewTab detail={data} />
       )}

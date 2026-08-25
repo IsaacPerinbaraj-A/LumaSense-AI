@@ -13,7 +13,6 @@
 import { HttpResponse, http, type HttpHandler } from 'msw';
 
 import type {
-  AnalysisJob,
   DashboardSummary,
   NotificationItem,
   ParticipantSummary,
@@ -240,22 +239,6 @@ export const handlers: readonly HttpHandler[] = [
     return new HttpResponse(null, { status: 204 });
   }),
 
-  http.post(`${BASE}/videos/:videoId/analyse`, ({ request, params }) => {
-    const user = currentUser(request);
-    if (user === null) return unauthorised();
-    const job: AnalysisJob = {
-      id: `job-${String(params['videoId'])}`,
-      video_id: String(params['videoId']),
-      stage: 'qc',
-      status: 'queued',
-      queued_at: new Date().toISOString(),
-      started_at: null,
-      finished_at: null,
-      error: null,
-    };
-    return HttpResponse.json(job, { status: 202 });
-  }),
-
   // --- results ---------------------------------------------------------------
 
   http.get(`${BASE}/results/profile/:code`, ({ request, params }) => {
@@ -266,8 +249,10 @@ export const handlers: readonly HttpHandler[] = [
     const detail = PARTICIPANTS.get(String(params['code']).toUpperCase());
     if (detail === undefined) return notFound('Participant');
     if (detail.latest_profile === null) {
-      // A real empty state, not an error: nothing has been analysed yet.
-      return HttpResponse.json({ detail: 'no_profile_yet' }, { status: 404 });
+      // 409, not 404, matching the API: the participant exists, the profile
+      // does not. 404 would say the participant is unknown, which is a
+      // different fact and a different thing to tell a clinician.
+      return HttpResponse.json({ detail: 'profile_not_available' }, { status: 409 });
     }
     return HttpResponse.json(detail.latest_profile);
   }),
@@ -279,7 +264,17 @@ export const handlers: readonly HttpHandler[] = [
 
     const detail = PARTICIPANTS.get(String(params['code']).toUpperCase());
     if (detail === undefined) return notFound('Participant');
-    return HttpResponse.json({ items: detail.predictions, total: detail.predictions.length });
+
+    // One result for one horizon, matching the API. This previously returned a
+    // list, which no caller could have used and which would have broken the
+    // screen the moment it pointed at the real service.
+    const horizon = new URL(request.url).searchParams.get('horizon') ?? 'm6';
+    const prediction = detail.predictions.find((entry) => entry.horizon === horizon);
+    if (prediction === undefined) {
+      // 409, not 404: the participant exists, the prognosis does not.
+      return HttpResponse.json({ detail: 'prediction_not_available' }, { status: 409 });
+    }
+    return HttpResponse.json(prediction);
   }),
 
   // --- reports ---------------------------------------------------------------

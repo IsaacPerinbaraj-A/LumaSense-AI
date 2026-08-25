@@ -252,6 +252,135 @@ const en = {
   'ui.dashboard.overdueTitle': 'Follow-ups are overdue',
   'ui.dashboard.overdueBody': '{count} reassessments are past their scheduled date.',
   'ui.dashboard.videosProcessing': 'Recordings being analysed',
+
+  // --- videos (P10) ----------------------------------------------------------
+  'ui.videos.title': 'Recordings',
+  'ui.videos.duration': 'Length',
+  'ui.videos.resolution': 'Resolution',
+  'ui.videos.watch': 'Watch',
+  'ui.videos.qualityChecks': 'Quality checks',
+  'ui.videos.qcPassed': 'All checks passed',
+  'ui.videos.qcFailed': 'Some checks did not pass',
+  'ui.videos.qcUnavailable': 'Quality checks have not run for this recording yet.',
+  'ui.videos.parentHints': 'Guidance for the next recording',
+  'ui.videos.analyse': 'Analyse',
+  'ui.videos.analyseFailed': 'Analysis could not be queued. It may already be running.',
+  'ui.videos.requestRerecord': 'Ask to record again',
+  'ui.videos.rerecordRequested': 'A new recording has been requested.',
+  'ui.videos.rerecordReason': 'What should be done differently',
+  'ui.videos.rerecordReasonHelp':
+    'A parent reads this. Describe what to change about the recording, not what the child did.',
+  'ui.videos.noMediaAccess':
+    'You can see that recordings exist and their status. Playback is limited to clinical staff.',
+  'ui.videos.jobsTitle': 'Processing',
+  'ui.videos.jobQueued': 'Queued',
+
+  // --- profile ---------------------------------------------------------------
+  'ui.profile.title': 'Communication profile',
+  'ui.profile.modelVersion': 'Model {version}',
+  'ui.profile.mockMode': 'demonstration data',
+  'ui.profile.noOverallLevel': 'No overall level stated',
+  'ui.profile.uncertaintyBand': 'Likely between {lower} and {upper}',
+  'ui.profile.lowConfidence':
+    'The model is not confident in this rating. Treat it as a prompt to look, not a finding.',
+  'ui.profile.contributors': 'What contributed',
+  'ui.profile.unavailable': 'No profile has been produced for this participant yet.',
+
+  // --- prognosis -------------------------------------------------------------
+  'ui.prognosis.title': 'Likelihood of change',
+  'ui.prognosis.horizonLabel': 'At {horizon}',
+  'ui.prognosis.overall': 'Overall likelihood of improvement',
+  'ui.prognosis.interval': 'Between {lower}% and {upper}%',
+  'ui.prognosis.wideInterval':
+    'This estimate spans a wide range. It says little about this child specifically.',
+  'ui.prognosis.atCeiling': 'Already established',
+  'ui.prognosis.atCeilingHelp':
+    'This domain is already at the top of the scale, so improvement is not a meaningful question.',
+  'ui.prognosis.noEstimate': 'No estimate',
+  'ui.prognosis.unavailable': 'No prognosis has been produced for this participant yet.',
+  'ui.prognosis.horizonSelect': 'Time horizon',
+
+  // --- reports ---------------------------------------------------------------
+  'ui.reports.title': 'Reports',
+  'ui.reports.generate': 'Generate report',
+  'ui.reports.generating': 'Requesting…',
+  'ui.reports.language': 'Report language',
+  'ui.reports.queued': 'The report has been requested. It will appear here when it is ready.',
+  'ui.reports.colCreated': 'Requested',
+  'ui.reports.colLanguage': 'Language',
+  'ui.reports.colStatus': 'Status',
+  'ui.reports.ready': 'Ready',
+  'ui.reports.preparing': 'Preparing',
+  'ui.reports.empty': 'No reports have been generated yet.',
+  'ui.reports.download': 'Download',
+
+  // --- uploads ---------------------------------------------------------------
+  'ui.uploads.title': 'Uploads',
+  'ui.uploads.subtitle': 'Recordings waiting for quality checks or being analysed.',
+  'ui.uploads.empty': 'Nothing is waiting.',
+  'ui.uploads.colActivity': 'Activity',
+  'ui.uploads.colParticipant': 'Participant',
+  'ui.uploads.colUploaded': 'Received',
+
+  // --- notifications ---------------------------------------------------------
+  'ui.notifications.title': 'Notifications',
+  'ui.notifications.markAllRead': 'Mark all as read',
+  'ui.notifications.empty': 'You have no notifications.',
+  'ui.notifications.unreadOnly': 'Unread only',
+  'ui.notifications.markRead': 'Mark as read',
+  'ui.notifications.rerecord': 'A new recording was requested for {participant_code}.',
+  'ui.notifications.followupDue': 'A follow-up is due for {participant_code}.',
+  'ui.notifications.reportReady': 'A report is ready for {participant_code}.',
+  'ui.notifications.uploadReceived': 'New recordings arrived for {participant_code}.',
+
+  // --- administration --------------------------------------------------------
+  'ui.admin.usersTitle': 'Accounts',
+  'ui.admin.usersSubtitle': 'Accounts are created here. There is no self sign-up.',
+  'ui.admin.colName': 'Name',
+  'ui.admin.colEmail': 'Email',
+  'ui.admin.colRole': 'Role',
+  'ui.admin.colActive': 'Active',
+  'ui.admin.colLastLogin': 'Last signed in',
+  'ui.admin.never': 'Never',
+  'ui.admin.auditTitle': 'Audit log',
+  'ui.admin.auditSubtitle': 'Every recorded action, newest first.',
+  'ui.admin.auditNote':
+    'Entries record that an action happened and by whom. They never contain the data that was read.',
+  'ui.admin.colAction': 'Action',
+  'ui.admin.colWho': 'Who',
+  'ui.admin.colWhat': 'Subject',
+  'ui.admin.colWhen': 'When',
+  'ui.admin.filterAction': 'Action',
+  'ui.admin.retentionTitle': 'Data retention',
+  'ui.admin.retentionSubtitle': 'Scheduled deletions following consent withdrawal.',
+  'ui.admin.retentionNote':
+    'Completed purges are kept as evidence that data was destroyed on time.',
+  'ui.admin.colScheduled': 'Scheduled',
+  'ui.admin.colExecuted': 'Carried out',
+  'ui.admin.pending': 'Pending',
+  'ui.admin.overdue': 'Overdue',
+  'ui.admin.done': 'Done',
+  'ui.admin.retentionEmpty': 'No deletions are scheduled.',
+
+  // --- settings --------------------------------------------------------------
+  'ui.settings.title': 'Settings',
+  'ui.settings.subtitle': 'How this deployment is configured.',
+  'ui.settings.readOnly':
+    'These values come from the environment the service was started with. Changing one means changing that environment and restarting.',
+  'ui.settings.service': 'Service',
+  'ui.settings.version': 'Version',
+  'ui.settings.mode': 'Analysis mode',
+  'ui.settings.modeMock': 'Demonstration',
+  'ui.settings.modeReal': 'Live',
+  'ui.settings.apiBase': 'API address',
+  'ui.settings.client': 'This interface',
+  'ui.settings.dataHandling': 'Data handling',
+  'ui.settings.identityNote':
+    'Names and contact details are encrypted before they are stored and are readable only by an administrator. Every read is recorded in the audit log.',
+  'ui.settings.mediaNote':
+    'Recordings are never served directly. Playback uses a link that expires, issued one view at a time, and researchers are never issued one.',
+  'ui.settings.retentionNote':
+    'Withdrawing a participant schedules their recordings for deletion. The record of that deletion is kept afterwards as evidence it happened on time.',
 } as const;
 
 const ta: Record<keyof typeof en, string> = {
@@ -491,6 +620,135 @@ const ta: Record<keyof typeof en, string> = {
   'ui.dashboard.overdueTitle': 'தொடர் பரிசோதனைகள் தாமதமாகியுள்ளன',
   'ui.dashboard.overdueBody': '{count} மறுமதிப்பீடுகள் நிர்ணய நாளைக் கடந்துவிட்டன.',
   'ui.dashboard.videosProcessing': 'பகுப்பாய்வில் உள்ள பதிவுகள்',
+
+  // --- videos (P10) ----------------------------------------------------------
+  'ui.videos.title': 'பதிவுகள்',
+  'ui.videos.duration': 'கால அளவு',
+  'ui.videos.resolution': 'தெளிவுத்திறன்',
+  'ui.videos.watch': 'பார்க்க',
+  'ui.videos.qualityChecks': 'தர சோதனைகள்',
+  'ui.videos.qcPassed': 'அனைத்துச் சோதனைகளும் நிறைவேறின',
+  'ui.videos.qcFailed': 'சில சோதனைகள் நிறைவேறவில்லை',
+  'ui.videos.qcUnavailable': 'இந்தப் பதிவுக்குத் தர சோதனைகள் இன்னும் நடத்தப்படவில்லை.',
+  'ui.videos.parentHints': 'அடுத்த பதிவுக்கான வழிகாட்டுதல்',
+  'ui.videos.analyse': 'பகுப்பாய்வு செய்க',
+  'ui.videos.analyseFailed': 'பகுப்பாய்வை வரிசைப்படுத்த இயலவில்லை. ஏற்கனவே நடந்துகொண்டிருக்கலாம்.',
+  'ui.videos.requestRerecord': 'மீண்டும் பதிவுசெய்யக் கோருக',
+  'ui.videos.rerecordRequested': 'புதிய பதிவு கோரப்பட்டுள்ளது.',
+  'ui.videos.rerecordReason': 'என்ன வேறுபட்டுச் செய்ய வேண்டும்',
+  'ui.videos.rerecordReasonHelp':
+    'இதைப் பெற்றோர் படிப்பார்கள். குழந்தை என்ன செய்யவில்லை என்பதல்ல, பதிவில் என்ன மாற்ற வேண்டும் என்பதைக் குறிப்பிடவும்.',
+  'ui.videos.noMediaAccess':
+    'பதிவுகள் உள்ளன என்பதையும் அவற்றின் நிலையையும் பார்க்கலாம். காணொலியைப் பார்ப்பது மருத்துவப் பணியாளர்களுக்கு மட்டுமே.',
+  'ui.videos.jobsTitle': 'செயலாக்கம்',
+  'ui.videos.jobQueued': 'வரிசையில்',
+
+  // --- profile ---------------------------------------------------------------
+  'ui.profile.title': 'தொடர்பாடல் விவரக்குறிப்பு',
+  'ui.profile.modelVersion': 'மாதிரி {version}',
+  'ui.profile.mockMode': 'செயல்விளக்கத் தரவு',
+  'ui.profile.noOverallLevel': 'ஒட்டுமொத்த நிலை கூறப்படவில்லை',
+  'ui.profile.uncertaintyBand': '{lower} முதல் {upper} வரை இருக்கக்கூடும்',
+  'ui.profile.lowConfidence':
+    'இந்த மதிப்பீட்டில் மாதிரிக்கு நம்பிக்கை குறைவு. இதை ஒரு முடிவாக அல்ல, கவனிக்கும் தூண்டுதலாகக் கருதவும்.',
+  'ui.profile.contributors': 'பங்களித்தவை',
+  'ui.profile.unavailable': 'இந்தப் பங்கேற்பாளருக்கு இன்னும் விவரக்குறிப்பு உருவாக்கப்படவில்லை.',
+
+  // --- prognosis -------------------------------------------------------------
+  'ui.prognosis.title': 'மாற்றத்திற்கான வாய்ப்பு',
+  'ui.prognosis.horizonLabel': '{horizon} இல்',
+  'ui.prognosis.overall': 'ஒட்டுமொத்த முன்னேற்ற வாய்ப்பு',
+  'ui.prognosis.interval': '{lower}% முதல் {upper}% வரை',
+  'ui.prognosis.wideInterval':
+    'இந்த மதிப்பீடு பரந்த வரம்பைக் கொண்டுள்ளது. இக்குழந்தையைப் பற்றி இது அதிகம் கூறவில்லை.',
+  'ui.prognosis.atCeiling': 'ஏற்கனவே நிலைபெற்றது',
+  'ui.prognosis.atCeilingHelp':
+    'இந்தப் புலம் ஏற்கனவே அளவுகோலின் உச்சத்தில் உள்ளது, எனவே முன்னேற்றம் பொருத்தமான கேள்வி அல்ல.',
+  'ui.prognosis.noEstimate': 'மதிப்பீடு இல்லை',
+  'ui.prognosis.unavailable': 'இந்தப் பங்கேற்பாளருக்கு இன்னும் முன்கணிப்பு உருவாக்கப்படவில்லை.',
+  'ui.prognosis.horizonSelect': 'கால எல்லை',
+
+  // --- reports ---------------------------------------------------------------
+  'ui.reports.title': 'அறிக்கைகள்',
+  'ui.reports.generate': 'அறிக்கையை உருவாக்குக',
+  'ui.reports.generating': 'கோருகிறது…',
+  'ui.reports.language': 'அறிக்கையின் மொழி',
+  'ui.reports.queued': 'அறிக்கை கோரப்பட்டுள்ளது. தயாரானதும் இங்கு தோன்றும்.',
+  'ui.reports.colCreated': 'கோரப்பட்ட நாள்',
+  'ui.reports.colLanguage': 'மொழி',
+  'ui.reports.colStatus': 'நிலை',
+  'ui.reports.ready': 'தயார்',
+  'ui.reports.preparing': 'தயாராகிறது',
+  'ui.reports.empty': 'இதுவரை அறிக்கைகள் எதுவும் உருவாக்கப்படவில்லை.',
+  'ui.reports.download': 'பதிவிறக்குக',
+
+  // --- uploads ---------------------------------------------------------------
+  'ui.uploads.title': 'பதிவேற்றங்கள்',
+  'ui.uploads.subtitle': 'தர சோதனைக்குக் காத்திருக்கும் அல்லது பகுப்பாய்வில் உள்ள பதிவுகள்.',
+  'ui.uploads.empty': 'எதுவும் காத்திருக்கவில்லை.',
+  'ui.uploads.colActivity': 'செயல்பாடு',
+  'ui.uploads.colParticipant': 'பங்கேற்பாளர்',
+  'ui.uploads.colUploaded': 'பெறப்பட்ட நாள்',
+
+  // --- notifications ---------------------------------------------------------
+  'ui.notifications.title': 'அறிவிப்புகள்',
+  'ui.notifications.markAllRead': 'அனைத்தையும் படித்ததாகக் குறிக்க',
+  'ui.notifications.empty': 'உங்களுக்கு அறிவிப்புகள் எதுவும் இல்லை.',
+  'ui.notifications.unreadOnly': 'படிக்காதவை மட்டும்',
+  'ui.notifications.markRead': 'படித்ததாகக் குறிக்க',
+  'ui.notifications.rerecord': '{participant_code} க்கு புதிய பதிவு கோரப்பட்டது.',
+  'ui.notifications.followupDue': '{participant_code} க்கு தொடர் பரிசோதனை நிர்ணயமாகியுள்ளது.',
+  'ui.notifications.reportReady': '{participant_code} க்கான அறிக்கை தயாராக உள்ளது.',
+  'ui.notifications.uploadReceived': '{participant_code} க்கு புதிய பதிவுகள் வந்துள்ளன.',
+
+  // --- administration --------------------------------------------------------
+  'ui.admin.usersTitle': 'கணக்குகள்',
+  'ui.admin.usersSubtitle': 'கணக்குகள் இங்கு உருவாக்கப்படுகின்றன. சுயப் பதிவு கிடையாது.',
+  'ui.admin.colName': 'பெயர்',
+  'ui.admin.colEmail': 'மின்னஞ்சல்',
+  'ui.admin.colRole': 'பங்கு',
+  'ui.admin.colActive': 'செயலில்',
+  'ui.admin.colLastLogin': 'கடைசியாக உள்நுழைந்தது',
+  'ui.admin.never': 'ஒருபோதும் இல்லை',
+  'ui.admin.auditTitle': 'தணிக்கைப் பதிவு',
+  'ui.admin.auditSubtitle': 'பதிவுசெய்யப்பட்ட ஒவ்வொரு செயலும், புதியவை முதலில்.',
+  'ui.admin.auditNote':
+    'ஒரு செயல் நிகழ்ந்தது யாரால் என்பதை மட்டுமே இப்பதிவுகள் குறிக்கின்றன. படிக்கப்பட்ட தரவை அவை ஒருபோதும் கொண்டிருப்பதில்லை.',
+  'ui.admin.colAction': 'செயல்',
+  'ui.admin.colWho': 'யார்',
+  'ui.admin.colWhat': 'எது',
+  'ui.admin.colWhen': 'எப்போது',
+  'ui.admin.filterAction': 'செயல்',
+  'ui.admin.retentionTitle': 'தரவுத் தக்கவைப்பு',
+  'ui.admin.retentionSubtitle': 'ஒப்புதல் திரும்பப் பெற்ற பின் திட்டமிடப்பட்ட நீக்கங்கள்.',
+  'ui.admin.retentionNote':
+    'தரவு உரிய நேரத்தில் அழிக்கப்பட்டதற்கான சான்றாக முடிந்த நீக்கங்கள் வைக்கப்படுகின்றன.',
+  'ui.admin.colScheduled': 'திட்டமிடப்பட்டது',
+  'ui.admin.colExecuted': 'நிறைவேற்றப்பட்டது',
+  'ui.admin.pending': 'நிலுவையில்',
+  'ui.admin.overdue': 'தாமதம்',
+  'ui.admin.done': 'முடிந்தது',
+  'ui.admin.retentionEmpty': 'நீக்கங்கள் எதுவும் திட்டமிடப்படவில்லை.',
+
+  // --- settings --------------------------------------------------------------
+  'ui.settings.title': 'அமைப்புகள்',
+  'ui.settings.subtitle': 'இந்தப் பயன்பாடு எவ்வாறு அமைக்கப்பட்டுள்ளது.',
+  'ui.settings.readOnly':
+    'சேவை தொடங்கப்பட்ட சூழலிலிருந்து இந்த மதிப்புகள் வருகின்றன. ஒன்றை மாற்ற வேண்டுமெனில் அச்சூழலை மாற்றி மீண்டும் தொடங்க வேண்டும்.',
+  'ui.settings.service': 'சேவை',
+  'ui.settings.version': 'பதிப்பு',
+  'ui.settings.mode': 'பகுப்பாய்வு முறை',
+  'ui.settings.modeMock': 'செயல்விளக்கம்',
+  'ui.settings.modeReal': 'நேரடி',
+  'ui.settings.apiBase': 'API முகவரி',
+  'ui.settings.client': 'இந்த இடைமுகம்',
+  'ui.settings.dataHandling': 'தரவுக் கையாளுகை',
+  'ui.settings.identityNote':
+    'பெயர்களும் தொடர்புத் தகவல்களும் சேமிக்கப்படுவதற்கு முன் மறையாக்கம் செய்யப்படுகின்றன, நிர்வாகிக்கு மட்டுமே படிக்க இயலும். ஒவ்வொரு படிப்பும் தணிக்கைப் பதிவில் பதிவாகிறது.',
+  'ui.settings.mediaNote':
+    'பதிவுகள் நேரடியாக வழங்கப்படுவதில்லை. காலாவதியாகும் இணைப்பு ஒவ்வொரு பார்வைக்கும் தனித்தனியாக வழங்கப்படுகிறது; ஆய்வாளர்களுக்கு ஒருபோதும் வழங்கப்படுவதில்லை.',
+  'ui.settings.retentionNote':
+    'ஒரு பங்கேற்பாளரை விலக்கும்போது அவரது பதிவுகள் நீக்கத் திட்டமிடப்படும். அது உரிய நேரத்தில் நிகழ்ந்ததற்கான சான்றாக அப்பதிவு பின்னரும் வைக்கப்படும்.',
 };
 
 /** UI chrome messages, keyed by locale. */

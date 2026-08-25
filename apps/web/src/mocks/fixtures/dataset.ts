@@ -269,6 +269,8 @@ function sessionsFor(seed: ParticipantSeed): readonly RecordingSession[] {
   return [
     {
       id: sessionId,
+      participant_code: seed.code,
+      timepoint: 'baseline',
       session_date: isoDaysAgo(30),
       uploaded_via: 'mobile',
       notes: null,
@@ -394,6 +396,21 @@ function predictionsFor(seed: ParticipantSeed): readonly PredictionResult[] {
           at_ceiling: false,
         };
       }
+      // Already at the top of the scale: improvement is not a meaningful
+      // question, which is neither masked nor a low probability. Without a
+      // participant in this state the distinction never renders on screen.
+      const established = profile.domains.find((entry) => entry.domain === domain)?.rating === 3;
+      if (established) {
+        return {
+          domain,
+          probability: null,
+          lower: null,
+          upper: null,
+          masked_by: [] as const,
+          at_ceiling: true,
+        };
+      }
+
       const probability = 0.15 + rng() * 0.4;
       return {
         domain,
@@ -418,6 +435,7 @@ function reportsFor(seed: ParticipantSeed): readonly ReportSummary[] {
       id: `${seed.code}-r1`,
       participant_code: seed.code,
       generated_by: 'Dr. Anitha Raman',
+      locale: 'en',
       created_at: isoDaysAgo(25),
       pdf_available: true,
     },

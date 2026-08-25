@@ -122,3 +122,22 @@ export interface ParticipantCreate {
     capability_flags: CapabilityFlagsInput;
   } | null;
 }
+
+/** A user account, as the admin screens show it. */
+export interface UserSummary {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  active: boolean;
+  last_login_at: string | null;
+  created_at: string;
+}
+
+/** The response to requesting analysis: queued, not finished. */
+export interface AnalysisAccepted {
+  video_id: string;
+  correlation_id: string;
+  stages: string[];
+  mode: string;
+}
