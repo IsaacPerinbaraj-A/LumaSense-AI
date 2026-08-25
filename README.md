@@ -270,7 +270,7 @@ whichever way that decision goes.
 | **P1** | `packages/shared`: clinical constants/enums single-source + generation into py/ts/dart; Pydantic schema set; feature-schema v1                              | ✅ done |
 | **P2** | Database: full Alembic migration set; `seed_demo_data.py` — 2 SLPs, 1 researcher, 1 admin, 3 parents, 12 participants across G1–G3, videos in every status  | ✅ done |
 | **P3** | API core: auth, users, participants, identity vault, consent, audit middleware, health                                                                      | ✅ done |
-| P4†    | API clinical: baselines, ratings, overall levels, follow-up logic, notifications                                                                            | ⬜      |
+| **P4** | API clinical: baselines, ratings, overall levels, follow-up logic, notifications                                                                            | ✅ done |
 | P5†    | API media + jobs: tus, videos, MinIO, signed playback, Celery chain skeleton, job status, FCM sender stub                                                   | ⬜      |
 | **P6** | `pipeline/`: complete real implementations (never executed here) + complete mock provider + `download_models.sh` + mock-mode tests                          | ✅ done |
 | **P7** | `ml/`: capability-masked feature engineering, ordinal PROFILE, PREDICT, SHAP + MAPIE, synthetic generator, pre-fit demo artifacts, train/evaluate scripts   | ✅ done |

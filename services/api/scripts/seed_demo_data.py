@@ -478,7 +478,9 @@ SCENARIOS: list[Scenario] = [
         },
         overall_level=3,
         has_profile=True,
-        followup_offset_days=-24,
+        # Past the 30-day tolerance window in services.followups, so this is
+        # genuinely overdue rather than merely late.
+        followup_offset_days=-45,
     ),
     Scenario(
         code="MUL-0011",

@@ -224,17 +224,88 @@ most worth reviewing, because they decide what gets masked for which child:
 Nothing here blocks development: the system runs on the provisional value and the
 question is carried until answered.
 
-| #   | Question                                                                                 | Affects    |
-| --- | ---------------------------------------------------------------------------------------- | ---------- |
-| 1   | What is the study's age range?                                                           | §2.1       |
-| 2   | Is "developmental level" a severity band or a developmental-age band?                    | §2.2       |
-| 3   | Should G1 carry a GMFCS field in addition to functional motor status?                    | §2.3       |
-| 4   | Are hearing and vision correctly framed by assessment adequacy rather than by threshold? | §2.5, §2.6 |
-| 5   | Are the per-activity minimum durations safe for children who disengage quickly?          | §2.12      |
-| 6   | Should sub-1080p recordings be rejected outright rather than analysed with a warning?    | §2.13      |
-| 7   | Are the capability requirements attached to each behavioural feature clinically correct? | §2.14      |
-| 8   | Who reviews the Tamil clinical terminology?                                              | §4         |
-| 9   | Should the `MUL-` participant-code prefix change now the product is named LumaSense AI?  | §1.2       |
+| #   | Question                                                                                   | Affects    |
+| --- | ------------------------------------------------------------------------------------------ | ---------- |
+| 1   | What is the study's age range?                                                             | §2.1       |
+| 2   | Is "developmental level" a severity band or a developmental-age band?                      | §2.2       |
+| 3   | Should G1 carry a GMFCS field in addition to functional motor status?                      | §2.3       |
+| 4   | Are hearing and vision correctly framed by assessment adequacy rather than by threshold?   | §2.5, §2.6 |
+| 5   | Are the per-activity minimum durations safe for children who disengage quickly?            | §2.12      |
+| 6   | Should sub-1080p recordings be rejected outright rather than analysed with a warning?      | §2.13      |
+| 7   | Are the capability requirements attached to each behavioural feature clinically correct?   | §2.14      |
+| 8   | Who reviews the Tamil clinical terminology?                                                | §4         |
+| 9   | Should the `MUL-` participant-code prefix change now the product is named LumaSense AI?    | §1.2       |
+| 10  | What evidence threshold justifies an automatic domain rating?                              | §2.15      |
+| 11  | How late may a follow-up run before it is overdue, and is the baseline session the anchor? | §2.16      |
+
+### 2.15 Evidence threshold for an automatic rating — **PROVISIONAL**
+
+**Constant:** `MIN_EVIDENCE_FRACTION = 1/3` in
+`services/api/lumasense_api/services/masking.py`
+
+Building P4 surfaced something the specification does not address.
+
+**No combination of the six capability flags fully masks any domain.** Even the
+worst case — a child who cannot point, cannot reach, has restricted upper-limb
+function, and has neither adequate vision nor adequate hearing — leaves features
+in every domain:
+
+| Domain            | Features masked, worst case |
+| ----------------- | --------------------------- |
+| requesting        | 14 / 23                     |
+| sharing           | 17 / 20                     |
+| rja               | 10 / 11                     |
+| intentionality    | 11 / 37                     |
+| imitation         | 6 / 14                      |
+| social_engagement | 22 / 37                     |
+
+So the rule "a masked behaviour is never scored" is correct and implemented at
+the **feature** level, but it never fires at the **domain** level. RJA at one
+surviving feature out of eleven is not masked — yet a rating computed from that
+one feature, presented with a confidence, would be precise about very little.
+
+The system therefore needs a threshold below which it declines to rate a domain
+automatically, and reports `insufficient_evidence` instead of `masked`. The two
+are deliberately different:
+
+| Reason                  | Meaning                                                      | Can it be fixed? |
+| ----------------------- | ------------------------------------------------------------ | ---------------- |
+| `masked`                | Not physically demonstrable for this child                   | No               |
+| `insufficient_evidence` | Demonstrable, but the recording did not capture enough of it | Yes — re-record  |
+
+Calling thin evidence "masked" would tell a family their child cannot do
+something when the truth is that the camera did not see it.
+
+**One third is a placeholder, not a clinical finding.** The reasoning is only
+that a domain reduced below a third is dominated by whichever few features happen
+to remain. It binds the **AI path alone** — an SLP's own judgement is never
+overridden by it, and a clinician may rate any domain that is not fully masked.
+
+**Questions for the SLP team:**
+
+1. Is a fraction the right shape at all, or should it be a minimum count of
+   surviving features — and should that count differ per domain?
+2. Should the threshold vary by activity, given some domains are evidenced
+   almost entirely by one activity?
+3. When a domain falls below the threshold, should the system request a
+   re-record automatically, or leave that to the clinician?
+
+### 2.16 Follow-up tolerance window — **PROVISIONAL**
+
+**Constants:** `FOLLOWUP_WINDOW_DAYS = 30`, `UPCOMING_HORIZON_DAYS = 30` in
+`services/api/lumasense_api/services/followups.py`
+
+The protocol names timepoints at 6 and 12 months. It does not say how late a
+visit may be before it counts as overdue, and marking one late on the day would
+fill the dashboard with warnings staff learn to ignore.
+
+Implemented as: due within 30 days of the target date, overdue only once more
+than 30 days past it. Counted from the **baseline recording session**, not from
+enrolment — a family whose first recording slipped by three weeks should be seen
+six months after the recording that anchors their measurement.
+
+**Questions for the SLP team:** is ±30 days the right tolerance, and is the
+baseline session the right anchor, or does the protocol intend enrolment?
 
 ---
 
