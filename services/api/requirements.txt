@@ -7,9 +7,20 @@
 # the whole set installs on the 8 GB dev laptop and needs no GPU, because the
 # database is hosted (docs/DATABASE_DECISION.md) and this process is a client.
 #
-# P3 appends FastAPI, uvicorn and python-jose. They are deliberately absent
-# until code imports them, so the manifest never overstates what is built.
+# P4 and P5 append Celery, Redis, MinIO and WeasyPrint. They are deliberately
+# absent until code imports them, so the manifest never overstates what is built.
 # ---------------------------------------------------------------------------
+
+# --- web framework ---------------------------------------------------------
+fastapi==0.121.2
+uvicorn[standard]==0.40.0
+# Pydantic's EmailStr needs this; without it an email field raises at import.
+email-validator==2.3.0
+
+# --- authentication --------------------------------------------------------
+# PyJWT rather than python-jose: python-jose is effectively unmaintained and has
+# carried algorithm-confusion advisories. Same JWT, a library that is patched.
+PyJWT==2.12.1
 
 # --- ORM and migrations ----------------------------------------------------
 SQLAlchemy[asyncio]==2.0.44

@@ -19,22 +19,31 @@ os.environ.setdefault("LUMASENSE_DATABASE_URL", "sqlite+aiosqlite://")
 # production configuration disables by naming a schema.
 os.environ["LUMASENSE_DB_SCHEMA"] = ""
 
+import secrets
 from collections.abc import AsyncIterator
+from typing import Any
 
 import pytest
 import pytest_asyncio
 from cryptography.fernet import Fernet
+from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.pool import StaticPool
 
 os.environ.setdefault("LUMASENSE_IDENTITY_VAULT_KEY", Fernet.generate_key().decode("ascii"))
 
 import lumasense_api.db.models  # noqa: F401  registers every table
+from lumasense_api.api.deps import get_db
 from lumasense_api.db.base import Base
 from lumasense_api.db.crypto import _cipher
+from lumasense_api.main import API_PREFIX, create_app
+from lumasense_api.settings import Settings
+from scripts.seed_demo_data import DEMO_PASSWORD, seed
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -54,7 +63,11 @@ async def session() -> AsyncIterator[AsyncSession]:
     Yields:
         A session bound to a database containing the full schema.
     """
-    engine = create_async_engine("sqlite+aiosqlite://", poolclass=None)
+    engine = create_async_engine(
+        "sqlite+aiosqlite://",
+        poolclass=StaticPool,
+        connect_args={"check_same_thread": False},
+    )
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
 
@@ -63,3 +76,182 @@ async def session() -> AsyncIterator[AsyncSession]:
         yield db_session
 
     await engine.dispose()
+
+
+# --- HTTP layer ---------------------------------------------------------------
+@pytest_asyncio.fixture
+async def api_session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    """Build a seeded in-memory database and hand back its session factory.
+
+    A single connection is held for the fixture's lifetime: an in-memory SQLite
+    database exists only as long as its connection does, so a pooled engine
+    would hand the app a second, empty database.
+
+    Yields:
+        A session factory bound to the seeded database.
+    """
+    engine = create_async_engine(
+        "sqlite+aiosqlite://",
+        poolclass=StaticPool,
+        connect_args={"check_same_thread": False},
+    )
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with factory() as session:
+        await seed(session)
+        await session.commit()
+
+    yield factory
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def client(
+    api_session_factory: async_sessionmaker[AsyncSession],
+) -> AsyncIterator[AsyncClient]:
+    """Yield a client bound to the application, with the test database injected.
+
+    Args:
+        api_session_factory: the seeded database's session factory.
+
+    Yields:
+        A client whose base URL already includes the API prefix, so tests read
+        as the paths they exercise rather than as string concatenation.
+    """
+    app = create_app(
+        Settings(
+            database_url="sqlite+aiosqlite://",
+            db_schema="",
+            jwt_secret=SecretStr(secrets.token_urlsafe(48)),
+            identity_vault_key=None,
+        )
+    )
+
+    async def override_db() -> AsyncIterator[AsyncSession]:
+        """Yield a session on the test database, committing on success."""
+        async with api_session_factory() as session:
+            try:
+                yield session
+                await session.commit()
+            except Exception:
+                await session.rollback()
+                raise
+
+    app.dependency_overrides[get_db] = override_db
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url=f"http://testserver{API_PREFIX}") as ac:
+        yield ac
+
+
+async def _token(client: AsyncClient, email: str) -> str:
+    """Sign in and return an access token.
+
+    Args:
+        client: the test client.
+        email: the account to sign in as.
+
+    Returns:
+        The access token.
+    """
+    response = await client.post("/auth/login", json={"email": email, "password": DEMO_PASSWORD})
+    assert response.status_code == 200, response.text
+    return str(response.json()["access_token"])
+
+
+@pytest_asyncio.fixture
+async def slp_token(client: AsyncClient) -> str:
+    """An access token for a speech-language pathologist."""
+    return await _token(client, "slp1@niepmd.example")
+
+
+@pytest_asyncio.fixture
+async def admin_token(client: AsyncClient) -> str:
+    """An access token for an administrator."""
+    return await _token(client, "admin@niepmd.example")
+
+
+@pytest_asyncio.fixture
+async def researcher_token(client: AsyncClient) -> str:
+    """An access token for a researcher."""
+    return await _token(client, "researcher@niepmd.example")
+
+
+@pytest_asyncio.fixture
+async def parent_token(client: AsyncClient) -> str:
+    """An access token for a parent."""
+    return await _token(client, "parent1@example.com")
+
+
+@pytest_asyncio.fixture
+async def deactivated_email(client: AsyncClient, admin_token: str) -> str:
+    """Create an account and deactivate it.
+
+    Args:
+        client: the test client.
+        admin_token: an administrator's token.
+
+    Returns:
+        The address of the now-inactive account.
+    """
+    email = "former.staff@niepmd.example"
+    created = await client.post(
+        "/admin/users",
+        json={
+            "email": email,
+            "name": "Former Staff",
+            "role": "slp",
+            "password": DEMO_PASSWORD,
+        },
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert created.status_code == 201, created.text
+    await client.patch(
+        f"/admin/users/{created.json()['id']}",
+        json={"active": False},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    return email
+
+
+@pytest_asyncio.fixture
+def enrolment_payload() -> dict[str, Any]:
+    """A complete, valid enrolment body.
+
+    Returns:
+        The payload, fresh each time so a test may mutate it.
+    """
+    return {
+        "participant_code": "MUL-0500",
+        "group": "g2",
+        "dob_month_year": "2021-03",
+        "identity": {
+            "child_name": "Test Child",
+            "guardian_name": "Test Guardian",
+            "guardian_phone": "+91 9990000500",
+        },
+        "consent": {
+            "consent_version": "niepmd-2026.1",
+            "given_by": "Test Guardian",
+        },
+        "baseline": {
+            "age_months": 52,
+            "developmental_level": "moderate",
+            "motor_status": "independent",
+            "upper_limb_functional_status": "functional_both_hands",
+            "hearing_status": "adequate",
+            "vision_status": "adequate",
+            "current_communication_mode": ["gestures", "vocalization"],
+            "aac_use_access": "none",
+            "capability_flags": {
+                "pointing_possible": True,
+                "reaching_possible": True,
+                "upper_limb_restricted": False,
+                "vision_adequate": True,
+                "hearing_adequate": True,
+                "uses_aac": False,
+            },
+        },
+    }

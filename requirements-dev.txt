@@ -16,6 +16,9 @@ pytest-asyncio==0.25.3
 # real seed against an in-memory database, so no PostgreSQL is needed to check
 # them. Never used by a deployment.
 aiosqlite==0.21.0
+# Drives the API tests through an in-process ASGI transport: no uvicorn, no
+# port, no network, so the HTTP layer is testable within the laptop rules.
+httpx==0.28.1
 # Required by the mypy pydantic plugin configured in pyproject.toml.
 pydantic==2.10.6
 types-python-dateutil==2.9.0.20241206

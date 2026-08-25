@@ -1,12 +1,72 @@
 # services/api — LumaSense AI backend API
 
-**Phase:** P2 (database) ✅ → P3 (core) → P4 (clinical) → P5 (media + jobs)
+**Phase:** P2 (database) ✅ · P3 (core) ✅ → P4 (clinical) → P5 (media + jobs)
 
-Python 3.12 · SQLAlchemy 2 · Alembic · PostgreSQL · Pydantic v2 · asyncpg
+Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL · Pydantic v2 ·
+asyncpg · Argon2id · JWT behind an `AuthProvider` seam
 
-FastAPI, Redis, MinIO, tus, Celery and WeasyPrint arrive with P3–P5. The
-manifest lists only what the code actually imports, so it never overstates what
-is built.
+Redis, MinIO, tus, Celery and WeasyPrint arrive with P4–P5. The manifest lists
+only what the code actually imports, so it never overstates what is built.
+
+## What P3 delivers
+
+21 routes under `/api/v1`: authentication, user administration, participants,
+consent, the identity vault, the audit log, and health.
+
+|                       |                                                         |
+| --------------------- | ------------------------------------------------------- |
+| `auth/`               | The `AuthProvider` seam, JWT, Argon2id password hashing |
+| `api/deps.py`         | Session, principal, and the role guards                 |
+| `api/routers/`        | auth · users · participants · identity · health         |
+| `services/audit.py`   | Audit entries, written in the caller's transaction      |
+| `schemas/`            | Pydantic mirrors of the web app's TypeScript contract   |
+| `tests/test_api_*.py` | 48 tests, over half of them negative                    |
+
+### Authorisation is a dependency, never a check inside a handler
+
+```python
+async def read_identity(code: str, actor: AdminDep, ...)
+```
+
+A route either declares a guard or it is public, and the difference is visible
+in the signature. A handler cannot forget to authorise, because forgetting means
+not writing the parameter — which is conspicuous in review in a way a missing
+`if` is not.
+
+| Guard          | Admits                 | Used for                         |
+| -------------- | ---------------------- | -------------------------------- |
+| `ClinicalDep`  | SLP, admin, researcher | Reading clinical data            |
+| `ClinicianDep` | SLP, admin             | Writing clinical records         |
+| `AdminDep`     | admin                  | Users, audit log, identity vault |
+
+### A failed sign-in reveals nothing
+
+Same status, same body, and the **same work done**, whether the address is
+unknown or the password is wrong. When no user matches, the password is still
+verified against a dummy hash — otherwise the response time alone says which
+staff accounts exist, and no amount of error-message discipline closes a timing
+oracle.
+
+Staff addresses at NIEPMD are guessable from a public directory, so this is a
+real exposure rather than a theoretical one.
+
+### Failed attempts are committed before the request fails
+
+The request transaction rolls back when a handler raises. An audit entry written
+just before a 401 would be discarded with it — leaving a brute-force attempt
+with no trace at all. The failure paths commit the entry first, deliberately.
+
+### Tokens are re-checked against the database on every request
+
+A JWT is valid for thirty minutes. A deactivated account must stop working
+_now_, and a role change must take effect _now_. So the user row is loaded per
+request rather than trusted from the token — one extra query, in exchange for
+revocation that is immediate instead of lagging by the token lifetime.
+
+Access and refresh tokens carry a type claim. Without it a refresh token would
+be accepted as a bearer token — it is, after all, a validly signed JWT from the
+same issuer — handing a seven-day credential to something that should have had
+thirty minutes.
 
 ## What P2 delivers
 
@@ -126,11 +186,14 @@ and every clinical enum checked against the shared spec's values.
 ## Testing
 
 ```bash
-make db-test
+python -m pytest services/api/tests -q
 ```
 
-62 tests, all against in-memory SQLite — no PostgreSQL, no Docker, no network.
-They exercise the real models, the real encryption and the real seed script.
+110 tests, all against in-memory SQLite — no PostgreSQL, no Docker, no network,
+**and no server**. The HTTP tests drive the application in process through an
+ASGI transport, so the real routes, dependencies and database layer are
+exercised without ever starting uvicorn or opening a port. That keeps them
+inside the laptop rules while still testing the thing that deploys.
 
 The migration is verified differently, because it targets PostgreSQL only:
 
@@ -154,6 +217,14 @@ What the tests hold:
 - a wrong key raises rather than returning a plausible name
 - the demo data contains a masked domain, a QC failure, an overdue follow-up,
   a participant with no recordings, and a withdrawal with a retention job
+- an unknown address and a wrong password return identical responses
+- a refresh token is refused as a bearer token, and the reverse
+- a deactivated account's existing token stops working immediately
+- a parent reaches no clinical data; a researcher cannot write any
+- only an administrator reaches the vault, the user list or the audit log
+- no listing response contains a child's name
+- a validation error does not echo the name that was submitted
+- the audit entry for a vault read records the reason, never the data
 
 ## Regenerating the migration
 

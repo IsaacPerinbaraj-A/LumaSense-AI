@@ -83,6 +83,17 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
+    # --- mode --------------------------------------------------------------
+
+    mode: str = Field(
+        default="mock",
+        pattern="^(mock|real)$",
+        description=(
+            "The global mock/real switch (build spec 1.4). Defaults to mock so "
+            "an unconfigured process can never try to load GPU models."
+        ),
+    )
+
     # --- database ----------------------------------------------------------
 
     database_url: str = Field(
@@ -113,6 +124,26 @@ class Settings(BaseSettings):
         description=(
             "Fernet key encrypting direct identifiers before they reach the "
             "database. Held on NIEPMD hardware; never stored alongside a backup."
+        ),
+    )
+
+    # --- authentication ----------------------------------------------------
+
+    jwt_secret: SecretStr | None = Field(
+        default=None,
+        description=(
+            "Signing key for access and refresh tokens. At least 32 characters. "
+            "Rotating it invalidates every issued token, which is the intended "
+            "way to force everyone to sign in again."
+        ),
+    )
+
+    cors_origins: str = Field(
+        default="",
+        description=(
+            "Comma-separated origins allowed to call the API from a browser. "
+            "Empty means none, which is correct when nginx serves the web app "
+            "from the same origin (P12)."
         ),
     )
 
@@ -197,6 +228,15 @@ class Settings(BaseSettings):
             return True
         host = urlsplit(self.database_url).hostname or ""
         return host in {"localhost", "127.0.0.1", "::1"}
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        """Allowed browser origins.
+
+        Returns:
+            The configured origins, or an empty list meaning same-origin only.
+        """
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 @lru_cache(maxsize=1)
