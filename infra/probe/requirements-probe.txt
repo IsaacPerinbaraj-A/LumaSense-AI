@@ -29,6 +29,14 @@ silero-vad
 pyannote.audio
 soundfile
 
+# Needed only by the vendored-network check, which imports from the repository.
+# `lumasense_pipeline.vendor.l2cs` cannot be reached without running the
+# package's __init__, and that reaches the shared clinical schemas. The vendored
+# network itself needs nothing but torch — this is the cost of importing it the
+# same way the pipeline does, rather than by file path, which is what makes the
+# check meaningful.
+pydantic
+
 # Head pose. Small, old, unmaintained - the kind of package that pins an ancient
 # torch - so the probe reports whether it survives the newer one.
 sixdrepnet

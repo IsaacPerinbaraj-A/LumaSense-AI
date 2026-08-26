@@ -1,0 +1,11 @@
+# ---------------------------------------------------------------------------
+# LumaSense Detect - MOCK MODE dependencies. Laptop-safe and CI-safe.
+#
+#     pip install -r pipeline/requirements-mock.txt
+#
+# Deliberately tiny: mock mode generates deterministic clinical fixtures and
+# imports no heavy library at all. If this file ever needs torch, opencv or
+# mediapipe, the mock/real split has been broken - see
+# pipeline/tests/test_laptop_safety.py, which fails the build in that case.
+# ---------------------------------------------------------------------------
+-r requirements-shared.txt

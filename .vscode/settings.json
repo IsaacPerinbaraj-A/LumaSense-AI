@@ -14,25 +14,19 @@
   "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
 
   // What Pylance resolves imports against.
-  "python.analysis.extraPaths": [
-    "services/api",
-    "services/worker",
-    "packages/shared/python",
-    "pipeline",
-    "ml"
-  ],
+  "python.analysis.extraPaths": ["backend"],
   "python.analysis.typeCheckingMode": "basic",
 
   // What the integrated terminal inherits, so `uvicorn`, `pytest` and the
   // seed script all run without exporting anything by hand.
   "terminal.integrated.env.windows": {
-    "PYTHONPATH": "${workspaceFolder}\\services\\api;${workspaceFolder}\\services\\worker;${workspaceFolder}\\packages\\shared\\python;${workspaceFolder}\\pipeline;${workspaceFolder}\\ml"
+    "PYTHONPATH": "${workspaceFolder}\\backend"
   },
   "terminal.integrated.env.linux": {
-    "PYTHONPATH": "${workspaceFolder}/services/api:${workspaceFolder}/services/worker:${workspaceFolder}/packages/shared/python:${workspaceFolder}/pipeline:${workspaceFolder}/ml"
+    "PYTHONPATH": "${workspaceFolder}/backend"
   },
   "terminal.integrated.env.osx": {
-    "PYTHONPATH": "${workspaceFolder}/services/api:${workspaceFolder}/services/worker:${workspaceFolder}/packages/shared/python:${workspaceFolder}/pipeline:${workspaceFolder}/ml"
+    "PYTHONPATH": "${workspaceFolder}/backend"
   },
 
   // pytest is configured in pyproject.toml; this only points the Test

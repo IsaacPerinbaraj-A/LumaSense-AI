@@ -28,17 +28,17 @@
       "justMyCode": false,
       "windows": {
         "env": {
-          "PYTHONPATH": "${workspaceFolder}\\services\\api;${workspaceFolder}\\services\\worker;${workspaceFolder}\\packages\\shared\\python;${workspaceFolder}\\pipeline;${workspaceFolder}\\ml"
+          "PYTHONPATH": "${workspaceFolder}\\backend"
         }
       },
       "linux": {
         "env": {
-          "PYTHONPATH": "${workspaceFolder}/services/api:${workspaceFolder}/services/worker:${workspaceFolder}/packages/shared/python:${workspaceFolder}/pipeline:${workspaceFolder}/ml"
+          "PYTHONPATH": "${workspaceFolder}/backend"
         }
       },
       "osx": {
         "env": {
-          "PYTHONPATH": "${workspaceFolder}/services/api:${workspaceFolder}/services/worker:${workspaceFolder}/packages/shared/python:${workspaceFolder}/pipeline:${workspaceFolder}/ml"
+          "PYTHONPATH": "${workspaceFolder}/backend"
         }
       }
     },
@@ -52,17 +52,17 @@
       "justMyCode": false,
       "windows": {
         "env": {
-          "PYTHONPATH": "${workspaceFolder}\\services\\api;${workspaceFolder}\\services\\worker;${workspaceFolder}\\packages\\shared\\python;${workspaceFolder}\\pipeline;${workspaceFolder}\\ml"
+          "PYTHONPATH": "${workspaceFolder}\\backend"
         }
       },
       "linux": {
         "env": {
-          "PYTHONPATH": "${workspaceFolder}/services/api:${workspaceFolder}/services/worker:${workspaceFolder}/packages/shared/python:${workspaceFolder}/pipeline:${workspaceFolder}/ml"
+          "PYTHONPATH": "${workspaceFolder}/backend"
         }
       },
       "osx": {
         "env": {
-          "PYTHONPATH": "${workspaceFolder}/services/api:${workspaceFolder}/services/worker:${workspaceFolder}/packages/shared/python:${workspaceFolder}/pipeline:${workspaceFolder}/ml"
+          "PYTHONPATH": "${workspaceFolder}/backend"
         }
       }
     }

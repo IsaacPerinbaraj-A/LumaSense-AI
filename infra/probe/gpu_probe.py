@@ -21,7 +21,15 @@ from __future__ import annotations
 
 import sys
 import traceback
+from pathlib import Path
 from typing import Any
+
+# The vendored-network check imports from the repository, so backend/ has to be
+# importable. Harmless when it is missing: that check reports and the other
+# seven still run.
+_BACKEND = Path(__file__).resolve().parents[2] / "backend"
+if _BACKEND.is_dir() and str(_BACKEND) not in sys.path:
+    sys.path.insert(0, str(_BACKEND))
 
 #: Collected results, printed as a block at the end so a failure part-way still
 #: reports what did work.
@@ -214,7 +222,15 @@ def probe_mediapipe_api() -> None:
 
     solutions = getattr(mp, "solutions", None)
     if solutions is None:
-        fail("mp.solutions", AttributeError("removed — pose.py needs the Tasks API instead"))
+        fail(
+            "mp.solutions",
+            AttributeError(
+                "removed in this mediapipe. Expected when probing UNPINNED versions, "
+                "which resolve 1.0.x. The candidate set pins 0.10.18, where it is "
+                "present and pose.py needs no change - check with "
+                "requirements-candidate.txt before concluding anything"
+            ),
+        )
         return
 
     for name in ("pose", "hands", "face_mesh"):
@@ -297,12 +313,16 @@ def probe_gaze_models() -> None:
     except Exception as error:
         fail("import sixdrepnet", error)
 
+    # `l2cs` is EXPECTED to be absent. It is not on PyPI in any form, which is
+    # why the network was vendored into the repository; reporting that as a
+    # failure would cry wolf on every run. What matters is [8/8], which checks
+    # the vendored copy actually works.
     try:
         from l2cs import Pipeline  # noqa: F401
 
-        record("import l2cs", "ok")
-    except Exception as error:
-        fail("import l2cs", error)
+        record("import l2cs", "installed (unexpected - the vendored copy is used)")
+    except ImportError:
+        record("import l2cs", "absent, as intended - vendored instead, see [8/8]")
 
 
 def probe_rest() -> None:
@@ -316,6 +336,63 @@ def probe_rest() -> None:
             fail(f"import {name}", error)
 
 
+def probe_vendored_l2cs() -> None:
+    """Check the vendored gaze network builds and runs, without its weights.
+
+    This is the piece of the migration with no other verification. `l2cs-net` is
+    not on PyPI, so the network was copied into the repository — and a subtly
+    wrong architecture or normalisation loads the published weights
+    *successfully* and returns plausible gaze angles that are wrong. That is the
+    worst available failure mode, because nothing errors.
+
+    Weights are not needed to catch it. What is checked here is that the tensor
+    shapes line up end to end: a 448x448 normalised input, two heads of exactly
+    90 bins, and a decode that lands inside the +/-180 degree range the published
+    scaling implies. A wrong ResNet depth or bin count fails one of those.
+    """
+    try:
+        import numpy as np
+        import torch
+
+        from lumasense_pipeline.vendor.l2cs import (
+            GAZE_BINS,
+            build_resnet50,
+            decode_gaze,
+            prepare_face,
+        )
+    except Exception as error:
+        fail("import vendored l2cs", error)
+        return
+
+    try:
+        model = build_resnet50().eval()
+        record("l2cs bins", str(GAZE_BINS))
+
+        face = np.zeros((240, 200, 3), dtype=np.uint8)
+        tensor = prepare_face(face, torch.device("cpu"))
+        record("prepared input", str(tuple(tensor.shape)))
+        if tuple(tensor.shape) != (1, 3, 448, 448):
+            fail("input shape", ValueError(f"expected (1, 3, 448, 448), got {tuple(tensor.shape)}"))
+            return
+
+        with torch.no_grad():
+            yaw_logits, pitch_logits = model(tensor)
+        record("head outputs", f"{tuple(yaw_logits.shape)} and {tuple(pitch_logits.shape)}")
+        if yaw_logits.shape[1] != GAZE_BINS or pitch_logits.shape[1] != GAZE_BINS:
+            fail("bin count", ValueError("a head does not emit one value per bin"))
+            return
+
+        yaw, pitch = decode_gaze(yaw_logits, pitch_logits, torch.device("cpu"))
+        degrees = (yaw * 180 / 3.141592653589793, pitch * 180 / 3.141592653589793)
+        record("decoded (untrained)", f"yaw {degrees[0]:.1f} deg, pitch {degrees[1]:.1f} deg")
+        if not all(-180 <= d <= 180 for d in degrees):
+            fail("decode range", ValueError("decoded outside +/-180 degrees"))
+            return
+        record("l2cs end to end", "shapes and decode range are consistent")
+    except Exception as error:
+        fail("vendored l2cs", error)
+
+
 def main() -> int:
     """Run every probe and report.
 
@@ -324,26 +401,29 @@ def main() -> int:
     """
     print("\n=== LumaSense GPU probe ===\n", flush=True)
 
-    print("[1/7] torch and the device", flush=True)
+    print("[1/8] torch and the device", flush=True)
     probe_torch()
 
-    print("\n[2/7] object detector", flush=True)
+    print("\n[2/8] object detector", flush=True)
     probe_detector()
 
-    print("\n[3/7] tracker", flush=True)
+    print("\n[3/8] tracker", flush=True)
     probe_tracker()
 
-    print("\n[4/7] the rest of the stack", flush=True)
+    print("\n[4/8] the rest of the stack", flush=True)
     probe_rest()
 
-    print("\n[5/7] the MediaPipe API pose.py uses", flush=True)
+    print("\n[5/8] the MediaPipe API pose.py uses", flush=True)
     probe_mediapipe_api()
 
-    print("\n[6/7] the pyannote API audio.py uses", flush=True)
+    print("\n[6/8] the pyannote API audio.py uses", flush=True)
     probe_pyannote_api()
 
-    print("\n[7/7] gaze models", flush=True)
+    print("\n[7/8] gaze models", flush=True)
     probe_gaze_models()
+
+    print("\n[8/8] the vendored l2cs network", flush=True)
+    probe_vendored_l2cs()
 
     print("\n=== summary ===", flush=True)
     if failures:

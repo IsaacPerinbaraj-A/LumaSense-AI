@@ -10,8 +10,8 @@
   },
   "packageManager": "npm@10.9.3",
   "workspaces": [
-    "packages/shared/typescript",
-    "apps/web"
+    "shared/typescript",
+    "frontend"
   ],
   "scripts": {
     "lint": "eslint .",

@@ -13,7 +13,7 @@ Two kinds of entry appear:
 | **PROVISIONAL** | Implemented so the system runs end-to-end, but **needs SLP sign-off**. |
 
 `PROVISIONAL` value sets are marked `"provisional": true` in
-`packages/shared/spec/` and surface in the UI and data dictionary as provisional.
+`shared/spec/` and surface in the UI and data dictionary as provisional.
 Changing one is a single edit to the source-of-truth JSON plus a codegen run — no
 call site changes.
 
@@ -52,7 +52,7 @@ documents and this codebase stay interoperable:
 ### 1.3 Verbatim clinical strings — **DECIDED, DO NOT EDIT**
 
 Reproduced character-for-character everywhere AI output is shown. They live in
-`packages/shared/spec/wording.json`, are asserted by the spec loader, and are
+`shared/spec/wording.json`, are asserted by the spec loader, and are
 asserted again by tests:
 
 - `Decision support — not a replacement for clinical assessment.`
@@ -67,10 +67,10 @@ asserted again by tests:
 The research protocol names each baseline variable (section 12A) but does not
 enumerate its permitted values. The value sets below were chosen so the system
 runs end-to-end, are marked `"provisional": true` in
-`packages/shared/spec/clinical_variables.json`, and **need SLP sign-off**.
+`shared/spec/clinical_variables.json`, and **need SLP sign-off**.
 
 Changing any of them is one edit to that file plus
-`python packages/shared/codegen/generate.py` — no call site changes.
+`python shared/codegen/generate.py` — no call site changes.
 
 ### 2.1 Age (variable 1)
 
@@ -224,27 +224,28 @@ most worth reviewing, because they decide what gets masked for which child:
 Nothing here blocks development: the system runs on the provisional value and the
 question is carried until answered.
 
-| #   | Question                                                                                    | Affects    |
-| --- | ------------------------------------------------------------------------------------------- | ---------- |
-| 1   | What is the study's age range?                                                              | §2.1       |
-| 2   | Is "developmental level" a severity band or a developmental-age band?                       | §2.2       |
-| 3   | Should G1 carry a GMFCS field in addition to functional motor status?                       | §2.3       |
-| 4   | Are hearing and vision correctly framed by assessment adequacy rather than by threshold?    | §2.5, §2.6 |
-| 5   | Are the per-activity minimum durations safe for children who disengage quickly?             | §2.12      |
-| 6   | Should sub-1080p recordings be rejected outright rather than analysed with a warning?       | §2.13      |
-| 7   | Are the capability requirements attached to each behavioural feature clinically correct?    | §2.14      |
-| 8   | Who reviews the Tamil clinical terminology?                                                 | §4         |
-| 9   | Should the `MUL-` participant-code prefix change now the product is named LumaSense AI?     | §1.2       |
-| 10  | What evidence threshold justifies an automatic domain rating?                               | §2.15      |
-| 11  | How late may a follow-up run before it is overdue, and is the baseline session the anchor?  | §2.16      |
-| 12  | Which ratings make a domain a strength, an area requiring support, or neither?              | §2.17      |
-| 13  | What are the report's strengths and areas-requiring-support headings, in English and Tamil? | §2.18      |
-| 14  | Should a domain whose primary modality is masked be reported as masked, not rated?          | §2.19      |
+| #   | Question                                                                                               | Affects    |
+| --- | ------------------------------------------------------------------------------------------------------ | ---------- |
+| 1   | What is the study's age range?                                                                         | §2.1       |
+| 2   | Is "developmental level" a severity band or a developmental-age band?                                  | §2.2       |
+| 3   | Should G1 carry a GMFCS field in addition to functional motor status?                                  | §2.3       |
+| 4   | Are hearing and vision correctly framed by assessment adequacy rather than by threshold?               | §2.5, §2.6 |
+| 5   | Are the per-activity minimum durations safe for children who disengage quickly?                        | §2.12      |
+| 6   | Should sub-1080p recordings be rejected outright rather than analysed with a warning?                  | §2.13      |
+| 7   | Are the capability requirements attached to each behavioural feature clinically correct?               | §2.14      |
+| 8   | Who reviews the Tamil clinical terminology?                                                            | §4         |
+| 9   | Should the `MUL-` participant-code prefix change now the product is named LumaSense AI?                | §1.2       |
+| 10  | What evidence threshold justifies an automatic domain rating?                                          | §2.15      |
+| 11  | How late may a follow-up run before it is overdue, and is the baseline session the anchor?             | §2.16      |
+| 12  | Which ratings make a domain a strength, an area requiring support, or neither?                         | §2.17      |
+| 13  | What are the report's strengths and areas-requiring-support headings, in English and Tamil?            | §2.18      |
+| 14  | Should a domain whose primary modality is masked be reported as masked, not rated?                     | §2.19      |
+| 15  | Does changing the object detector and gaze face detector require re-validating the feature thresholds? | §2.20      |
 
 ### 2.15 Evidence threshold for an automatic rating — **PROVISIONAL**
 
 **Constant:** `MIN_EVIDENCE_FRACTION = 1/3` in
-`services/api/lumasense_api/services/masking.py`
+`backend/lumasense_api/services/masking.py`
 
 Building P4 surfaced something the specification does not address.
 
@@ -296,7 +297,7 @@ overridden by it, and a clinician may rate any domain that is not fully masked.
 ### 2.16 Follow-up tolerance window — **PROVISIONAL**
 
 **Constants:** `FOLLOWUP_WINDOW_DAYS = 30`, `UPCOMING_HORIZON_DAYS = 30` in
-`services/api/lumasense_api/services/followups.py`
+`backend/lumasense_api/services/followups.py`
 
 The protocol names timepoints at 6 and 12 months. It does not say how late a
 visit may be before it counts as overdue, and marking one late on the day would
@@ -315,7 +316,7 @@ baseline session the right anchor, or does the protocol intend enrolment?
 ### 2.17 Report strengths and intervention priorities — **PROVISIONAL**
 
 **Constants:** `STRENGTH_MIN_RATING = 3`, `SUPPORT_MAX_RATING = 1` in
-`services/worker/lumasense_worker/report/snapshot.py`
+`backend/lumasense_worker/report/snapshot.py`
 
 The build spec names three lists on the Communication Report — strengths, areas
 requiring support, and intervention priorities under the verbatim heading
@@ -386,9 +387,82 @@ exists — or is a rating from the remaining evidence the right output?
 
 ---
 
+### 2.20 Blackwell migration: what the pipeline now runs — **DEVIATION, NEEDS SIGN-OFF**
+
+The workspace PC has an RTX 5050. `torch==2.5.1` bundles CUDA 12.4, whose
+kernels stop at `sm_90`; a Blackwell card is `sm_120`, and every CUDA call fails
+with "no kernel image is available for execution on the device". No driver fixes
+it — the kernels are not in the wheel.
+
+`mmcv` made that a migration rather than a version bump: it ships compiled
+operators built against one specific torch ABI, and `mmdet` depends on it. Three
+things changed, and each alters what the pipeline was validated against.
+
+**Object detection: MMDetection/YOLOX → Ultralytics YOLO.** Different weights,
+different training, therefore slightly different boxes and slightly different
+features. The COCO class names are identical, so the protocol-relevant object
+mapping is unchanged.
+
+**Tracking: YOLOX ByteTrack → Ultralytics ByteTrack.** The same algorithm, a
+different implementation. Verified on the workspace PC that it returns
+`[x1, y1, x2, y2, track_id, score, cls, idx]` — **xyxy**, where the previous
+implementation returned `tlwh`. Carrying the old unpacking across would have
+produced boxes of the wrong shape with no error at all.
+
+**Gaze face detection: RetinaFace → MediaPipe.** `l2cs-net` is not on PyPI in
+any form, so the network is vendored. Vendoring RetinaFace as well would mean a
+second detector and a second set of weights, when MediaPipe is already a
+dependency and already finds faces. A different detector gives slightly
+different crops and therefore slightly different angles.
+
+Unchanged, deliberately: MediaPipe pose, hands and face mesh at 0.10.18,
+Whisper, Silero VAD, pyannote 3.3.2, OpenCV, and every clinical rule above
+them. `pose.py` imports no torch at all, so nothing about the GPU upgrade
+required moving it.
+
+One shim rather than an upgrade: pyannote 3.3.2 imports
+`torchaudio.AudioMetaData`, which torchaudio 2.11 removed. pyannote 4.x cannot
+be used — it needs protobuf>=5 while mediapipe 0.10.18 needs protobuf<5, and pip
+reports `ResolutionImpossible`. The symbol is restored in `audio.py`.
+
+**What NIEPMD is being asked to accept:** the behavioural feature values this
+pipeline produces are no longer identical to those the protocol was written
+against. The features, their names and their masking are unchanged; the numbers
+behind them will differ slightly.
+
+**Question for the team:** does the detector change require re-validating the
+feature thresholds, or is the feature set robust to it?
+
+#### What has been verified, and what has not
+
+Verified on the workspace PC (RTX 5050, `sm_120`) by `infra/probe/gpu_probe.py`:
+
+- torch 2.11.0+cu128 carries kernels for the card, and a real convolution runs
+  on it;
+- Ultralytics loads and detects on the GPU;
+- ByteTrack's constructor takes only `args`, and `update` returns `(N, 8)` rows
+  of `[x1, y1, x2, y2, track_id, score, cls, idx]` — **xyxy**, which is what the
+  rewritten tracker unpacks;
+- the `torchaudio.AudioMetaData` shim applies and `pyannote.Model.from_pretrained`
+  is present afterwards;
+- the vendored L2CS network builds with 90 bins, accepts a `(1, 3, 448, 448)`
+  input, emits two heads of exactly 90 values, and decodes inside ±180°.
+
+That last one matters more than its size suggests. A vendored network with the
+wrong depth or bin count would load the published weights _successfully_ and
+return plausible gaze angles that are wrong — nothing would error, and a
+clinical feature would be quietly incorrect.
+
+**Not verified, and not verifiable without model weights:** that the pipeline
+produces correct features from a real recording. No video has been processed by
+this pipeline on any machine. The checks above establish that the interfaces
+line up, not that the output is right.
+
+---
+
 ## 4. Tamil localization — **REVIEW REQUIRED**
 
-`packages/shared/spec/i18n/ta.json` carries a complete Tamil translation of all
+`shared/spec/i18n/ta.json` carries a complete Tamil translation of all
 264 translatable keys — domain names, rating scales, clinical variables, activity
 instructions, QC hints, statuses and the verbatim clinical strings. Coverage is
 enforced by the codegen: a spec string added without a Tamil translation fails the

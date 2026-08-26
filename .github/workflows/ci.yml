@@ -32,10 +32,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      - name: Validate packages/shared/spec and check the generated mirrors
+      - name: Validate shared/spec and check the generated mirrors
         # Standard library only - no install step needed. Fails if someone edited
         # the specification without running the generator.
-        run: python packages/shared/codegen/generate.py --check
+        run: python shared/codegen/generate.py --check
 
   python-lint:
     name: Python - ruff / black / mypy
@@ -72,14 +72,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # pipeline/requirements.txt (torch, opencv, mediapipe) and
+          # backend/requirements-gpu.txt (torch, opencv, mediapipe) and
           # ml/requirements.txt (scikit-learn, xgboost, mlflow) are deliberately
           # NOT installed. Mock mode and the shipped demo models must run without
           # them, and the laptop-safety guard below proves it.
-          for req in packages/shared/python/requirements.txt \
-                     services/api/requirements.txt \
-                     services/worker/requirements.txt \
-                     pipeline/requirements-mock.txt \
+          for req in backend/requirements.txt \
+                     backend/requirements.txt \
+                     backend/requirements-worker.txt \
+                     backend/requirements-mock.txt \
                      ml/requirements-serve.txt; do
             if [ -f "$req" ]; then
               echo "::group::pip install -r $req"
@@ -94,25 +94,25 @@ jobs:
         # route changes and the schema is not re-exported, the client keeps
         # compiling against a contract the server no longer serves.
         env:
-          PYTHONPATH: packages/shared/python
+          PYTHONPATH: backend
         run: |
           set -euo pipefail
-          python services/api/scripts/export_openapi.py
-          git diff --exit-code -- packages/shared/openapi/lumasense-api.json             || { echo "::error::OpenAPI schema is stale - run 'make api-schema'"; exit 1; }
+          python backend/scripts/export_openapi.py
+          git diff --exit-code -- shared/openapi/lumasense-api.json             || { echo "::error::OpenAPI schema is stale - run 'make api-schema'"; exit 1; }
       - name: Guard - the migration set renders without a database
         # Offline mode connects to nothing: it proves the revision imports and
         # emits valid PostgreSQL. CI has no database, and waiting until a real
         # deployment to discover a broken migration is too late.
         env:
-          PYTHONPATH: packages/shared/python
+          PYTHONPATH: backend
           LUMASENSE_DB_SCHEMA: lumasense
           LUMASENSE_DATABASE_MIGRATION_URL: postgresql+asyncpg://ci:ci@localhost:5432/postgres
-        run: alembic -c services/api/alembic.ini upgrade head --sql > /dev/null
+        run: alembic -c backend/alembic.ini upgrade head --sql > /dev/null
       - name: Guard - mock mode loads no heavy library
         # Redundant with the suite above, but called out as its own step so a
         # failure reads as "the mock/real split broke" rather than as one of
         # a hundred test failures.
-        run: pytest pipeline/tests/test_laptop_safety.py -q
+        run: pytest backend/tests/pipeline/test_laptop_safety.py -q
 
   web-lint:
     name: Web - eslint / prettier / tsc
@@ -131,9 +131,9 @@ jobs:
         run: npm run lint
       - name: tsc --noEmit
         run: npm run typecheck
-      - name: tsc --noEmit (packages/shared/typescript)
+      - name: tsc --noEmit (shared/typescript)
         run: npm run typecheck --workspace @lumasense/shared
-      - name: tsc --noEmit (apps/web)
+      - name: tsc --noEmit (frontend)
         # The web app has its own tsconfig: JSX, the Next plugin and path
         # aliases. The root project does not cover it.
         run: npm run typecheck --workspace @lumasense/web
@@ -164,20 +164,20 @@ jobs:
           flutter-version: 3.27.1
           channel: stable
       - name: Resolve dependencies
-        working-directory: apps/mobile
+        working-directory: mobile
         run: flutter pub get
       - name: dart format --set-exit-if-changed
-        working-directory: apps/mobile
+        working-directory: mobile
         run: dart format --output=none --set-exit-if-changed lib test
       - name: flutter analyze --fatal-infos
         # The dev laptop has no Flutter toolchain, so this job is where the
         # parent app is actually checked. It must stay strict.
-        working-directory: apps/mobile
+        working-directory: mobile
         run: flutter analyze --fatal-infos
       - name: flutter test
         # Unit tests only: no emulator, no APK. The recording rules, the
         # localisation catalogues and the no-tracking guard all run headless.
-        working-directory: apps/mobile
+        working-directory: mobile
         run: flutter test
 
   dependency-audit:
@@ -248,7 +248,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          hidden=$(git ls-files --others --ignored --exclude-standard             | grep -vE '(^|/)(\.venv|venv|node_modules|__pycache__|\.next|\.mypy_cache|\.pytest_cache|\.ruff_cache|htmlcov|dist|build|coverage)/'             | grep -E '\.(py|ts|tsx|dart|sql)$'             | grep -v '^apps/web/CLAUDE\.md$' || true)
+          hidden=$(git ls-files --others --ignored --exclude-standard             | grep -vE '(^|/)(\.venv|venv|node_modules|__pycache__|\.next|\.mypy_cache|\.pytest_cache|\.ruff_cache|htmlcov|dist|build|coverage)/'             | grep -E '\.(py|ts|tsx|dart|sql)$'             | grep -v '^frontend/CLAUDE\.md$' || true)
           if [ -n "$hidden" ]; then
             echo "::error::These source files exist on disk but .gitignore hides them from every clone:"
             echo "$hidden"

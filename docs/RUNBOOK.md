@@ -39,7 +39,7 @@ docker compose -f infra/docker-compose.yml up -d --build api worker-cpu worker-g
 **Apply a database migration**
 
 ```bash
-docker compose -f infra/docker-compose.yml run --rm api alembic -c services/api/alembic.ini upgrade head
+docker compose -f infra/docker-compose.yml run --rm api alembic -c backend/alembic.ini upgrade head
 ```
 
 **Stop everything, keeping data**
@@ -81,12 +81,12 @@ docker compose -f infra/docker-compose.yml exec api python -c "import urllib.req
 
 Common causes, in the order they actually occur:
 
-| What you see                                     | Cause                                                                                                                                                                                               |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DuplicatePreparedStatementError`                | Something reached the database without the pooler workarounds. The engine sets them centrally in `services/api/lumasense_api/db/session.py`; a script that built its own engine will not have them. |
-| Connection refused / timeout                     | The hosted database is paused or the network is down. Check the provider's dashboard before anything else.                                                                                          |
-| `relation "..." does not exist`                  | Migrations have not been applied to this database.                                                                                                                                                  |
-| `ConfigError: LUMASENSE_DATABASE_URL is not set` | `infra/.env` is missing or was not read. Compose reads it from `infra/`, not from the repository root.                                                                                              |
+| What you see                                     | Cause                                                                                                                                                                                          |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DuplicatePreparedStatementError`                | Something reached the database without the pooler workarounds. The engine sets them centrally in `backend/lumasense_api/db/session.py`; a script that built its own engine will not have them. |
+| Connection refused / timeout                     | The hosted database is paused or the network is down. Check the provider's dashboard before anything else.                                                                                     |
+| `relation "..." does not exist`                  | Migrations have not been applied to this database.                                                                                                                                             |
+| `ConfigError: LUMASENSE_DATABASE_URL is not set` | `infra/.env` is missing or was not read. Compose reads it from `infra/`, not from the repository root.                                                                                         |
 
 ### A recording uploaded but nothing happened
 

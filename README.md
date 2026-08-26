@@ -48,7 +48,7 @@ clinical decision-maker.**
 
 ```mermaid
 flowchart TD
-    subgraph P["Parent — Flutter app (apps/mobile)"]
+    subgraph P["Parent — Flutter app (mobile)"]
         A1["A1 Response to Name<br/>~1 min"]
         A2["A2 Toy Presentation,<br/>Sharing and Joint Attention"]
         A3["A3 Requesting a<br/>Desired Object"]
@@ -61,7 +61,7 @@ flowchart TD
     TUS --> API
 
     subgraph BE["Backend — services/"]
-        API["FastAPI /api/v1<br/>services/api"]
+        API["FastAPI /api/v1<br/>backend"]
         WRK["Celery workers<br/>qc - detect - profile - report"]
         DB[(PostgreSQL 16)]
         RDS[(Redis)]
@@ -100,7 +100,7 @@ flowchart TD
     PROF --> WEB
     PRED --> WEB
 
-    subgraph WEBAPP["SLP web app — apps/web"]
+    subgraph WEBAPP["SLP web app — frontend"]
         WEB["Workspace: Overview - Clinical - Ratings<br/>Videos - Profile - Prognosis - Report"]
         RPT["LumaSense AI Communication Report, PDF<br/>Suggested intervention priorities for SLP review"]
         WEB --> RPT
@@ -123,7 +123,7 @@ lumasense-ai/
 │   └── worker/          Celery: qc · detect · profile · report
 ├── pipeline/            LumaSense Detect — qc, gaze, pose, gesture, objects, audio, features
 ├── ml/                  LumaSense Profile + LumaSense Predict
-├── packages/shared/     Section 2 enums & scales — defined once, generated to py/ts/dart
+├── shared/     Section 2 enums & scales — defined once, generated to py/ts/dart
 ├── infra/               docker-compose, Dockerfiles, nginx, .env.example set
 ├── scripts/             seed_demo_data.py · download_models.sh · process_video.sh
 └── docs/                WORKSPACE_SETUP · RUNBOOK · API · DATA_DICTIONARY · COMPLETENESS
@@ -133,13 +133,13 @@ lumasense-ai/
 
 ## The clinical model
 
-Single source of truth: [`packages/shared/spec`](packages/shared/spec) — defined
+Single source of truth: [`shared/spec`](shared/spec) — defined
 once as JSON, generated into Python, TypeScript and Dart by
-[`packages/shared/codegen`](packages/shared/codegen), never hand-duplicated. CI
+[`shared/codegen`](shared/codegen), never hand-duplicated. CI
 fails if a spec edit lands without regenerating its mirrors:
 
 ```bash
-python packages/shared/codegen/generate.py
+python shared/codegen/generate.py
 ```
 
 **Six communication domains** — fixed order, used identically everywhere:
@@ -223,7 +223,7 @@ build the schema from empty, and a seed script covering every screen and status.
 
 | Runs on the dev laptop                        | Runs on the workspace PC only              |
 | --------------------------------------------- | ------------------------------------------ |
-| `npm run dev` for `apps/web` (MSW mock mode)  | Docker, PostgreSQL, Redis, Celery, FastAPI |
+| `npm run dev` for `frontend` (MSW mock mode)  | Docker, PostgreSQL, Redis, Celery, FastAPI |
 | Linters and formatters                        | The AI/video pipeline and model weights    |
 | Pure-logic unit tests (no DB, GPU or network) | Android emulator and `flutter build apk`   |
 
@@ -261,23 +261,23 @@ Each phase is one conventional commit, reviewed before the next begins.
 † P2–P5 are **deferred, not dropped**. They all depend on the database, and the
 choice of database is still open (see
 [`docs/CLINICAL_DECISIONS.md`](docs/CLINICAL_DECISIONS.md)). P6 and P7 depend only
-on `packages/shared`, so they were built first; nothing about them changes
+on `shared`, so they were built first; nothing about them changes
 whichever way that decision goes.
 
 | Phase   | Scope                                                                                                                                                       | Status  |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | **P0**  | Scaffold: monorepo, tooling (ruff, black, mypy, eslint, prettier, dart analyze), strict configs, `.gitignore`, CI (lint + laptop-safe tests), this README   | ✅ done |
-| **P1**  | `packages/shared`: clinical constants/enums single-source + generation into py/ts/dart; Pydantic schema set; feature-schema v1                              | ✅ done |
+| **P1**  | `shared`: clinical constants/enums single-source + generation into py/ts/dart; Pydantic schema set; feature-schema v1                                       | ✅ done |
 | **P2**  | Database: full Alembic migration set; `seed_demo_data.py` — 2 SLPs, 1 researcher, 1 admin, 3 parents, 12 participants across G1–G3, videos in every status  | ✅ done |
 | **P3**  | API core: auth, users, participants, identity vault, consent, audit middleware, health                                                                      | ✅ done |
 | **P4**  | API clinical: baselines, ratings, overall levels, follow-up logic, notifications                                                                            | ✅ done |
 | **P5**  | API media + jobs: tus, videos, MinIO, signed playback, Celery chain skeleton, job status, FCM sender stub                                                   | ✅ done |
 | **P6**  | `pipeline/`: complete real implementations (never executed here) + complete mock provider + `download_models.sh` + mock-mode tests                          | ✅ done |
 | **P7**  | `ml/`: capability-masked feature engineering, ordinal PROFILE, PREDICT, SHAP + MAPIE, synthetic generator, pre-fit demo artifacts, train/evaluate scripts   | ✅ done |
-| **P8**  | `apps/web` foundation: shell, auth, i18n, MSW fixtures for every endpoint incl. edge states, OpenAPI-generated client                                       | ✅ done |
-| **P9**  | `apps/web` clinical: dashboard, participants list, new-participant wizard, workspace Overview/Clinical/Ratings, follow-ups                                  | ✅ done |
-| **P10** | `apps/web` media + AI + admin: Videos/Profile/Prognosis/Report tabs, uploads page, notifications, admin pages                                               | ✅ done |
-| P11     | `apps/mobile`: all screens, camera enforcement, on-device checks, tus client with offline queue, FCM, EN/TA, Dart API client                                | ✅ code |
+| **P8**  | `frontend` foundation: shell, auth, i18n, MSW fixtures for every endpoint incl. edge states, OpenAPI-generated client                                       | ✅ done |
+| **P9**  | `frontend` clinical: dashboard, participants list, new-participant wizard, workspace Overview/Clinical/Ratings, follow-ups                                  | ✅ done |
+| **P10** | `frontend` media + AI + admin: Videos/Profile/Prognosis/Report tabs, uploads page, notifications, admin pages                                               | ✅ done |
+| P11     | `mobile`: all screens, camera enforcement, on-device checks, tus client with offline queue, FCM, EN/TA, Dart API client                                     | ✅ code |
 | P12     | `infra/` + `docs/`: Dockerfiles, docker-compose with healthchecks and GPU worker, nginx, `.env.example` set, WORKSPACE_SETUP, RUNBOOK, API, DATA_DICTIONARY | ⬜      |
 | P13     | Final audit: verify every rule, table, endpoint, page and screen exists → `docs/COMPLETENESS.md`, with any deviation listed explicitly                      | ⬜      |
 
