@@ -29,9 +29,22 @@ silero-vad
 pyannote.audio
 soundfile
 
-# The two gaze models. Both are small, old and unmaintained wrappers around
-# torchvision backbones, which makes them the least certain part of the
-# migration: they are exactly the kind of package that pins an ancient torch or
-# fails to build on a newer Python. Worth knowing before, not after.
+# Head pose. Small, old, unmaintained - the kind of package that pins an ancient
+# torch - so the probe reports whether it survives the newer one.
 sixdrepnet
-l2cs-net
+
+# l2cs-net is deliberately NOT listed. pipeline/requirements.txt pins
+# `l2cs-net==0.0.4`, and pip on the workspace PC reports:
+#
+#   ERROR: Could not find a version that satisfies the requirement l2cs-net
+#          (from versions: none)
+#
+# It is not on PyPI. That makes the pinned real-mode install unsatisfiable on
+# any machine today, independently of the GPU question - a separate problem
+# from the Blackwell migration and one that needs its own answer (vendor the
+# module, or replace the gaze stage). Listing it here would only make this
+# install fail and take the rest of the probe down with it, which is exactly
+# what happened on the first run.
+#
+# The probe still imports `l2cs` and reports it missing, because that absence
+# is a finding rather than a crash.

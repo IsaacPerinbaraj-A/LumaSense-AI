@@ -127,18 +127,21 @@ def probe_detector() -> Any:
 def probe_tracker() -> None:
     """Report ByteTrack's real signature and what its update returns.
 
-    Introspected rather than assumed. The constructor signature changed between
-    ultralytics releases — an earlier run of this probe failed with
-    ``unexpected keyword argument 'frame_rate'`` — and tracking code written
-    against the wrong one produces tracks that are subtly wrong rather than
-    absent, which is the harder failure to notice.
+    Fed a genuine detection result rather than a stand-in. An earlier run failed
+    with ``'SimpleNamespace' object is not subscriptable``: the tracker indexes
+    the results object, it does not merely read attributes off it, so only the
+    real thing exercises the path the pipeline will take.
+
+    The image is the sample that ships inside ultralytics, so this needs no
+    fixture of its own and never touches participant footage.
     """
     try:
         import inspect
         from types import SimpleNamespace
 
-        import numpy as np
+        from ultralytics import YOLO
         from ultralytics.trackers.byte_tracker import BYTETracker
+        from ultralytics.utils import ASSETS
     except Exception as error:
         fail("import ByteTracker", error)
         return
@@ -146,8 +149,8 @@ def probe_tracker() -> None:
     record("BYTETracker.__init__", str(inspect.signature(BYTETracker.__init__)))
     record("BYTETracker.update", str(inspect.signature(BYTETracker.update)))
 
-    # The tracker reads its thresholds off `args`. Both are supplied so the
-    # constructor works whichever way it now takes the frame rate.
+    # The tracker reads its thresholds - and, in this version, the frame rate -
+    # off `args`.
     args = SimpleNamespace(
         track_high_thresh=0.5,
         track_low_thresh=0.1,
@@ -159,33 +162,34 @@ def probe_tracker() -> None:
     )
 
     # Two calling conventions, tried in order. A loop of lambdas would be
-    # shorter and would also hide which one succeeded, which is the single
-    # fact this probe exists to establish.
+    # shorter and would also hide which one succeeded, which is the single fact
+    # this part of the probe exists to establish.
     try:
         tracker = BYTETracker(args, frame_rate=12)
         record("constructed", "BYTETracker(args, frame_rate=...)")
     except TypeError:
         try:
             tracker = BYTETracker(args)
-            record("constructed", "BYTETracker(args)  — frame rate read from args")
+            record("constructed", "BYTETracker(args) - frame rate read from args")
         except TypeError as error:
             fail("BYTETracker(...)", error)
             return
 
-    detections = SimpleNamespace(
-        conf=np.array([0.9, 0.8], dtype=np.float32),
-        xywh=np.array([[100, 100, 50, 80], [300, 200, 40, 60]], dtype=np.float32),
-        cls=np.array([0, 32], dtype=np.float32),
-    )
-
     try:
-        out = tracker.update(detections)
+        model = YOLO("yolo11n.pt")
+        result = model.predict(str(ASSETS / "bus.jpg"), device=0, verbose=False)[0]
+        record("sample detections", f"{len(result.boxes)} boxes")
+
+        # ByteTrack activates a track on its second sighting, so a single frame
+        # returns empty and says nothing about the row layout.
+        tracker.update(result.boxes)
+        out = tracker.update(result.boxes)
         record("update returned", f"{type(out).__name__} shape={getattr(out, 'shape', 'n/a')}")
-        # ByteTrack activates a track on its second sighting, so one frame is
-        # usually empty. Feeding it twice is what shows the real row layout.
-        out = tracker.update(detections)
-        record("after 2 frames", f"shape={getattr(out, 'shape', 'n/a')}")
-        record("row 0", str(out[0]) if len(out) else "(still empty)")
+        if len(out):
+            record("columns per row", str(out.shape[1]))
+            record("row 0", str(out[0]))
+        else:
+            record("row 0", "(still empty after 2 frames)")
     except Exception as error:
         fail("BYTETracker.update", error)
 
@@ -255,14 +259,20 @@ def main() -> int:
     print("[1/6] torch and the device", flush=True)
     probe_torch()
 
-    print("\n[2/4] object detector", flush=True)
+    print("\n[2/6] object detector", flush=True)
     probe_detector()
 
-    print("\n[3/4] tracker", flush=True)
+    print("\n[3/6] tracker", flush=True)
     probe_tracker()
 
-    print("\n[4/4] the rest of the stack", flush=True)
+    print("\n[4/6] the rest of the stack", flush=True)
     probe_rest()
+
+    print("\n[5/6] the MediaPipe API pose.py uses", flush=True)
+    probe_mediapipe_api()
+
+    print("\n[6/6] gaze models", flush=True)
+    probe_gaze_models()
 
     print("\n=== summary ===", flush=True)
     if failures:
