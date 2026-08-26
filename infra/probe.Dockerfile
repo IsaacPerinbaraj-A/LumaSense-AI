@@ -37,20 +37,11 @@ RUN apt-get update \
 RUN pip install --index-url https://download.pytorch.org/whl/cu128 \
         torch torchvision
 
-# The replacement for mmdet. Pure PyTorch with no compiled CUDA extensions,
-# which is what makes it portable across torch versions — the property mmcv
-# lacks and the reason it blocks the upgrade.
-RUN pip install ultralytics
-
-# The packages that are kept. They must survive the newer torch, and that is
-# not obvious for the two older gaze models, so the probe reports each one.
-RUN pip install \
-        opencv-python-headless \
-        mediapipe \
-        openai-whisper \
-        silero-vad \
-        pyannote.audio \
-        soundfile
+# The replacement detector and every package that is kept, from one manifest so
+# the Docker and no-Docker paths install exactly the same set.
+# infra/probe/README.md documents running this without Docker at all.
+COPY probe/requirements-probe.txt /tmp/requirements-probe.txt
+RUN pip install -r /tmp/requirements-probe.txt
 
 COPY probe/gpu_probe.py /srv/gpu_probe.py
 WORKDIR /srv

@@ -1,0 +1,30 @@
+# ---------------------------------------------------------------------------
+# LumaSense AI - hardware probe dependencies.
+#
+# Install torch FIRST, from the CUDA 12.8 index, then this file:
+#
+#   pip install --index-url https://download.pytorch.org/whl/cu128 torch torchvision
+#   pip install -r infra/probe/requirements-probe.txt
+#
+# DELIBERATELY UNPINNED, unlike every other requirements file in this repository.
+# A probe exists to discover what the current wheels do on real hardware; pinning
+# here would assert the guess being tested. What it reports is what gets pinned
+# afterwards, in pipeline/requirements.txt.
+#
+# Not installed on the development laptop, and not part of any service image.
+# ---------------------------------------------------------------------------
+
+# The replacement for mmdet. Pure PyTorch with no compiled CUDA extensions,
+# which is exactly the property mmcv lacks and the reason mmcv blocks the torch
+# upgrade an RTX 50-series card requires.
+ultralytics
+
+# The packages that are KEPT through the migration. They have to survive the
+# newer torch, and for the older audio and gaze models that is not obvious - so
+# the probe imports each one and reports what happened.
+opencv-python-headless
+mediapipe
+openai-whisper
+silero-vad
+pyannote.audio
+soundfile
