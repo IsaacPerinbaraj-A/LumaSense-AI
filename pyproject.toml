@@ -78,6 +78,10 @@ check-typed-exception = true
 "ml/**/train.py" = ["T20"]
 "ml/**/evaluate.py" = ["T20"]
 "**/alembic/versions/*.py" = ["D103", "ANN201", "E501"]
+# The hardware probe. Printing a report IS its output, and it must catch every
+# exception rather than end in a traceback — a probe that crashes tells an
+# operator less than one that says which of four things failed.
+"infra/probe/*.py" = ["T20", "BLE001"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["lumasense_shared", "lumasense_api", "lumasense_worker", "lumasense_pipeline", "lumasense_ml"]
@@ -142,6 +146,7 @@ module = [
     "weasyprint.*",
     "celery.*",
     "minio.*",
+    "ultralytics.*",
 ]
 ignore_missing_imports = true
 
