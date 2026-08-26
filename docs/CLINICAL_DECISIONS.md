@@ -433,6 +433,31 @@ behind them will differ slightly.
 **Question for the team:** does the detector change require re-validating the
 feature thresholds, or is the feature set robust to it?
 
+#### What has been verified, and what has not
+
+Verified on the workspace PC (RTX 5050, `sm_120`) by `infra/probe/gpu_probe.py`:
+
+- torch 2.11.0+cu128 carries kernels for the card, and a real convolution runs
+  on it;
+- Ultralytics loads and detects on the GPU;
+- ByteTrack's constructor takes only `args`, and `update` returns `(N, 8)` rows
+  of `[x1, y1, x2, y2, track_id, score, cls, idx]` — **xyxy**, which is what the
+  rewritten tracker unpacks;
+- the `torchaudio.AudioMetaData` shim applies and `pyannote.Model.from_pretrained`
+  is present afterwards;
+- the vendored L2CS network builds with 90 bins, accepts a `(1, 3, 448, 448)`
+  input, emits two heads of exactly 90 values, and decodes inside ±180°.
+
+That last one matters more than its size suggests. A vendored network with the
+wrong depth or bin count would load the published weights _successfully_ and
+return plausible gaze angles that are wrong — nothing would error, and a
+clinical feature would be quietly incorrect.
+
+**Not verified, and not verifiable without model weights:** that the pipeline
+produces correct features from a real recording. No video has been processed by
+this pipeline on any machine. The checks above establish that the interfaces
+line up, not that the output is right.
+
 ---
 
 ## 4. Tamil localization — **REVIEW REQUIRED**
