@@ -44,6 +44,40 @@ On Linux or WSL the same commands work with `python3.12 -m venv` and
 docker build -f infra/probe.Dockerfile -t lumasense-probe infra/ && docker run --rm --gpus all lumasense-probe
 ```
 
+## Two probes, two questions
+
+**`requirements-probe.txt` — discovery.** Unpinned, deliberately. Asks "what
+does the latest of everything do on this card?" Answered on the workspace PC:
+the GPU works (torch 2.11.0+cu128, sm_120, a real convolution executes), but
+latest-of-everything also drags in mediapipe 1.0 — which removed the
+`mp.solutions` API `pose.py` is written against — and pyannote 4.x. That would
+be a rewrite of two stages that nothing actually requires.
+
+**`requirements-candidate.txt` — the proposal.** Every version is either forced
+by the card or unchanged from `pipeline/requirements.txt`. Asks the question
+that matters: what is the _smallest_ change that makes the pinned pipeline run
+on Blackwell?
+
+```bash
+py -3.12 -m venv .venv-candidate
+```
+
+```bash
+.venv-candidate\Scripts\pip.exe install --index-url https://download.pytorch.org/whl/cu128 torch==2.11.0+cu128 torchvision==0.26.0+cu128
+```
+
+```bash
+.venv-candidate\Scripts\pip.exe install -r infra/probe/requirements-candidate.txt
+```
+
+```bash
+.venv-candidate\Scripts\python.exe infra/probe/gpu_probe.py
+```
+
+Minimising the change is not tidiness. Every version that moves is a version
+the pipeline was not validated against, and each one has to be justified to
+NIEPMD as a deviation from the research protocol.
+
 ## What it reports
 
 | Check                                                        | Why it is asked                                                                                                                               |

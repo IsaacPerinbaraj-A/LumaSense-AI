@@ -1,0 +1,73 @@
+# ---------------------------------------------------------------------------
+# LumaSense AI - the CANDIDATE pin set for an RTX 50-series card.
+#
+#   py -3.12 -m venv .venv-candidate
+#   .venv-candidate\Scripts\pip.exe install --index-url https://download.pytorch.org/whl/cu128 torch==2.11.0+cu128 torchvision==0.26.0+cu128
+#   .venv-candidate\Scripts\pip.exe install -r infra/probe/requirements-candidate.txt
+#   .venv-candidate\Scripts\python.exe infra/probe/gpu_probe.py
+#
+# This is the second probe, and a different question from the first.
+#
+# The first probe asked "what does the LATEST of everything do on this card?"
+# and answered it: the GPU works, but latest-of-everything drags in
+# mediapipe 1.0 (which removed the `mp.solutions` API pose.py is written
+# against) and pyannote 4.x - a rewrite of two stages that nothing actually
+# requires.
+#
+# This asks the question that matters: what is the SMALLEST change that makes
+# the pinned pipeline run on Blackwell? Every line below is either forced by
+# the GPU or unchanged from pipeline/requirements.txt. Nothing is upgraded
+# because a newer version exists.
+#
+# Minimising the change is not tidiness. Every version that moves is a version
+# the pipeline was not validated against, and each one has to be justified to
+# NIEPMD as a deviation from the research protocol.
+# ---------------------------------------------------------------------------
+
+
+# --- FORCED by the card ----------------------------------------------------
+# torch and torchvision come from the cu128 index, in the command above rather
+# than here: a --index-url in a requirements file applies to every package in
+# it, and the rest of these come from PyPI.
+#
+#   torch==2.11.0+cu128        (was 2.5.1)
+#   torchvision==0.26.0+cu128  (was 0.20.1)
+#
+# 12.8 is the first CUDA with sm_120. Verified on the workspace PC: sm_120 is
+# in the build's architecture list and a real convolution executes.
+
+
+# --- CHANGED: the one package the GPU upgrade actually breaks ---------------
+# mmcv ships compiled operators built against a specific torch ABI and does not
+# build against 2.11, which is what blocked the whole upgrade. mmdet depends on
+# it. ultralytics is pure PyTorch with no compiled CUDA extensions, so it moves
+# with torch instead of pinning it - and it bundles ByteTrack, which also
+# retires yolox, lap and cython-bbox.
+#
+# Replaces: mmengine==0.10.5, mmcv==2.1.0, mmdet==3.3.0, yolox==0.3.0,
+#           lap==0.5.12, cython-bbox==0.1.5
+ultralytics==8.4.129
+
+
+# --- UNCHANGED from pipeline/requirements.txt ------------------------------
+# Every line below is the version the pipeline was validated against. The point
+# of this probe is to confirm they still install and import alongside the new
+# torch, so that the migration touches detection and tracking only.
+#
+# mediapipe in particular: pose.py imports no torch at all, so nothing about
+# the GPU upgrade requires moving it. Holding it at 0.10.18 keeps the legacy
+# `mp.solutions` API that pose.py is written against, and leaves the pose stage
+# untouched.
+numpy==1.26.4
+scipy==1.14.1
+opencv-python-headless==4.10.0.84
+mediapipe==0.10.18
+sixdrepnet==0.1.6
+openai-whisper==20240930
+silero-vad==5.1.2
+pyannote.audio==3.3.2
+soundfile==0.12.1
+
+# l2cs-net==0.0.4 is deliberately absent: it is not on PyPI at all, so the
+# pinned set is unsatisfiable today regardless of the GPU. That is a separate
+# problem needing its own answer, and it must not mask this probe's result.

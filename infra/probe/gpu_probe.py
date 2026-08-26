@@ -182,8 +182,12 @@ def probe_tracker() -> None:
 
         # ByteTrack activates a track on its second sighting, so a single frame
         # returns empty and says nothing about the row layout.
-        tracker.update(result.boxes)
-        out = tracker.update(result.boxes)
+        # `.cpu()` because the boxes come back on the GPU and the tracker
+        # converts them to numpy internally. Without it: "can't convert cuda:0
+        # device type tensor to numpy".
+        boxes = result.boxes.cpu()
+        tracker.update(boxes)
+        out = tracker.update(boxes)
         record("update returned", f"{type(out).__name__} shape={getattr(out, 'shape', 'n/a')}")
         if len(out):
             record("columns per row", str(out.shape[1]))
