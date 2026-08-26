@@ -80,7 +80,14 @@ apps/mobile/ios/Flutter/flutter_export_environment.sh
 *.iml
 
 # --- AI model weights: NEVER committed, fetched by scripts/download_models.sh
-models/
+#
+# ANCHORED, and it must stay that way. A bare `models/` matches a directory of
+# that name at ANY depth, which silently excluded
+# services/api/lumasense_api/db/models/ — the entire ORM layer — from every
+# clone. The working tree looked clean, the tests passed locally, and a fresh
+# clone could not import the application. CI now guards against a repeat.
+/models/
+infra/models/
 *.pt
 *.pth
 *.onnx
@@ -148,4 +155,3 @@ desktop.ini
 # workspace PC; neither belongs in a repository, and a weight file would make
 # the clone unusable on a laptop besides.
 infra/tls/
-infra/models/

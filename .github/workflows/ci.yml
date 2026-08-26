@@ -234,6 +234,30 @@ jobs:
       - name: Shell-check the tus hook
         run: sudo apt-get update && sudo apt-get install -y shellcheck && shellcheck infra/tusd/hooks/post-finish
 
+  ignored-sources:
+    name: Guard - no source file is silently gitignored
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # A bare `models/` in .gitignore once excluded the entire ORM layer from
+      # every clone. Nothing failed: the working tree looked clean, the tests
+      # passed locally, and only a fresh clone could not import the
+      # application. This is the check that would have caught it the same day.
+      - name: Fail if a source file exists but is ignored
+        shell: bash
+        run: |
+          set -euo pipefail
+          hidden=$(git ls-files --others --ignored --exclude-standard             | grep -vE '(^|/)(\.venv|venv|node_modules|__pycache__|\.next|\.mypy_cache|\.pytest_cache|\.ruff_cache|htmlcov|dist|build|coverage)/'             | grep -E '\.(py|ts|tsx|dart|sql)$'             | grep -v '^apps/web/CLAUDE\.md$' || true)
+          if [ -n "$hidden" ]; then
+            echo "::error::These source files exist on disk but .gitignore hides them from every clone:"
+            echo "$hidden"
+            echo ""
+            echo "Anchor the offending .gitignore pattern (a leading / limits it to the repository root)."
+            exit 1
+          fi
+          echo "No source file is hidden by .gitignore."
+
   secrets-scan:
     name: Guard - no committed secrets or model weights
     runs-on: ubuntu-latest
