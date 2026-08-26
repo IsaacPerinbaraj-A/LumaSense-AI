@@ -36,16 +36,16 @@ VERIFY_ONLY=0
 # proceed unless PIN_CHECKSUMS=1 is set, so nobody accidentally runs the pipeline
 # against unverified weights.
 MODELS=(
+  # The l2cs CODE is vendored into the repository, because the package is not
+  # on PyPI. The WEIGHTS are not, and still come from the upstream release —
+  # they are large, separately licensed, and do not belong in a git history.
   "l2cs/l2cs_gaze360_resnet50.pkl|https://github.com/Ahmednull/L2CS-Net/releases/download/v1.0/L2CSNet_gaze360.pkl|PENDING"
   "sixdrepnet/sixdrepnet_300wlp.pth|https://github.com/thohemp/6DRepNet/releases/download/v1.0/6DRepNet_300W_LP_AFLW2000.pth|PENDING"
-  "yolox/yolox_x_8x8_300e_coco.pth|https://download.openmmlab.com/mmdetection/v2.0/yolox/yolox_x_8x8_300e_coco/yolox_x_8x8_300e_coco_20211126_140254-1ef88d67.pth|PENDING"
+  # One file. MMDetection needed a Python config beside each checkpoint;
+  # Ultralytics weights carry their own architecture.
+  "yolo/yolo11x.pt|https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11x.pt|PENDING"
   "whisper/small.pt|https://openaipublic.azureedge.net/main/whisper/models/9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794/small.pt|9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794"
   "silero/silero_vad.jit|https://github.com/snakers4/silero-vad/raw/v5.1/src/silero_vad/data/silero_vad.jit|PENDING"
-)
-
-# MMDetection needs the model config alongside the checkpoint.
-CONFIGS=(
-  "yolox/yolox_x_8x8_300e_coco.py|https://raw.githubusercontent.com/open-mmlab/mmdetection/v3.3.0/configs/yolox/yolox_x_8x8_300e_coco.py|PENDING"
 )
 
 # pyannote segmentation is gated behind a Hugging Face licence acceptance and
@@ -113,7 +113,7 @@ fetch() {
 log "Model directory: ${MODEL_DIR}"
 mkdir -p "${MODEL_DIR}"
 
-for entry in "${MODELS[@]}" "${CONFIGS[@]}"; do
+for entry in "${MODELS[@]}"; do
   IFS='|' read -r relative url expected <<< "$entry"
   fetch "$relative" "$url" "$expected"
 done
