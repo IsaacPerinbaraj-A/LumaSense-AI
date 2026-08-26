@@ -12,7 +12,7 @@ laptop has.
 
 |         | Minimum                                      | Why                                                                                                                   |
 | ------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| OS      | Ubuntu 22.04 LTS or 24.04 LTS                | What the NVIDIA container toolkit is packaged for.                                                                    |
+| OS      | Ubuntu 22.04/24.04, **or Windows 11 + WSL2** | Linux is the documented path. Windows runs it through Docker Desktop's WSL2 backend — see §2b.                        |
 | RAM     | 32 GB (24 GB workable)                       | Detection holds several models plus decoded frames. 24 GB runs mock mode comfortably and real mode tightly.           |
 | GPU     | NVIDIA, 8 GB VRAM, **Ada (RTX 40) or older** | Detection runs at concurrency 1 on 8 GB. **Blackwell (RTX 50-series) does not work with the pinned stack** — see §11. |
 | Disk    | 250 GB free                                  | ~40 GB of images, ~10 GB of weights, and the video of every session until retention removes it.                       |
@@ -60,6 +60,56 @@ docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
 
 If it does not, stop here. Every later failure will be a symptom of this one,
 and they will not look like it.
+
+---
+
+### 2b. Windows 11 instead of Ubuntu
+
+Docker Desktop's WSL2 backend passes the GPU through, so the whole stack runs on
+Windows. Three things differ, and all three fail quietly if missed.
+
+**Install Docker Desktop and enable the WSL2 backend** (Settings → General →
+"Use the WSL 2 based engine"). No NVIDIA container toolkit install is needed:
+the Windows driver exposes the GPU into WSL2 by itself, unlike the Linux path.
+
+**Give WSL enough memory.** WSL2 takes half the host's RAM by default. On a
+24 GB machine that leaves 12 GB, and the worker is killed part-way through an
+analysis with nothing in the logs explaining it. Create `.wslconfig` in your
+Windows user folder:
+
+```
+[wsl2]
+memory=18GB
+processors=8
+swap=8GB
+```
+
+Then `wsl --shutdown` and reopen Docker Desktop. Leaving about 6 GB for Windows
+is right.
+
+**Clone inside WSL, not on the Windows filesystem.** A repository under
+`C:\Users\...` is reached through a 9p filesystem bridge, and Docker builds over
+it are several times slower — which lands hardest on the one image that already
+takes longest. Use the Linux side:
+
+```bash
+wsl
+```
+
+```bash
+cd ~ && git clone https://github.com/IsaacPerinbaraj-A/LumaSense-AI.git && cd LumaSense-AI
+```
+
+Run every `docker compose` command from inside that WSL shell.
+
+**Verify the GPU reaches a container** before going further:
+
+```bash
+docker run --rm --gpus all nvidia/cuda:12.8.0-base-ubuntu24.04 nvidia-smi
+```
+
+If this does not print your card, stop here. Every later failure is a symptom of
+this one, and none of them will look like it.
 
 ---
 
