@@ -158,22 +158,19 @@ def probe_tracker() -> None:
         frame_rate=12,
     )
 
-    tracker = None
-    for label, build in (
-        ("with frame_rate=", lambda: BYTETracker(args, frame_rate=12)),
-        ("args only", lambda: BYTETracker(args)),
-    ):
+    # Two calling conventions, tried in order. A loop of lambdas would be
+    # shorter and would also hide which one succeeded, which is the single
+    # fact this probe exists to establish.
+    try:
+        tracker = BYTETracker(args, frame_rate=12)
+        record("constructed", "BYTETracker(args, frame_rate=...)")
+    except TypeError:
         try:
-            tracker = build()
-            record("constructed", label)
-            break
-        except TypeError:
-            # Expected for whichever convention this version does not take;
-            # the failure that matters is both being rejected, reported below.
-            continue  # noqa: S112
-    if tracker is None:
-        fail("BYTETracker(...)", TypeError("neither calling convention was accepted"))
-        return
+            tracker = BYTETracker(args)
+            record("constructed", "BYTETracker(args)  — frame rate read from args")
+        except TypeError as error:
+            fail("BYTETracker(...)", error)
+            return
 
     detections = SimpleNamespace(
         conf=np.array([0.9, 0.8], dtype=np.float32),
