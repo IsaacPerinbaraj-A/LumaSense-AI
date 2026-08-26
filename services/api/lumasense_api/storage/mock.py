@@ -91,10 +91,18 @@ class MockStorage:
         """Write a placeholder file standing in for the object.
 
         The mock analysis provider never decodes what it is handed — it returns
-        fixtures — so the bytes are irrelevant. What matters is that a key which
-        was never uploaded fails here exactly as it would against MinIO, rather
-        than quietly producing an empty file the pipeline then blames the child
-        for.
+        fixtures — so the bytes are irrelevant.
+
+        Any key succeeds, and that is deliberate. This store is a fiction: it
+        holds names, never bytes, and its set of keys is empty in every process
+        that did not perform the upload itself. Refusing an unknown key would
+        conflate "mock storage" with "real storage that happens to be empty",
+        and would break analysis of any recording this process did not receive —
+        including every seeded one.
+
+        The question that actually matters, whether an upload ever completed, is
+        answered by `video.object_key` on the database row, and the quality
+        control stage checks it before reaching this method at all.
 
         Args:
             key: the object key.
@@ -102,13 +110,8 @@ class MockStorage:
 
         Returns:
             The path written.
-
-        Raises:
-            StorageError: if the key was never uploaded.
         """
-        if key not in self._keys:
-            message = "could not fetch the requested object"
-            raise StorageError(message)
+        self._keys.add(key)
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(MOCK_OBJECT_BYTES)
         return destination
