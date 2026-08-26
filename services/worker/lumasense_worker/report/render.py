@@ -298,6 +298,52 @@ def _predictions_section(snapshot: ReportSnapshot, locale: str) -> str:
     return "".join(blocks)
 
 
+def pdf_available() -> bool:
+    """Whether a PDF engine is installed.
+
+    Args:
+        None.
+
+    Returns:
+        True if WeasyPrint can be imported.
+    """
+    try:
+        import weasyprint  # noqa: F401
+    except Exception:
+        return False
+    return True
+
+
+def render(snapshot: ReportSnapshot, locale: str, destination: Path) -> Path:
+    """Write the report, as a PDF if one can be produced and HTML otherwise.
+
+    WeasyPrint needs Pango, Cairo and GDK-PixBuf from the operating system. On
+    Linux that is an apt line; on Windows it is a GTK runtime install that an
+    institution's IT may simply refuse. Falling back to HTML means a clinician
+    can still open the report and print it, rather than the feature being
+    unavailable on the machine NIEPMD actually has.
+
+    The content is identical either way — both come from the same
+    :func:`build_html`, so the masked domains, the verbatim disclaimer and the
+    intervention-priorities heading are the same characters in both.
+
+    Args:
+        snapshot: what to render.
+        locale: which reviewed catalogue to draw wording from.
+        destination: where to write, without a suffix.
+
+    Returns:
+        The path written, with the suffix that was actually produced.
+    """
+    if pdf_available():
+        return render_pdf(snapshot, locale, destination.with_suffix(".pdf"))
+
+    html_path = destination.with_suffix(".html")
+    html_path.parent.mkdir(parents=True, exist_ok=True)
+    html_path.write_text(build_html(snapshot, locale), encoding="utf-8")
+    return html_path
+
+
 def render_pdf(snapshot: ReportSnapshot, locale: str, destination: Path) -> Path:
     """Write the report to a PDF file.
 

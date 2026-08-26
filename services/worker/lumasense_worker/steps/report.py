@@ -21,16 +21,18 @@ from sqlalchemy.orm import Session
 from lumasense_api.db.models import Report
 from lumasense_api.storage import get_storage
 from lumasense_shared.generated.constants import JobStage
-from lumasense_worker.report.render import content_digest, render_pdf
+from lumasense_worker.report.render import content_digest, render
 from lumasense_worker.report.snapshot import SnapshotUnavailableError, build_snapshot
 from lumasense_worker.settings import get_settings
 from lumasense_worker.steps.base import StepOutcome, blocking_reason, load_video
 
-#: MIME type stored against the generated object.
-PDF_CONTENT_TYPE = "application/pdf"
+#: MIME type per produced suffix. A report is a PDF where a PDF engine exists
+#: and HTML where one does not — same content either way, since both come from
+#: the same builder.
+CONTENT_TYPES = {".pdf": "application/pdf", ".html": "text/html; charset=utf-8"}
 
 
-def report_object_key(participant_code: str, report_id: uuid.UUID) -> str:
+def report_object_key(participant_code: str, report_id: uuid.UUID, suffix: str = ".pdf") -> str:
     """Build the object key for a generated report.
 
     Keyed by report id rather than by participant and date: two reports for one
@@ -40,11 +42,12 @@ def report_object_key(participant_code: str, report_id: uuid.UUID) -> str:
     Args:
         participant_code: the pseudonymous code.
         report_id: the report row's id.
+        suffix: the format actually produced.
 
     Returns:
         The object key.
     """
-    return f"reports/{participant_code}/{report_id}.pdf"
+    return f"reports/{participant_code}/{report_id}{suffix}"
 
 
 def refresh_report(session: Session, video_id: uuid.UUID) -> StepOutcome:
@@ -92,15 +95,20 @@ def refresh_report(session: Session, video_id: uuid.UUID) -> StepOutcome:
     rendered = 0
 
     for report in pending:
-        key = report_object_key(participant.participant_code, report.id)
-        destination = scratch / f"{report.id}.pdf"
+        destination = scratch / str(report.id)
         try:
-            render_pdf(snapshot, report.locale, destination)
-            storage.upload(key, destination, PDF_CONTENT_TYPE)
+            # The suffix is decided by what could actually be produced, not
+            # assumed: WeasyPrint needs system libraries an institution's IT may
+            # not install, and a clinician who can open an HTML report and print
+            # it is better served than one who gets nothing.
+            written = render(snapshot, report.locale, destination)
+            key = report_object_key(participant.participant_code, report.id, written.suffix)
+            storage.upload(key, written, CONTENT_TYPES[written.suffix])
         finally:
-            # The PDF names a child's communication profile. It does not stay on
-            # the worker's disk once it is in the store.
-            destination.unlink(missing_ok=True)
+            # The report names a child's communication profile. It does not
+            # stay on the worker's disk once it is in the store.
+            for suffix in CONTENT_TYPES:
+                destination.with_suffix(suffix).unlink(missing_ok=True)
 
         report.object_key = key
         report.content_digest = digest

@@ -34,6 +34,7 @@ from lumasense_api.schemas.media import (
     DomainImprovementProbability,
     DomainProfileResult,
     ExplanationFactor,
+    PlaybackUrl,
     ReportRequest,
     ReportSummary,
     RetentionJobEntry,
@@ -41,6 +42,7 @@ from lumasense_api.schemas.media import (
 from lumasense_api.schemas.media import PredictionResult as PredictionSchema
 from lumasense_api.schemas.media import ProfileResult as ProfileSchema
 from lumasense_api.services import as_utc, audit
+from lumasense_api.storage import get_storage
 from lumasense_shared import Domain, PredictionHorizon
 from lumasense_shared.generated.constants import AuditAction
 
@@ -310,6 +312,69 @@ async def request_report(
         created_at=report.created_at,
         pdf_available=False,
     )
+
+
+@router.post("/reports/{report_id}/download-url", response_model=PlaybackUrl)
+async def report_download_url(
+    report_id: str,
+    actor: ClinicalDep,
+    request: Request,
+    session: SessionDep,
+) -> PlaybackUrl:
+    """Issue a short-lived URL for one generated report.
+
+    A POST rather than a GET, for the same reason playback is: it mints a
+    credential and writes an audit entry, and a GET would be cached, prefetched
+    and left in browser history as a working link to a child's clinical profile.
+
+    Args:
+        report_id: the report.
+        actor: the authenticated caller.
+        request: the incoming request.
+        session: database session.
+
+    Returns:
+        The URL and its expiry.
+
+    Raises:
+        ApiError: 404 if unknown; 409 if the report has been requested but not
+            yet produced — which is a normal state, not an error, and is the
+            reason it is not a 404.
+    """
+    try:
+        parsed = uuid.UUID(report_id)
+    except ValueError as error:
+        raise ApiError(status_code=404, detail="report_not_found") from error
+
+    row = (
+        await session.execute(
+            sa.select(Report, Participant.participant_code)
+            .join(Participant, Participant.id == Report.participant_id)
+            .where(Report.id == parsed)
+        )
+    ).one_or_none()
+    if row is None:
+        raise ApiError(status_code=404, detail="report_not_found")
+
+    report, code = row
+    if not report.object_key:
+        raise ApiError(status_code=409, detail="report_not_ready")
+
+    signed = get_storage().playback_url(report.object_key)
+
+    await audit.record(
+        session,
+        action=AuditAction.REPORT_VIEW,
+        user_id=actor.id,
+        user_email=actor.user.email,
+        entity_type="report",
+        entity_id=code,
+        ip=client_ip(request),
+        detail={"locale": report.locale},
+    )
+    await session.flush()
+
+    return PlaybackUrl(url=signed.url, expires_at=signed.expires_at)
 
 
 # --- retention ---------------------------------------------------------------

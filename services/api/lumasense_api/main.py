@@ -24,6 +24,7 @@ from lumasense_api.api.routers import (
     health,
     identity,
     media,
+    media_files,
     participants,
     ratings,
     results,
@@ -122,6 +123,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ratings,
         followups,
         media,
+        media_files,
         results,
     ):
         app.include_router(module.router, prefix=API_PREFIX)

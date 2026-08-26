@@ -4835,6 +4835,117 @@
         ]
       }
     },
+    "/api/v1/media/{key}": {
+      "get": {
+        "description": "Stream a stored object to a caller holding a valid signature.\n\nArgs:\n    key: the object key, as issued in the signed URL.\n    token: the signature minted with it.\n\nReturns:\n    The file.\n\nRaises:\n    ApiError: 404 if the signature is wrong, the file is missing, or this\n        deployment does not use local storage. One response for all three:\n        distinguishing them would confirm which recordings exist.",
+        "operationId": "serve_media_api_v1_media__key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "summary": "Serve Media",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/notifications": {
       "get": {
         "description": "List the caller's notifications, newest first.\n\nScoped to the caller, always. A notification names a participant, so serving\nsomeone else's would leak a clinical relationship.\n\nArgs:\n    actor: the authenticated caller.\n    session: database session.\n    page: pagination parameters.\n    unread_only: only unread notifications.\n\nReturns:\n    One page of notifications.",
@@ -7435,6 +7546,114 @@
           }
         ],
         "summary": "Request Report",
+        "tags": [
+          "results"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}/download-url": {
+      "post": {
+        "description": "Issue a short-lived URL for one generated report.\n\nA POST rather than a GET, for the same reason playback is: it mints a\ncredential and writes an audit entry, and a GET would be cached, prefetched\nand left in browser history as a working link to a child's clinical profile.\n\nArgs:\n    report_id: the report.\n    actor: the authenticated caller.\n    request: the incoming request.\n    session: database session.\n\nReturns:\n    The URL and its expiry.\n\nRaises:\n    ApiError: 404 if unknown; 409 if the report has been requested but not\n        yet produced — which is a normal state, not an error, and is the\n        reason it is not a 404.",
+        "operationId": "report_download_url_api_v1_reports__report_id__download_url_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackUrl"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Report Download Url",
         "tags": [
           "results"
         ]

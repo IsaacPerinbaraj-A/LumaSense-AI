@@ -12,7 +12,6 @@ produced here. It does not need to be: every clinical rule lives in
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 import pytest
 from sqlalchemy import select
@@ -254,24 +253,47 @@ def test_a_pending_request_is_rendered_and_stored(
     db.add(report)
     db.flush()
 
-    def _stub_render(snapshot: object, locale: str, destination: Path) -> Path:
-        del snapshot, locale
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_bytes(b"%PDF-1.7 stub")
-        return destination
-
-    monkeypatch.setattr(report_step, "render_pdf", _stub_render)
-
+    # No stub. HTML needs no PDF engine, so this exercises the real renderer
+    # end to end — which is the whole point of the fallback existing.
     outcome = report_step.refresh_report(db, recording_session.videos[0].id)
 
     assert outcome.status is JobStatus.SUCCEEDED
     assert outcome.payload["rendered"] == 1
     stored = db.scalars(select(Report)).one()
     assert stored.object_key is not None
+    assert stored.object_key.endswith((".pdf", ".html"))
     assert stored.content_digest is not None
     # Keyed by report id: two reports for one participant on one day are
     # ordinary, and a colliding key would overwrite the earlier one.
     assert str(stored.id) in stored.object_key
+
+
+def test_a_report_renders_without_a_pdf_engine(
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """WeasyPrint needs system libraries an institution's IT may refuse.
+
+    A clinician who can open an HTML report and print it is better served than
+    one who gets nothing, and the content is identical either way — both come
+    from the same builder, so the masked domains and the verbatim disclaimer are
+    the same characters in both.
+    """
+    from lumasense_worker.report import render as render_module
+
+    monkeypatch.setattr(render_module, "pdf_available", lambda: False)
+
+    participant = _profiled(db, monkeypatch)
+    recording_session = participant.sessions[0]
+    db.add(Report(participant_id=participant.id, locale="en"))
+    db.flush()
+
+    outcome = report_step.refresh_report(db, recording_session.videos[0].id)
+
+    assert outcome.status is JobStatus.SUCCEEDED
+    stored = db.scalars(select(Report)).one()
+    assert stored.object_key is not None
+    assert stored.object_key.endswith(".html")
 
 
 def test_a_report_requested_before_any_profile_stays_pending(
