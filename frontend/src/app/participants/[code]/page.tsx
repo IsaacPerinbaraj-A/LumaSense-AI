@@ -73,7 +73,7 @@ export default function ParticipantWorkspace(): React.JSX.Element {
       ) : (
         <header className="flex flex-wrap items-center gap-3">
           <h1 className="font-mono text-2xl font-semibold">{data.participant.participant_code}</h1>
-          <StatusChip enumKey="participant" value={data.participant.status} />
+          <StatusChip enumKey="participant_status" value={data.participant.status} />
           <span className="text-sm text-muted-foreground">
             {t(`group.${data.participant.group}.label`)}
           </span>

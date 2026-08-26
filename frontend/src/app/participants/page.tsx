@@ -121,7 +121,7 @@ export default function ParticipantsPage(): React.JSX.Element {
             <option value="">{t('ui.participants.filterAll')}</option>
             {PARTICIPANT_STATUS_KEYS.map((status) => (
               <option key={status} value={status}>
-                {t(`status.participant.${status}.label`)}
+                {t(`status.participant_status.${status}.label`)}
               </option>
             ))}
           </Select>
@@ -166,7 +166,7 @@ export default function ParticipantsPage(): React.JSX.Element {
                   </TableCell>
                   <TableCell>{t(`group.${participant.group}.short_label`)}</TableCell>
                   <TableCell>
-                    <StatusChip enumKey="participant" value={participant.status} />
+                    <StatusChip enumKey="participant_status" value={participant.status} />
                   </TableCell>
                   <TableCell className="text-sm">
                     {participant.baseline_complete
