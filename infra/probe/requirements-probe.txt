@@ -28,3 +28,10 @@ openai-whisper
 silero-vad
 pyannote.audio
 soundfile
+
+# The two gaze models. Both are small, old and unmaintained wrappers around
+# torchvision backbones, which makes them the least certain part of the
+# migration: they are exactly the kind of package that pins an ancient torch or
+# fails to build on a newer Python. Worth knowing before, not after.
+sixdrepnet
+l2cs-net

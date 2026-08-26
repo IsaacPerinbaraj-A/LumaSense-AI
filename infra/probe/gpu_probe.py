@@ -125,8 +125,16 @@ def probe_detector() -> Any:
 
 
 def probe_tracker() -> None:
-    """Report what the bundled ByteTrack returns, so the caller can unpack it."""
+    """Report ByteTrack's real signature and what its update returns.
+
+    Introspected rather than assumed. The constructor signature changed between
+    ultralytics releases — an earlier run of this probe failed with
+    ``unexpected keyword argument 'frame_rate'`` — and tracking code written
+    against the wrong one produces tracks that are subtly wrong rather than
+    absent, which is the harder failure to notice.
+    """
     try:
+        import inspect
         from types import SimpleNamespace
 
         import numpy as np
@@ -135,28 +143,97 @@ def probe_tracker() -> None:
         fail("import ByteTracker", error)
         return
 
-    try:
-        args = SimpleNamespace(
-            track_high_thresh=0.5,
-            track_low_thresh=0.1,
-            new_track_thresh=0.6,
-            track_buffer=30,
-            match_thresh=0.8,
-            fuse_score=False,
-        )
-        tracker = BYTETracker(args, frame_rate=12)
+    record("BYTETracker.__init__", str(inspect.signature(BYTETracker.__init__)))
+    record("BYTETracker.update", str(inspect.signature(BYTETracker.update)))
 
-        # Two synthetic detections in the shape ultralytics' tracker expects.
-        detections = SimpleNamespace(
-            conf=np.array([0.9, 0.8], dtype=np.float32),
-            xywh=np.array([[100, 100, 50, 80], [300, 200, 40, 60]], dtype=np.float32),
-            cls=np.array([0, 32], dtype=np.float32),
-        )
+    # The tracker reads its thresholds off `args`. Both are supplied so the
+    # constructor works whichever way it now takes the frame rate.
+    args = SimpleNamespace(
+        track_high_thresh=0.5,
+        track_low_thresh=0.1,
+        new_track_thresh=0.6,
+        track_buffer=30,
+        match_thresh=0.8,
+        fuse_score=False,
+        frame_rate=12,
+    )
+
+    tracker = None
+    for label, build in (
+        ("with frame_rate=", lambda: BYTETracker(args, frame_rate=12)),
+        ("args only", lambda: BYTETracker(args)),
+    ):
+        try:
+            tracker = build()
+            record("constructed", label)
+            break
+        except TypeError:
+            # Expected for whichever convention this version does not take;
+            # the failure that matters is both being rejected, reported below.
+            continue  # noqa: S112
+    if tracker is None:
+        fail("BYTETracker(...)", TypeError("neither calling convention was accepted"))
+        return
+
+    detections = SimpleNamespace(
+        conf=np.array([0.9, 0.8], dtype=np.float32),
+        xywh=np.array([[100, 100, 50, 80], [300, 200, 40, 60]], dtype=np.float32),
+        cls=np.array([0, 32], dtype=np.float32),
+    )
+
+    try:
         out = tracker.update(detections)
-        record("tracker returned", f"{type(out).__name__} shape={getattr(out, 'shape', 'n/a')}")
-        record("tracker row 0", str(out[0]) if len(out) else "(empty on first frame — normal)")
+        record("update returned", f"{type(out).__name__} shape={getattr(out, 'shape', 'n/a')}")
+        # ByteTrack activates a track on its second sighting, so one frame is
+        # usually empty. Feeding it twice is what shows the real row layout.
+        out = tracker.update(detections)
+        record("after 2 frames", f"shape={getattr(out, 'shape', 'n/a')}")
+        record("row 0", str(out[0]) if len(out) else "(still empty)")
     except Exception as error:
-        fail("ByteTracker.update", error)
+        fail("BYTETracker.update", error)
+
+
+def probe_mediapipe_api() -> None:
+    """Check the specific MediaPipe API the pose stage is written against.
+
+    `import mediapipe` succeeding proves nothing useful: pose.py uses the legacy
+    `mp.solutions` API, and MediaPipe 1.0 is a major version that may have moved
+    it. That would be a rewrite of the pose stage, not a version bump, so it is
+    worth knowing now.
+    """
+    try:
+        import mediapipe as mp
+    except Exception as error:
+        fail("import mediapipe", error)
+        return
+
+    solutions = getattr(mp, "solutions", None)
+    if solutions is None:
+        fail("mp.solutions", AttributeError("removed — pose.py needs the Tasks API instead"))
+        return
+
+    for name in ("pose", "hands", "face_mesh"):
+        if hasattr(solutions, name):
+            record(f"mp.solutions.{name}", "present")
+        else:
+            fail(f"mp.solutions.{name}", AttributeError("missing"))
+
+
+def probe_gaze_models() -> None:
+    """Check the two gaze wrappers, the least certain part of the migration."""
+    try:
+        from sixdrepnet import SixDRepNet  # noqa: F401
+
+        record("import sixdrepnet", "ok")
+    except Exception as error:
+        fail("import sixdrepnet", error)
+
+    try:
+        from l2cs import Pipeline  # noqa: F401
+
+        record("import l2cs", "ok")
+    except Exception as error:
+        fail("import l2cs", error)
 
 
 def probe_rest() -> None:
@@ -178,7 +255,7 @@ def main() -> int:
     """
     print("\n=== LumaSense GPU probe ===\n", flush=True)
 
-    print("[1/4] torch and the device", flush=True)
+    print("[1/6] torch and the device", flush=True)
     probe_torch()
 
     print("\n[2/4] object detector", flush=True)
