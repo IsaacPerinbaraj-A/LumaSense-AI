@@ -94,6 +94,35 @@ class Settings(BaseSettings):
         ),
     )
 
+    storage_mode: str = Field(
+        default="",
+        pattern="^(mock|local|real)?$",
+        description=(
+            "Overrides LUMASENSE_MODE for object storage alone. `local` writes "
+            "to a directory on this machine, which is what a single-machine "
+            "deployment wants: video that really persists, without MinIO."
+        ),
+    )
+
+    queue_mode: str = Field(
+        default="",
+        pattern="^(mock|inline|real)?$",
+        description=(
+            "Overrides LUMASENSE_MODE for the analysis queue alone. `inline` "
+            "runs the chain in a background thread in this process - real "
+            "analysis, no broker."
+        ),
+    )
+
+    local_storage_dir: str = Field(
+        default="var/media",
+        description=(
+            "Where `local` storage keeps participant video. Holds a child's "
+            "recording unencrypted, so it belongs on NIEPMD hardware, outside "
+            "the repository, and out of any backup that leaves the building."
+        ),
+    )
+
     # --- database ----------------------------------------------------------
 
     database_url: str = Field(
@@ -192,6 +221,39 @@ class Settings(BaseSettings):
             return None
         stripped = value.strip()
         return stripped or None
+
+    @property
+    def effective_storage_mode(self) -> str:
+        """Which storage implementation to build.
+
+        A single global switch forced an all-or-nothing choice: real storage
+        could not be had without also demanding a broker and a GPU. These
+        default to the global mode, so nothing changes unless one is set.
+
+        Returns:
+            ``mock``, ``local`` or ``real``.
+        """
+        return self.storage_mode or self.mode
+
+    @property
+    def effective_queue_mode(self) -> str:
+        """Which queue implementation to build.
+
+        Returns:
+            ``mock``, ``inline`` or ``real``.
+        """
+        return self.queue_mode or self.mode
+
+    @property
+    def local_storage_path(self) -> Path:
+        """Where local storage writes, created if missing.
+
+        Returns:
+            The directory.
+        """
+        path = Path(self.local_storage_dir)
+        path.mkdir(parents=True, exist_ok=True)
+        return path
 
     @property
     def runtime_url(self) -> str:

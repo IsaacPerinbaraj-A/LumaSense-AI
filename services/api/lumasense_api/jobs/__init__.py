@@ -23,8 +23,21 @@ def get_queue() -> JobQueue:
         The queue.
     """
     settings = get_settings()
-    if settings.mode != "real":
+    mode = settings.effective_queue_mode
+
+    if mode == "mock":
         return MockJobQueue()
+
+    if mode == "inline":
+        # The real four stages, on a background thread in this process. What a
+        # single-machine deployment wants: genuine analysis without running a
+        # broker and a separate worker for a few thousand recordings.
+        #
+        # Imported here so the API never carries the pipeline unless it is
+        # actually going to run one.
+        from lumasense_worker.inline import InlineJobQueue
+
+        return InlineJobQueue()
 
     # Imported here, not at module scope, so no web process loads Celery.
     from lumasense_api.jobs.celery_backend import CeleryJobQueue
