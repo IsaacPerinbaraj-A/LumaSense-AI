@@ -6852,7 +6852,7 @@
     },
     "/api/v1/participants/{code}/sessions": {
       "get": {
-        "description": "List a participant's recording sessions.\n\nAvailable to researchers as well: knowing that five recordings exist and\nwhat state they are in is metadata, not media.\n\nArgs:\n    code: the participant code.\n    actor: the authenticated caller.\n    session: database session.\n\nReturns:\n    The sessions, newest first.",
+        "description": "List a participant's recording sessions.\n\nAvailable to researchers as well: knowing that five recordings exist and\nwhat state they are in is metadata, not media. Available to a guardian for\ntheir own child, because the app cannot show a family what to record next\nwithout it.\n\nArgs:\n    code: the participant code.\n    actor: the authenticated caller.\n    session: database session.\n\nReturns:\n    The sessions, newest first.\n\nRaises:\n    ApiError: 404 if unknown, or if a parent is not this child's guardian.",
         "operationId": "list_sessions_api_v1_participants__code__sessions_get",
         "parameters": [
           {
@@ -7667,7 +7667,7 @@
     },
     "/api/v1/sessions/{session_id}/uploads": {
       "post": {
-        "description": "Reserve a slot for one activity recording.\n\nCreates the row and the object key before any bytes move, so a completed\nupload always has somewhere to land and an abandoned one leaves a visible\nrow rather than a silent gap.\n\nArgs:\n    session_id: the recording session.\n    activity: which activity, a1-a5.\n    actor: the authenticated clinician.\n    session: database session.\n\nReturns:\n    Where to upload, and the metadata tusd echoes back.\n\nRaises:\n    ApiError: 404 if the session is unknown.",
+        "description": "Reserve a slot for one activity recording.\n\nCreates the row and the object key before any bytes move, so a completed\nupload always has somewhere to land and an abandoned one leaves a visible\nrow rather than a silent gap.\n\nArgs:\n    session_id: the recording session.\n    activity: which activity, a1-a5.\n    actor: the authenticated caller - staff, or the child's guardian.\n    session: database session.\n\nReturns:\n    Where to upload, and the metadata tusd echoes back.\n\nRaises:\n    ApiError: 404 if the session is unknown, or if a parent is not this\n        child's guardian.",
         "operationId": "create_upload_api_v1_sessions__session_id__uploads_post",
         "parameters": [
           {

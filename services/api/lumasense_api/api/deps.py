@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumasense_api.api.errors import ApiError
 from lumasense_api.auth import AuthError, AuthProvider, JwtAuthProvider, Principal
-from lumasense_api.db.models import User
+from lumasense_api.db.models import ParticipantGuardian, User
 from lumasense_api.db.session import session_scope
 from lumasense_api.settings import Settings, get_settings
 from lumasense_shared import Role
@@ -36,6 +36,26 @@ CLINICAL_ROLES = frozenset({Role.SLP, Role.ADMIN, Role.RESEARCHER})
 #: pseudonymised aggregate data, and video identifies a child however it is
 #: stored. Enforced here so P5 cannot reintroduce the question.
 MEDIA_ROLES = frozenset({Role.SLP, Role.ADMIN})
+
+#: Roles permitted to record and upload. A parent belongs here and nowhere else
+#: in this file: recording their own child is the entire purpose of the mobile
+#: app, and until this existed the app could record five activities and had
+#: nowhere to send them.
+#:
+#: A parent is deliberately absent from CLINICAL_ROLES and from ClinicianDep.
+#: They may add footage of their own child; they may not read a rating, reach
+#: another family's data, or schedule a session — a session carries a timepoint,
+#: which is a study-protocol fact rather than a household one.
+RECORDING_ROLES = frozenset({Role.SLP, Role.ADMIN, Role.PARENT})
+
+#: Roles permitted to see that recordings exist and what state they are in.
+#:
+#: The union of the clinical roles and a guardian, and it has to be spelled out
+#: rather than reused: a researcher needs this metadata and must never reach
+#: media, while a guardian needs it for the opposite reason - the app cannot
+#: show a family what to record next without it. Narrowing this to the
+#: recording roles alone silently revoked researcher access once already.
+SESSION_VIEW_ROLES = CLINICAL_ROLES | {Role.PARENT}
 
 
 async def get_db() -> AsyncIterator[AsyncSession]:
@@ -188,6 +208,86 @@ ClinicianDep = Annotated[CurrentActor, Depends(require_roles(Role.SLP, Role.ADMI
 #: design: they read pseudonymised aggregate data, and video identifies a
 #: child however it is stored.
 MediaDep = Annotated[CurrentActor, Depends(require_roles(*MEDIA_ROLES))]
+
+
+#: Anyone who may add footage: staff, or the child's own guardian.
+RecordingDep = Annotated[CurrentActor, Depends(require_roles(*RECORDING_ROLES))]
+
+#: Anyone who may see that recordings exist. Guardians are scoped to their own
+#: child by :func:`assert_may_reach_participant`; the role guard alone is not
+#: enough, because every parent holds the same role.
+SessionViewDep = Annotated[CurrentActor, Depends(require_roles(*SESSION_VIEW_ROLES))]
+
+
+async def assert_may_reach_participant(
+    session: AsyncSession,
+    actor: CurrentActor,
+    participant_id: uuid.UUID,
+) -> None:
+    """Stop a parent reaching a child who is not theirs.
+
+    Role guards answer "may this kind of user do this at all". They cannot
+    answer "may *this* user do it to *this* child", and for a parent that is the
+    question that matters: every parent has the same role, and without this
+    check one family's account reaches every family's recordings.
+
+    Staff are unscoped by design — an SLP's caseload is a clinical matter
+    managed at NIEPMD, not something this system partitions.
+
+    Args:
+        session: database session.
+        actor: the authenticated caller.
+        participant_id: the child being reached.
+
+    Raises:
+        ApiError: 404 if a parent is not this child's guardian. Deliberately
+            404 rather than 403: a 403 would confirm the participant exists,
+            which is itself a disclosure to someone with no right to know.
+    """
+    if actor.role is not Role.PARENT:
+        return
+
+    linked = (
+        await session.execute(
+            sa.select(sa.func.count())
+            .select_from(ParticipantGuardian)
+            .where(
+                ParticipantGuardian.user_id == actor.id,
+                ParticipantGuardian.participant_id == participant_id,
+            )
+        )
+    ).scalar_one()
+
+    if not linked:
+        raise ApiError(status_code=404, detail="participant_not_found")
+
+
+async def guarded_participant_ids(
+    session: AsyncSession,
+    actor: CurrentActor,
+) -> tuple[uuid.UUID, ...] | None:
+    """Which participants this caller may list.
+
+    Args:
+        session: database session.
+        actor: the authenticated caller.
+
+    Returns:
+        The ids a parent is guardian of, or ``None`` for staff, meaning
+        unrestricted. ``None`` rather than "all ids" so a caller with no
+        restriction never pays for the query.
+    """
+    if actor.role is not Role.PARENT:
+        return None
+
+    rows = (
+        await session.execute(
+            sa.select(ParticipantGuardian.participant_id).where(
+                ParticipantGuardian.user_id == actor.id
+            )
+        )
+    ).scalars()
+    return tuple(rows)
 
 
 def client_ip(request: Request) -> str | None:

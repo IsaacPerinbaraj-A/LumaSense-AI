@@ -30,7 +30,10 @@ from lumasense_api.api.deps import (
     ClinicalDep,
     ClinicianDep,
     MediaDep,
+    RecordingDep,
     SessionDep,
+    SessionViewDep,
+    assert_may_reach_participant,
     client_ip,
 )
 from lumasense_api.api.errors import ApiError
@@ -149,11 +152,17 @@ def _video_summary(video: Video) -> VideoSummary:
 
 
 @router.get("/participants/{code}/sessions", response_model=list[SessionSchema])
-async def list_sessions(code: str, actor: ClinicalDep, session: SessionDep) -> list[SessionSchema]:
+async def list_sessions(
+    code: str,
+    actor: SessionViewDep,
+    session: SessionDep,
+) -> list[SessionSchema]:
     """List a participant's recording sessions.
 
     Available to researchers as well: knowing that five recordings exist and
-    what state they are in is metadata, not media.
+    what state they are in is metadata, not media. Available to a guardian for
+    their own child, because the app cannot show a family what to record next
+    without it.
 
     Args:
         code: the participant code.
@@ -162,9 +171,12 @@ async def list_sessions(code: str, actor: ClinicalDep, session: SessionDep) -> l
 
     Returns:
         The sessions, newest first.
+
+    Raises:
+        ApiError: 404 if unknown, or if a parent is not this child's guardian.
     """
-    del actor
     participant = await _load_participant(session, code)
+    await assert_may_reach_participant(session, actor, participant.id)
     rows = (
         (
             await session.execute(
@@ -254,7 +266,7 @@ async def create_session(
 async def create_upload(
     session_id: str,
     activity: Activity,
-    actor: ClinicianDep,
+    actor: RecordingDep,
     session: SessionDep,
 ) -> UploadTicket:
     """Reserve a slot for one activity recording.
@@ -266,16 +278,16 @@ async def create_upload(
     Args:
         session_id: the recording session.
         activity: which activity, a1-a5.
-        actor: the authenticated clinician.
+        actor: the authenticated caller - staff, or the child's guardian.
         session: database session.
 
     Returns:
         Where to upload, and the metadata tusd echoes back.
 
     Raises:
-        ApiError: 404 if the session is unknown.
+        ApiError: 404 if the session is unknown, or if a parent is not this
+            child's guardian.
     """
-    del actor
     try:
         parsed = uuid.UUID(session_id)
     except ValueError as error:
@@ -291,6 +303,10 @@ async def create_upload(
     if row is None:
         raise ApiError(status_code=404, detail="session_not_found")
     recording, participant_code = row
+
+    # After the row is found, not before: the guardian check needs the
+    # participant id, and an unknown session is a 404 for everyone anyway.
+    await assert_may_reach_participant(session, actor, recording.participant_id)
 
     video = Video(
         id=uuid.uuid4(),
