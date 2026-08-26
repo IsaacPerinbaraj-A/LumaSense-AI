@@ -187,6 +187,15 @@ services:
     networks: [lumasense]
 
   worker-gpu:
+    # Behind a profile, so it is neither built nor started unless asked for:
+    #
+    #   docker compose up -d                    # everything except this
+    #   docker compose --profile gpu up -d      # everything
+    #
+    # Mock mode needs no GPU at all, and the GPU image is several gigabytes of
+    # wheels. Making it opt-in means the stack can be brought up, checked and
+    # demonstrated on hardware that cannot run it.
+    profiles: [gpu]
     build:
       context: ..
       dockerfile: infra/worker.Dockerfile

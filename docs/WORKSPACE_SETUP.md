@@ -10,13 +10,13 @@ laptop has.
 
 ## 1. What the machine needs
 
-|         | Minimum                       | Why                                                                                             |
-| ------- | ----------------------------- | ----------------------------------------------------------------------------------------------- |
-| OS      | Ubuntu 22.04 LTS or 24.04 LTS | What the NVIDIA container toolkit is packaged for.                                              |
-| RAM     | 32 GB                         | Detection holds several models plus decoded frames.                                             |
-| GPU     | NVIDIA, 8 GB VRAM             | Detection runs at concurrency 1 on 8 GB; below that it OOMs part-way through a recording.       |
-| Disk    | 250 GB free                   | ~40 GB of images, ~10 GB of weights, and the video of every session until retention removes it. |
-| Network | Outbound HTTPS                | The database is hosted (`docs/DATABASE_DECISION.md`).                                           |
+|         | Minimum                                      | Why                                                                                                                   |
+| ------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| OS      | Ubuntu 22.04 LTS or 24.04 LTS                | What the NVIDIA container toolkit is packaged for.                                                                    |
+| RAM     | 32 GB (24 GB workable)                       | Detection holds several models plus decoded frames. 24 GB runs mock mode comfortably and real mode tightly.           |
+| GPU     | NVIDIA, 8 GB VRAM, **Ada (RTX 40) or older** | Detection runs at concurrency 1 on 8 GB. **Blackwell (RTX 50-series) does not work with the pinned stack** — see §11. |
+| Disk    | 250 GB free                                  | ~40 GB of images, ~10 GB of weights, and the video of every session until retention removes it.                       |
+| Network | Outbound HTTPS                               | The database is hosted (`docs/DATABASE_DECISION.md`).                                                                 |
 
 The system **starts** without a GPU — `worker-gpu` fails and everything else
 comes up — which is how to check networking and TLS before the card arrives.
@@ -118,6 +118,15 @@ infra/tls/privkey.pem
 `infra/tls/` is gitignored. A private key must never reach the repository; if
 one ever does, rotate it — deleting the commit does not undo the exposure.
 
+**nginx will not start without both files.** For a first run before NIEPMD's
+certificate exists, generate a self-signed pair so the stack can come up. A
+browser will warn, which is correct — this is not a certificate anyone should
+trust, and it must be replaced before a parent's phone ever connects:
+
+```bash
+mkdir -p infra/tls && openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=lumasense.local" -keyout infra/tls/privkey.pem -out infra/tls/fullchain.pem
+```
+
 ---
 
 ## 6. Model weights
@@ -153,12 +162,20 @@ docker compose -f infra/docker-compose.yml run --rm api alembic -c services/api/
 
 ## 8. Start
 
+Without the GPU worker — everything else, and all that mock mode needs:
+
 ```bash
 docker compose -f infra/docker-compose.yml up -d --build
 ```
 
-The first build downloads several gigabytes of wheels for the GPU worker and
-takes a while. Watch it settle:
+With it, once the GPU is known to work (§2 and §11):
+
+```bash
+docker compose -f infra/docker-compose.yml --profile gpu up -d --build
+```
+
+The GPU build downloads several gigabytes of wheels and takes a while. Watch it
+settle:
 
 ```bash
 docker compose -f infra/docker-compose.yml ps
@@ -197,3 +214,40 @@ NIEPMD's to decide before real participant data exists:
    `docs/DATABASE_DECISION.md`.
 
 Bringing the stack up does not answer either.
+
+---
+
+## 11. GPU compatibility — read before buying or installing anything
+
+The pinned vision stack is `torch==2.5.1` with `mmcv==2.1.0` and `mmdet==3.3.0`
+(`pipeline/requirements.txt`).
+
+**torch 2.5.1 ships CUDA 12.4 kernels and supports compute capability up to
+sm_90 — Hopper and Ada.** An RTX 50-series card is Blackwell, sm_120. On one of
+those, every CUDA call fails with:
+
+```
+CUDA error: no kernel image is available for execution on the device
+```
+
+It is not a driver problem and no driver update fixes it. The kernels for that
+architecture are not in the wheel.
+
+The obvious fix — upgrade to `torch>=2.7` with CUDA 12.8 — is blocked by the
+rest of the stack. `mmcv` ships compiled operators built against a specific
+torch version, and 2.1.0 does not build against torch 2.7. Moving the pin means
+migrating off `mmcv`/`mmdet` for detection and tracking, which is real work and
+a change to what the pipeline was validated against.
+
+So, concretely:
+
+| Card                      | Mock mode | Real mode                          |
+| ------------------------- | --------- | ---------------------------------- |
+| RTX 30/40-series, 8 GB+   | Yes       | Yes                                |
+| RTX 50-series (Blackwell) | Yes       | **No** — needs the migration above |
+| No GPU at all             | Yes       | No                                 |
+
+**Mock mode does not touch any of this.** It needs no GPU, installs no torch,
+and exercises every path through the API, the worker, the web app and the
+database. It is the right way to bring the system up, check networking, TLS and
+the hosted database, and demonstrate it — on any of the three rows above.
