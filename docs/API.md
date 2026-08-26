@@ -223,6 +223,6 @@ that matter clinically and are easy to forget: a masked domain, a domain at
 ceiling, insufficient evidence, a failed quality check, a participant with no
 profile yet.
 
-`apps/web/src/lib/api/parity.ts` binds the hand-written client types to the
+`frontend/src/lib/api/parity.ts` binds the hand-written client types to the
 generated OpenAPI types at compile time, so a mock that drifts from the real API
 fails the build rather than a demo.

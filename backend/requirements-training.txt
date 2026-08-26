@@ -1,0 +1,30 @@
+# ---------------------------------------------------------------------------
+# LumaSense Profile + LumaSense Predict.
+#
+# CPU-only: no GPU is needed for either stage. The shipped demo bundles are pure
+# JSON scored in pure Python, so serving needs nothing beyond lumasense-shared -
+# which is what lets the workspace show meaningful output on a laptop.
+#
+# The packages below are needed only to TRAIN on real data, and to run the
+# optional matplotlib calibration plot. Install them on the workspace PC:
+#     pip install -r ml/requirements.txt
+# ---------------------------------------------------------------------------
+-r requirements-shared.txt
+
+# --- training and evaluation ------------------------------------------------
+numpy==1.26.4
+pandas==2.2.3
+scikit-learn==1.5.2
+mord==0.6
+xgboost==2.1.3
+lightgbm==4.5.0
+
+# --- explanation and uncertainty --------------------------------------------
+shap==0.46.0
+mapie==0.9.1
+
+# --- experiment tracking ----------------------------------------------------
+mlflow==2.19.0
+
+# --- optional: reliability diagrams -----------------------------------------
+matplotlib==3.9.3

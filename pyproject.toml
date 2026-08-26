@@ -2,7 +2,7 @@
 # LumaSense AI — root Python tooling configuration.
 #
 # This file configures ruff / black / mypy / pytest for EVERY Python package in
-# the monorepo (services/api, services/worker, pipeline, ml, packages/shared).
+# the monorepo: backend/ holds every Python package, shared/ holds the spec.
 # It intentionally declares no [project] metadata and no build backend: each
 # Python package owns its own pinned dependency manifest.
 # ---------------------------------------------------------------------------
@@ -13,7 +13,7 @@ target-version = ["py312"]
 extend-exclude = '''
 /(
     \.venv
-  | packages/shared/python/lumasense_shared/generated
+  | backend/lumasense_shared/generated
   | .*/alembic/versions
 )/
 '''
@@ -21,10 +21,10 @@ extend-exclude = '''
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["services/api", "services/worker", "pipeline", "ml", "packages/shared"]
+src = ["backend", "shared"]
 extend-exclude = [
     ".venv",
-    "packages/shared/python/lumasense_shared/generated",
+    "backend/lumasense_shared/generated",
 ]
 
 [tool.ruff.lint]
@@ -70,13 +70,13 @@ check-typed-exception = true
 # Per-service CLI scripts may print, and must bootstrap sys.path before their
 # first first-party import so they run without a task runner (E402).
 "**/scripts/*.py" = ["T20", "E402"]
-"packages/shared/codegen/generate.py" = ["T20"]        # codegen CLI reports progress
-"ml/tune_calibration.py" = ["T20"]                     # tuning CLI prints its table
-"ml/lumasense_ml/evaluate.py" = ["T20"]                # evaluation CLI prints its report
-"ml/lumasense_ml/profile/__init__.py" = ["A005"]       # LumaSense Profile; never imported as stdlib `profile`
-"ml/lumasense_ml/profile/*.py" = ["A005"]
-"ml/**/train.py" = ["T20"]
-"ml/**/evaluate.py" = ["T20"]
+"shared/codegen/generate.py" = ["T20"]        # codegen CLI reports progress
+"backend/scripts/tune_calibration.py" = ["T20"]                     # tuning CLI prints its table
+"backend/lumasense_ml/evaluate.py" = ["T20"]                # evaluation CLI prints its report
+"backend/lumasense_ml/profile/__init__.py" = ["A005"]       # LumaSense Profile; never imported as stdlib `profile`
+"backend/lumasense_ml/profile/*.py" = ["A005"]
+"backend/**/train.py" = ["T20"]
+"backend/**/evaluate.py" = ["T20"]
 "**/alembic/versions/*.py" = ["D103", "ANN201", "E501"]
 # The hardware probe. Printing a report IS its output, and it must catch every
 # exception rather than end in a traceback — a probe that crashes tells an
@@ -89,12 +89,12 @@ known-first-party = ["lumasense_shared", "lumasense_api", "lumasense_worker", "l
 [tool.mypy]
 python_version = "3.12"
 strict = true
-# The monorepo has several import roots: the repository root (for
-# `packages.shared.codegen`), `packages/shared/python` (for `lumasense_shared`),
-# and one per service. Without explicit bases mypy resolves the codegen package
-# under two different module names. Mirrors conftest.py.
+# Two import roots: the repository root (for `shared.codegen`) and `backend`,
+# which holds every first-party package side by side. Without explicit bases
+# mypy resolves the codegen package under two different module names. Mirrors
+# conftest.py.
 explicit_package_bases = true
-mypy_path = "packages/shared/python:pipeline:ml:services/api:services/worker"
+mypy_path = "backend"
 warn_unreachable = true
 warn_no_return = true
 disallow_any_generics = true
@@ -103,14 +103,14 @@ show_error_codes = true
 pretty = true
 plugins = ["pydantic.mypy"]
 exclude = [
-    '^packages/shared/python/lumasense_shared/generated/',
+    '^backend/lumasense_shared/generated/',
     '/alembic/versions/',
     '^\.venv/',
     # Two conftest.py files in one monorepo resolve to the same module name
     # (`tests.conftest`) and mypy refuses to check either. The worker's holds
     # only the environment bootstrap and two fixtures; everything worth checking
-    # moved to services/worker/tests/factories.py, which is checked.
-    '^services/worker/tests/conftest\.py$',
+    # moved to backend/tests/worker/factories.py, which is checked.
+    '^backend/tests/worker/conftest\.py$',
 ]
 
 [tool.pydantic-mypy]
@@ -161,9 +161,9 @@ norecursedirs = [
     ".next",
     "build",
     "dist",
-    "apps/mobile",
+    "mobile",
     "infra/volumes",
-    "packages/shared/python/lumasense_shared/generated",
+    "backend/lumasense_shared/generated",
 ]
 addopts = "-ra --strict-markers --strict-config"
 markers = [

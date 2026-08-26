@@ -205,7 +205,7 @@ Once, before the first start. Alembic needs the **session** pooler, which is why
 `LUMASENSE_DATABASE_MIGRATION_URL` is a separate variable:
 
 ```bash
-docker compose -f infra/docker-compose.yml run --rm api alembic -c services/api/alembic.ini upgrade head
+docker compose -f infra/docker-compose.yml run --rm api alembic -c backend/alembic.ini upgrade head
 ```
 
 ---

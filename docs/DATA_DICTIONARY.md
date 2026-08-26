@@ -1,8 +1,8 @@
 # Data dictionary
 
 What LumaSense AI stores, and what each thing means clinically. The schema is
-defined in `services/api/lumasense_api/db/models/` and migrated by
-`services/api/alembic/versions/`; this describes it for someone deciding whether
+defined in `backend/lumasense_api/db/models/` and migrated by
+`backend/alembic/versions/`; this describes it for someone deciding whether
 a field means what they think it means.
 
 Twenty-two application tables, all in the `lumasense` schema — deliberately not
@@ -221,8 +221,8 @@ Recorded here because their absence is a decision, not an oversight.
 - **No participant name outside the encrypted vault.**
 - **No full date of birth.** Month and year only.
 - **No device or advertising identifier**, anywhere. The parent app has no
-  analytics and no crash reporter; `apps/mobile/test/no_tracking_test.dart`
+  analytics and no crash reporter; `mobile/test/no_tracking_test.dart`
   fails the build if one is added.
 - **No playback URL on any row.**
 - **No clinical wording written by application code.** Every clinical string
-  comes from the reviewed catalogue generated from `packages/shared/spec/`.
+  comes from the reviewed catalogue generated from `shared/spec/`.

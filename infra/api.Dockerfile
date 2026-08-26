@@ -7,8 +7,8 @@
 # lumasense_shared, lumasense_pipeline and lumasense_ml from the monorepo.
 #
 # Deliberately CPU-only and small. The API never decodes video and never loads
-# a model — it hands work to the worker. Nothing from pipeline/requirements.txt
-# (torch, OpenCV, MediaPipe) is installed here, and services/api/tests/
+# a model — it hands work to the worker. Nothing from backend/requirements-gpu.txt
+# (torch, OpenCV, MediaPipe) is installed here, and backend/tests/api/
 # test_api_laptop_safety.py is what keeps it that way.
 # ---------------------------------------------------------------------------
 
@@ -25,21 +25,19 @@ WORKDIR /srv
 
 # --- dependencies ----------------------------------------------------------
 # Copied before the source so a code change does not reinstall the world.
-COPY packages/shared/python/requirements.txt packages/shared/python/
-COPY services/api/requirements.txt services/api/requirements-real.txt services/api/
+COPY backend/requirements.txt backend/requirements-real.txt backend/
 RUN pip install --require-hashes=false \
-        -r services/api/requirements.txt \
-        -r services/api/requirements-real.txt
+        -r backend/requirements.txt \
+        -r backend/requirements-real.txt
 
 # --- the packages ----------------------------------------------------------
-COPY packages/shared/python packages/shared/python
-COPY services/api services/api
-RUN pip install --no-deps -e packages/shared/python
+COPY backend backend
+COPY shared shared
 
 # The API imports lumasense_shared and its own package. Both reach the
 # interpreter through PYTHONPATH rather than an install, so an editable source
 # tree in a bind mount behaves the same as the baked-in copy.
-ENV PYTHONPATH=/srv/services/api:/srv/packages/shared/python
+ENV PYTHONPATH=/srv/backend
 
 # --- runtime user ----------------------------------------------------------
 # Never root. This process holds database credentials and mints signed URLs for

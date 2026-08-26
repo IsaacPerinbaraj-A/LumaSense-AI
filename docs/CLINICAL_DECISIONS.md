@@ -13,7 +13,7 @@ Two kinds of entry appear:
 | **PROVISIONAL** | Implemented so the system runs end-to-end, but **needs SLP sign-off**. |
 
 `PROVISIONAL` value sets are marked `"provisional": true` in
-`packages/shared/spec/` and surface in the UI and data dictionary as provisional.
+`shared/spec/` and surface in the UI and data dictionary as provisional.
 Changing one is a single edit to the source-of-truth JSON plus a codegen run — no
 call site changes.
 
@@ -52,7 +52,7 @@ documents and this codebase stay interoperable:
 ### 1.3 Verbatim clinical strings — **DECIDED, DO NOT EDIT**
 
 Reproduced character-for-character everywhere AI output is shown. They live in
-`packages/shared/spec/wording.json`, are asserted by the spec loader, and are
+`shared/spec/wording.json`, are asserted by the spec loader, and are
 asserted again by tests:
 
 - `Decision support — not a replacement for clinical assessment.`
@@ -67,10 +67,10 @@ asserted again by tests:
 The research protocol names each baseline variable (section 12A) but does not
 enumerate its permitted values. The value sets below were chosen so the system
 runs end-to-end, are marked `"provisional": true` in
-`packages/shared/spec/clinical_variables.json`, and **need SLP sign-off**.
+`shared/spec/clinical_variables.json`, and **need SLP sign-off**.
 
 Changing any of them is one edit to that file plus
-`python packages/shared/codegen/generate.py` — no call site changes.
+`python shared/codegen/generate.py` — no call site changes.
 
 ### 2.1 Age (variable 1)
 
@@ -244,7 +244,7 @@ question is carried until answered.
 ### 2.15 Evidence threshold for an automatic rating — **PROVISIONAL**
 
 **Constant:** `MIN_EVIDENCE_FRACTION = 1/3` in
-`services/api/lumasense_api/services/masking.py`
+`backend/lumasense_api/services/masking.py`
 
 Building P4 surfaced something the specification does not address.
 
@@ -296,7 +296,7 @@ overridden by it, and a clinician may rate any domain that is not fully masked.
 ### 2.16 Follow-up tolerance window — **PROVISIONAL**
 
 **Constants:** `FOLLOWUP_WINDOW_DAYS = 30`, `UPCOMING_HORIZON_DAYS = 30` in
-`services/api/lumasense_api/services/followups.py`
+`backend/lumasense_api/services/followups.py`
 
 The protocol names timepoints at 6 and 12 months. It does not say how late a
 visit may be before it counts as overdue, and marking one late on the day would
@@ -315,7 +315,7 @@ baseline session the right anchor, or does the protocol intend enrolment?
 ### 2.17 Report strengths and intervention priorities — **PROVISIONAL**
 
 **Constants:** `STRENGTH_MIN_RATING = 3`, `SUPPORT_MAX_RATING = 1` in
-`services/worker/lumasense_worker/report/snapshot.py`
+`backend/lumasense_worker/report/snapshot.py`
 
 The build spec names three lists on the Communication Report — strengths, areas
 requiring support, and intervention priorities under the verbatim heading
@@ -388,7 +388,7 @@ exists — or is a rating from the remaining evidence the right output?
 
 ## 4. Tamil localization — **REVIEW REQUIRED**
 
-`packages/shared/spec/i18n/ta.json` carries a complete Tamil translation of all
+`shared/spec/i18n/ta.json` carries a complete Tamil translation of all
 264 translatable keys — domain names, rating scales, clinical variables, activity
 instructions, QC hints, statuses and the verbatim clinical strings. Coverage is
 enforced by the codegen: a spec string added without a Tamil translation fails the

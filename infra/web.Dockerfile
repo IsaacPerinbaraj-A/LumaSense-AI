@@ -4,7 +4,7 @@
 #   docker build -f infra/web.Dockerfile -t lumasense-web .
 #
 # Build context is the REPOSITORY ROOT: the app imports @lumasense/shared from
-# packages/shared/typescript.
+# shared/typescript.
 #
 # Three stages so the runtime image carries a traced server rather than a
 # node_modules tree. `output: 'standalone'` in next.config.mjs is what makes
@@ -18,8 +18,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 # Lockfile first: a source change must not reinstall the dependency tree.
 COPY package.json package-lock.json ./
-COPY apps/web/package.json apps/web/
-COPY packages/shared/typescript/package.json packages/shared/typescript/
+COPY frontend/package.json frontend/
+COPY shared/typescript/package.json shared/typescript/
 RUN npm ci
 
 
@@ -45,7 +45,7 @@ ENV NEXT_PUBLIC_API_MODE=${NEXT_PUBLIC_API_MODE} \
     NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL} \
     NEXT_PUBLIC_DEFAULT_LOCALE=${NEXT_PUBLIC_DEFAULT_LOCALE}
 
-RUN npm run build --workspace apps/web
+RUN npm run build --workspace frontend
 
 
 # ---------------------------------------------------------------------------
@@ -61,10 +61,10 @@ ENV NODE_ENV=production \
 # creating another keeps file ownership legible to anyone inspecting the image.
 USER node
 
-COPY --from=build --chown=node:node /app/apps/web/.next/standalone ./
-COPY --from=build --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
-COPY --from=build --chown=node:node /app/apps/web/public ./apps/web/public
+COPY --from=build --chown=node:node /app/frontend/.next/standalone ./
+COPY --from=build --chown=node:node /app/frontend/.next/static ./frontend/.next/static
+COPY --from=build --chown=node:node /app/frontend/public ./frontend/public
 
 EXPOSE 3000
 
-CMD ["node", "apps/web/server.js"]
+CMD ["node", "frontend/server.js"]

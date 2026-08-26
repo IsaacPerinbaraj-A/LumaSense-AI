@@ -46,20 +46,15 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # --- dependencies ----------------------------------------------------------
-COPY packages/shared/python/requirements.txt packages/shared/python/
-COPY services/api/requirements.txt services/api/requirements-real.txt services/api/
-COPY services/worker/requirements.txt services/worker/
-RUN pip install -r services/worker/requirements.txt
+COPY backend/requirements.txt backend/requirements-real.txt backend/requirements-worker.txt backend/
+RUN pip install -r backend/requirements-worker.txt
 
 # --- the packages ----------------------------------------------------------
-COPY packages/shared/python packages/shared/python
-COPY pipeline pipeline
-COPY ml ml
-COPY services/api services/api
-COPY services/worker services/worker
-RUN pip install --no-deps -e packages/shared/python
+# One directory now: every first-party package sits side by side under it.
+COPY backend backend
+COPY shared shared
 
-ENV PYTHONPATH=/srv/services/worker:/srv/services/api:/srv/pipeline:/srv/ml:/srv/packages/shared/python
+ENV PYTHONPATH=/srv/backend
 
 # --- scratch space ---------------------------------------------------------
 # Where a recording is decoded. Container-local and never a shared volume: for
@@ -96,8 +91,8 @@ RUN apt-get update \
 
 # The heavy half. Kept in its own layer so a change to worker code does not
 # reinstall several gigabytes of wheels.
-COPY pipeline/requirements.txt pipeline/requirements-mock.txt pipeline/
-RUN pip install -r pipeline/requirements.txt
+COPY backend/requirements-gpu.txt backend/requirements-mock.txt backend/
+RUN pip install -r backend/requirements-gpu.txt
 
 # Model weights are NOT baked in. They are large, they are licensed
 # individually, and an image that carried them could not be pushed to a

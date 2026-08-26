@@ -74,13 +74,13 @@ and should be confirmed with whoever vetted the stack. The reasoning:
 
 `eslint-config-next` was dropped rather than upgraded: it would have pulled a
 second, deprecated ESLint major into the same workspace tree. The repo-wide flat
-ESLint 10 config lints `apps/web` instead.
+ESLint 10 config lints `frontend` instead.
 
 ---
 
 ## Mitigations applied regardless of version
 
-These are in `apps/web/next.config.mjs` and hold whichever Next version is pinned.
+These are in `frontend/next.config.mjs` and hold whichever Next version is pinned.
 
 - **No remote image hosts.** `images.remotePatterns` is empty and `dangerouslyAllowSVG`
   is off. The Image Optimizer advisory requires a permissive `remotePatterns`; there

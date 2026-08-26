@@ -70,23 +70,23 @@ out/
 .flutter-plugins-dependencies
 .packages
 build/
-apps/mobile/android/.gradle/
-apps/mobile/android/local.properties
-apps/mobile/android/key.properties
-apps/mobile/android/app/*.jks
-apps/mobile/ios/Pods/
-apps/mobile/ios/.symlinks/
-apps/mobile/ios/Flutter/Flutter.framework/
-apps/mobile/ios/Flutter/Flutter.podspec
-apps/mobile/ios/Flutter/Generated.xcconfig
-apps/mobile/ios/Flutter/flutter_export_environment.sh
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/key.properties
+mobile/android/app/*.jks
+mobile/ios/Pods/
+mobile/ios/.symlinks/
+mobile/ios/Flutter/Flutter.framework/
+mobile/ios/Flutter/Flutter.podspec
+mobile/ios/Flutter/Generated.xcconfig
+mobile/ios/Flutter/flutter_export_environment.sh
 *.iml
 
 # --- AI model weights: NEVER committed, fetched by scripts/download_models.sh
 #
 # ANCHORED, and it must stay that way. A bare `models/` matches a directory of
 # that name at ANY depth, which silently excluded
-# services/api/lumasense_api/db/models/ — the entire ORM layer — from every
+# backend/lumasense_api/db/models/ — the entire ORM layer — from every
 # clone. The working tree looked clean, the tests passed locally, and a fresh
 # clone could not import the application. CI now guards against a repeat.
 /models/
@@ -97,7 +97,7 @@ infra/models/
 *.tflite
 *.safetensors
 *.bin
-!packages/shared/**/*.bin
+!shared/**/*.bin
 
 # --- Research / participant data: NEVER committed ---------------------------
 data/raw/
@@ -132,7 +132,7 @@ logs/
 # --- Assistant-tool scaffolding ---------------------------------------------
 # `next dev` writes a CLAUDE.md that only re-points at AGENTS.md. AGENTS.md is
 # tracked; the pointer file is regenerated on every dev run and is not ours.
-apps/web/CLAUDE.md
+frontend/CLAUDE.md
 
 # --- Editors / OS -----------------------------------------------------------
 # Contents, not the directory itself: git cannot re-include a file whose parent

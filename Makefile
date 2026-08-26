@@ -7,7 +7,7 @@
 # ---------------------------------------------------------------------------
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
-export PYTHONPATH := $(CURDIR):$(CURDIR)/packages/shared/python:$(CURDIR)/pipeline:$(CURDIR)/ml:$(CURDIR)/services/api
+export PYTHONPATH := $(CURDIR):$(CURDIR)/shared/python:$(CURDIR)/pipeline:$(CURDIR)/ml:$(CURDIR)/backend
 COMPOSE := docker compose -f infra/docker-compose.yml
 
 .PHONY: help
@@ -17,13 +17,13 @@ help: ## Show this help
 
 # --- [laptop] shared clinical model -----------------------------------------
 .PHONY: generate
-generate: ## [laptop] Regenerate py/ts/dart mirrors from packages/shared/spec
-	npx prettier --write "packages/shared/spec/**/*.json"
-	python packages/shared/codegen/generate.py
+generate: ## [laptop] Regenerate py/ts/dart mirrors from shared/spec
+	npx prettier --write "shared/spec/**/*.json"
+	python shared/codegen/generate.py
 
 .PHONY: generate-check
 generate-check: ## [laptop] Fail if any generated mirror is stale
-	python packages/shared/codegen/generate.py --check
+	python shared/codegen/generate.py --check
 
 # --- [laptop] quality gates -------------------------------------------------
 .PHONY: lint
@@ -49,7 +49,7 @@ lint-web: ## [laptop] prettier + eslint + tsc
 
 .PHONY: lint-mobile
 lint-mobile: ## [workspace] dart format + flutter analyze
-	cd apps/mobile && dart format --output=none --set-exit-if-changed lib test && flutter analyze --fatal-infos
+	cd mobile && dart format --output=none --set-exit-if-changed lib test && flutter analyze --fatal-infos
 
 .PHONY: test
 test: ## [laptop] Laptop-safe tests only (mock mode, no DB/GPU/network)
@@ -93,7 +93,7 @@ ml-tune: ## [laptop] Re-tune the confidence-calibration constant
 # --- [laptop] database ------------------------------------------------------
 # The database is hosted, so these run from the laptop: they are network clients,
 # not a database server. Configuration and rationale: docs/DATABASE_DECISION.md
-ALEMBIC := alembic -c services/api/alembic.ini
+ALEMBIC := alembic -c backend/alembic.ini
 
 .PHONY: db-upgrade
 db-upgrade: ## [laptop] Apply Alembic migrations to the configured database
@@ -117,11 +117,11 @@ db-sql: ## [laptop] Print the DDL without connecting, for review
 
 .PHONY: db-seed
 db-seed: ## [laptop] Load the synthetic demo dataset (12 participants)
-	python services/api/scripts/seed_demo_data.py --reset
+	python backend/scripts/seed_demo_data.py --reset
 
 .PHONY: db-test
 db-test: ## [laptop] API tests: models, migrations, crypto, seed (SQLite)
-	python -m pytest services/api/tests -q
+	python -m pytest backend/tests -q
 
 .PHONY: vault-key
 vault-key: ## [laptop] Generate an identity-vault encryption key
@@ -130,7 +130,7 @@ vault-key: ## [laptop] Generate an identity-vault encryption key
 # --- [laptop] API contract --------------------------------------------------
 .PHONY: api-schema
 api-schema: ## [laptop] Export the OpenAPI schema and regenerate the web client types
-	python services/api/scripts/export_openapi.py
+	python backend/scripts/export_openapi.py
 	npm run generate:api --workspace @lumasense/web
 
 # --- [laptop] web review ----------------------------------------------------

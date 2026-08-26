@@ -169,4 +169,4 @@ system is built, which is the point.
 
 - [`SECURITY_NOTES.md`](SECURITY_NOTES.md) — dependency security, video storage
 - [`CLINICAL_DECISIONS.md`](CLINICAL_DECISIONS.md) — open clinical value sets
-- [`services/api/README.md`](../services/api/README.md) — running migrations
+- [`backend/README.md`](../backend/README.md) — running migrations
