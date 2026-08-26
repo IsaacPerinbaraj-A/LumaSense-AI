@@ -222,7 +222,15 @@ def probe_mediapipe_api() -> None:
 
     solutions = getattr(mp, "solutions", None)
     if solutions is None:
-        fail("mp.solutions", AttributeError("removed — pose.py needs the Tasks API instead"))
+        fail(
+            "mp.solutions",
+            AttributeError(
+                "removed in this mediapipe. Expected when probing UNPINNED versions, "
+                "which resolve 1.0.x. The candidate set pins 0.10.18, where it is "
+                "present and pose.py needs no change - check with "
+                "requirements-candidate.txt before concluding anything"
+            ),
+        )
         return
 
     for name in ("pose", "hands", "face_mesh"):
@@ -305,12 +313,16 @@ def probe_gaze_models() -> None:
     except Exception as error:
         fail("import sixdrepnet", error)
 
+    # `l2cs` is EXPECTED to be absent. It is not on PyPI in any form, which is
+    # why the network was vendored into the repository; reporting that as a
+    # failure would cry wolf on every run. What matters is [8/8], which checks
+    # the vendored copy actually works.
     try:
         from l2cs import Pipeline  # noqa: F401
 
-        record("import l2cs", "ok")
-    except Exception as error:
-        fail("import l2cs", error)
+        record("import l2cs", "installed (unexpected - the vendored copy is used)")
+    except ImportError:
+        record("import l2cs", "absent, as intended - vendored instead, see [8/8]")
 
 
 def probe_rest() -> None:
@@ -407,8 +419,11 @@ def main() -> int:
     print("\n[6/8] the pyannote API audio.py uses", flush=True)
     probe_pyannote_api()
 
-    print("\n[7/7] gaze models", flush=True)
+    print("\n[7/8] gaze models", flush=True)
     probe_gaze_models()
+
+    print("\n[8/8] the vendored l2cs network", flush=True)
+    probe_vendored_l2cs()
 
     print("\n=== summary ===", flush=True)
     if failures:
