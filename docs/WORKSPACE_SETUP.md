@@ -121,6 +121,55 @@ git clone https://github.com/IsaacPerinbaraj-A/LumaSense-AI.git && cd LumaSense-
 
 ---
 
+---
+
+## 3b. Running it without Docker
+
+The whole system runs on one machine with no containers, no Redis and no MinIO.
+For a study of this size that is the deployment, not a fallback.
+
+**Install the packages once.** This is what makes `lumasense_api` importable
+from any shell and any directory; without it every command needs `PYTHONPATH`
+set by hand, and the failure is unhelpful — `Could not import module
+"lumasense_api.main"`:
+
+```bash
+.venv\Scripts\pip.exe install -e backend
+```
+
+**Configuration** lives in `backend\.env`. Copy `backend\.env.example` and fill
+in the database URLs, the identity-vault key and the JWT secret.
+
+Two switches decide how much of the system is real. Both default to
+`LUMASENSE_MODE`, so nothing changes unless set:
+
+```
+LUMASENSE_QUEUE_MODE=inline     # real analysis on a background thread, no broker
+LUMASENSE_STORAGE_MODE=local    # video in a directory, no object store
+```
+
+**Backend:**
+
+```bash
+.venv\Scripts\uvicorn.exe lumasense_api.main:asgi_app --factory --reload --port 8000
+```
+
+**Frontend:**
+
+```bash
+npm run dev --workspace frontend
+```
+
+Set `NEXT_PUBLIC_API_MODE=real` in `frontend\.env.local` to talk to that backend
+rather than to the MSW fixtures.
+
+**Check the database is reachable** — `/health` answers without touching it,
+`/health/ready` does not:
+
+```bash
+curl.exe http://localhost:8000/api/v1/health/ready
+```
+
 ## 4. Configure
 
 ```bash
