@@ -224,6 +224,45 @@ def probe_mediapipe_api() -> None:
             fail(f"mp.solutions.{name}", AttributeError("missing"))
 
 
+def restore_audio_metadata() -> str:
+    """Put `torchaudio.AudioMetaData` back, if this torchaudio dropped it.
+
+    pyannote 3.3.2 does `from torchaudio import AudioMetaData`. torchaudio 2.11
+    removed it, and torchaudio's version is welded to torch's — so on a
+    Blackwell card, where torch 2.11 is not optional, the import fails.
+
+    Upgrading pyannote is not available as a fix: 4.x pulls in opentelemetry,
+    which needs protobuf>=5, while mediapipe 0.10.18 needs protobuf<5. The two
+    cannot share an environment.
+
+    The class was always a plain record of what `torchaudio.info()` returns, so
+    a dataclass with the same fields is a faithful stand-in rather than a
+    guess.
+
+    Returns:
+        What was done, for the report.
+    """
+    import torchaudio
+
+    if hasattr(torchaudio, "AudioMetaData"):
+        return "not needed - torchaudio still has it"
+
+    from dataclasses import dataclass
+
+    @dataclass
+    class AudioMetaData:
+        """What torchaudio.info() reports about a file."""
+
+        sample_rate: int
+        num_frames: int
+        num_channels: int
+        bits_per_sample: int
+        encoding: str
+
+    torchaudio.AudioMetaData = AudioMetaData
+    return "shim applied"
+
+
 def probe_pyannote_api() -> None:
     """Check the one pyannote API audio.py uses.
 
@@ -231,6 +270,12 @@ def probe_pyannote_api() -> None:
     `Model.from_pretrained(path)` and nothing else, so whether that attribute
     survives is what decides between a pin change and a code change.
     """
+    try:
+        record("AudioMetaData", restore_audio_metadata())
+    except Exception as error:
+        fail("restore torchaudio.AudioMetaData", error)
+        return
+
     try:
         from pyannote.audio import Model
     except Exception as error:

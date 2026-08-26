@@ -125,6 +125,7 @@ module = [
     "numpy.*",
     "mediapipe.*",
     "torch.*",
+    "torchaudio.*",
     "torchvision.*",
     "mmdet.*",
     "mmcv.*",
