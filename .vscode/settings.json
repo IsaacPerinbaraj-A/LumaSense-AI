@@ -1,0 +1,64 @@
+{
+  // ---------------------------------------------------------------------
+  // LumaSense AI — shared editor setup.
+  //
+  // Committed on purpose. This monorepo has five Python import roots and no
+  // editable install of the services, so without `extraPaths` every
+  // first-party import is underlined in red while working perfectly at
+  // runtime — and without the terminal PYTHONPATH, running uvicorn from the
+  // integrated terminal fails with ModuleNotFoundError.
+  //
+  // Both machines get the same setup straight from a clone.
+  // ---------------------------------------------------------------------
+
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+
+  // What Pylance resolves imports against.
+  "python.analysis.extraPaths": [
+    "services/api",
+    "services/worker",
+    "packages/shared/python",
+    "pipeline",
+    "ml"
+  ],
+  "python.analysis.typeCheckingMode": "basic",
+
+  // What the integrated terminal inherits, so `uvicorn`, `pytest` and the
+  // seed script all run without exporting anything by hand.
+  "terminal.integrated.env.windows": {
+    "PYTHONPATH": "${workspaceFolder}\\services\\api;${workspaceFolder}\\services\\worker;${workspaceFolder}\\packages\\shared\\python;${workspaceFolder}\\pipeline;${workspaceFolder}\\ml"
+  },
+  "terminal.integrated.env.linux": {
+    "PYTHONPATH": "${workspaceFolder}/services/api:${workspaceFolder}/services/worker:${workspaceFolder}/packages/shared/python:${workspaceFolder}/pipeline:${workspaceFolder}/ml"
+  },
+  "terminal.integrated.env.osx": {
+    "PYTHONPATH": "${workspaceFolder}/services/api:${workspaceFolder}/services/worker:${workspaceFolder}/packages/shared/python:${workspaceFolder}/pipeline:${workspaceFolder}/ml"
+  },
+
+  // pytest is configured in pyproject.toml; this only points the Test
+  // Explorer at the repository root so conftest.py sets up sys.path first.
+  "python.testing.pytestEnabled": true,
+  "python.testing.unittestEnabled": false,
+  "python.testing.pytestArgs": ["."],
+
+  // Match the repository's own gates, so the editor never reformats a file
+  // into a state CI then rejects.
+  "[python]": {
+    "editor.defaultFormatter": "ms-python.black-formatter",
+    "editor.formatOnSave": true
+  },
+  "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[typescriptreact]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[jsonc]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[markdown]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[yaml]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+
+  "files.eol": "\n",
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/.venv": true,
+    "**/__pycache__": true
+  }
+}

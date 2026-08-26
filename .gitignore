@@ -125,7 +125,16 @@ logs/
 apps/web/CLAUDE.md
 
 # --- Editors / OS -----------------------------------------------------------
-.vscode/
+# Contents, not the directory itself: git cannot re-include a file whose parent
+# directory is excluded, so `.vscode/` would make the negations below dead.
+.vscode/*
+# ...except the shared editor setup. PYTHONPATH is the thing every new machine
+# gets wrong: this monorepo has five import roots and no editable install, so
+# without these files the imports resolve at runtime and are red in the editor.
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/extensions.json
 !.vscode/extensions.json
 .idea/
 *.swp

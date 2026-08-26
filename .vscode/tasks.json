@@ -1,0 +1,77 @@
+{
+  // ---------------------------------------------------------------------
+  // LumaSense AI — run tasks.
+  //
+  //   Terminal → Run Task…    or    Ctrl+Shift+B for the default
+  //
+  // These run in the integrated terminal, which already carries PYTHONPATH
+  // from .vscode/settings.json — so nothing here has to export it.
+  //
+  // "Everything" starts the API and the web app together, which is what a
+  // normal working session needs.
+  // ---------------------------------------------------------------------
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Everything (API + web)",
+      "dependsOn": ["API (reload)", "Web (dev)"],
+      "dependsOrder": "parallel",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "API (reload)",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/Scripts/uvicorn.exe",
+      "args": ["lumasense_api.main:asgi_app", "--factory", "--reload", "--port", "8000"],
+      "linux": { "command": "${workspaceFolder}/.venv/bin/uvicorn" },
+      "osx": { "command": "${workspaceFolder}/.venv/bin/uvicorn" },
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "presentation": { "panel": "dedicated", "group": "servers" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Web (dev)",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "dev", "--workspace", "apps/web"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "presentation": { "panel": "dedicated", "group": "servers" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Tests (Python, laptop-safe)",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": ["-m", "pytest", "-m", "not gpu and not integration and not real_mode", "-q"],
+      "linux": { "command": "${workspaceFolder}/.venv/bin/python" },
+      "osx": { "command": "${workspaceFolder}/.venv/bin/python" },
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Tests (web)",
+      "type": "shell",
+      "command": "npx",
+      "args": ["vitest", "run", "--root", "apps/web"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Gates (everything CI runs)",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": ["packages/shared/codegen/generate.py", "--check"],
+      "linux": { "command": "${workspaceFolder}/.venv/bin/python" },
+      "osx": { "command": "${workspaceFolder}/.venv/bin/python" },
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": ["Tests (Python, laptop-safe)", "Tests (web)"],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    }
+  ]
+}

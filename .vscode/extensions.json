@@ -1,0 +1,15 @@
+{
+  // Suggested on first open. Nothing here is required to build or run —
+  // these are the extensions that make the repository's own gates visible in
+  // the editor rather than only in CI.
+  "recommendations": [
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "ms-python.debugpy",
+    "ms-python.black-formatter",
+    "charliermarsh.ruff",
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint",
+    "tamasfe.even-better-toml"
+  ]
+}

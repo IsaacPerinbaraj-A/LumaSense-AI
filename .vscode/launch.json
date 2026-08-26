@@ -1,0 +1,70 @@
+{
+  // ---------------------------------------------------------------------
+  // LumaSense AI — debug configurations.
+  //
+  // For RUNNING the servers, use the tasks instead (Ctrl+Shift+B, or
+  // Terminal → Run Task). These are for stopping on a breakpoint.
+  //
+  // Neither config passes --reload. uvicorn's reloader runs the app in a
+  // child process, and breakpoints set in the editor do not attach to it —
+  // so a "debug with reload" config looks like it works and silently never
+  // stops. Restart manually when debugging; use the task when not.
+  //
+  // PYTHONPATH is set per platform because this monorepo has five import
+  // roots and the separator differs. Without it: ModuleNotFoundError.
+  // ---------------------------------------------------------------------
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "API — debug (no reload)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["lumasense_api.main:asgi_app", "--factory", "--port", "8000"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      // Step into the framework as well as our own code: most of the
+      // interesting failures here are in SQLAlchemy or Pydantic boundaries.
+      "justMyCode": false,
+      "windows": {
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}\\services\\api;${workspaceFolder}\\services\\worker;${workspaceFolder}\\packages\\shared\\python;${workspaceFolder}\\pipeline;${workspaceFolder}\\ml"
+        }
+      },
+      "linux": {
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}/services/api:${workspaceFolder}/services/worker:${workspaceFolder}/packages/shared/python:${workspaceFolder}/pipeline:${workspaceFolder}/ml"
+        }
+      },
+      "osx": {
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}/services/api:${workspaceFolder}/services/worker:${workspaceFolder}/packages/shared/python:${workspaceFolder}/pipeline:${workspaceFolder}/ml"
+        }
+      }
+    },
+    {
+      "name": "Current Python file",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${file}",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "windows": {
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}\\services\\api;${workspaceFolder}\\services\\worker;${workspaceFolder}\\packages\\shared\\python;${workspaceFolder}\\pipeline;${workspaceFolder}\\ml"
+        }
+      },
+      "linux": {
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}/services/api:${workspaceFolder}/services/worker:${workspaceFolder}/packages/shared/python:${workspaceFolder}/pipeline:${workspaceFolder}/ml"
+        }
+      },
+      "osx": {
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}/services/api:${workspaceFolder}/services/worker:${workspaceFolder}/packages/shared/python:${workspaceFolder}/pipeline:${workspaceFolder}/ml"
+        }
+      }
+    }
+  ]
+}
