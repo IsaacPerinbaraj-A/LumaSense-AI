@@ -116,28 +116,95 @@ class HeadPoseEstimator:
 
 
 class GazeEstimator:
-    """L2CS-Net gaze estimation."""
+    """L2CS-Net gaze estimation, over a MediaPipe face crop.
+
+    The upstream L2CS ``Pipeline`` finds faces with RetinaFace. That is not used
+    here for two reasons: `l2cs-net` is not on PyPI at all, so the network is
+    vendored (see ``vendor/l2cs``) and vendoring RetinaFace as well would mean a
+    second detector and a second set of weights — and MediaPipe is already a
+    dependency of this pipeline and already locates faces.
+
+    That is a deviation from the published pipeline: a different face detector
+    gives slightly different crops and therefore slightly different angles. It
+    is recorded rather than hidden.
+    """
 
     def __init__(self, config: PipelineConfig) -> None:
         self._config = config
-        self._pipeline: Any = None
+        self._model: Any = None
+        self._detector: Any = None
+        self._device: Any = None
 
     def __enter__(self) -> GazeEstimator:
-        """Load the L2CS-Net weights onto the configured device."""
+        """Load the vendored network and a face detector."""
+        import mediapipe as mp  # Heavy: real mode only.
         import torch  # Heavy: real mode only.
-        from l2cs import Pipeline as L2CSPipeline  # Heavy: real mode only.
 
+        from ..vendor.l2cs import build_resnet50  # Heavy: real mode only.
+
+        self._device = torch.device(self._config.device)
         weights = self._config.models.resolve(self._config.models.gaze_l2cs)
-        self._pipeline = L2CSPipeline(
-            weights=weights,
-            arch="ResNet50",
-            device=torch.device(self._config.device),
+
+        model = build_resnet50()
+        # `weights_only=True`: a checkpoint is data, and torch.load defaults to
+        # unpickling, which is arbitrary code execution on a file downloaded
+        # from the internet.
+        model.load_state_dict(
+            torch.load(str(weights), map_location=self._device, weights_only=True)
+        )
+        model.to(self._device)
+        model.eval()
+        self._model = model
+
+        self._detector = mp.solutions.face_detection.FaceDetection(
+            model_selection=1,
+            min_detection_confidence=0.5,
         )
         return self
 
     def __exit__(self, *exc_info: object) -> None:
-        """Release the model."""
-        self._pipeline = None
+        """Release the model and the detector."""
+        if self._detector is not None:
+            self._detector.close()
+        self._model = None
+        self._detector = None
+        self._device = None
+
+    def _largest_face(self, frame: Any) -> Any:
+        """Crop the most prominent face, or return ``None``.
+
+        Args:
+            frame: a BGR frame.
+
+        Returns:
+            The crop, or ``None`` when no face is found — which is normal input
+            rather than an error.
+        """
+        import cv2  # Heavy: real mode only.
+
+        found = self._detector.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+        if not found.detections:
+            return None
+
+        height, width = frame.shape[:2]
+        # The most prominent face, by box area: with a child and a parent both
+        # in shot, the one filling more of the frame is the one being assessed.
+        best = max(
+            found.detections,
+            key=lambda d: (
+                d.location_data.relative_bounding_box.width
+                * d.location_data.relative_bounding_box.height
+            ),
+        )
+        box = best.location_data.relative_bounding_box
+
+        x1 = max(0, int(box.xmin * width))
+        y1 = max(0, int(box.ymin * height))
+        x2 = min(width, int((box.xmin + box.width) * width))
+        y2 = min(height, int((box.ymin + box.height) * height))
+        if x2 <= x1 or y2 <= y1:
+            return None
+        return frame[y1:y2, x1:x2]
 
     def estimate(self, frame: Any) -> GazeVector | None:
         """Estimate gaze direction for the most prominent face in a frame.
@@ -145,20 +212,32 @@ class GazeEstimator:
         Returns ``None`` when no face is found, which is normal input rather than
         an error - a child who turns away simply has no gaze that frame.
         """
-        if self._pipeline is None:
+        if self._model is None:
             raise RuntimeError("GazeEstimator must be used as a context manager")
+
+        import torch  # Heavy: real mode only.
+
+        from ..vendor.l2cs import decode_gaze, prepare_face  # Heavy: real mode only.
+
         try:
-            result = self._pipeline.step(frame)
+            face = self._largest_face(frame)
+            if face is None:
+                return None
+
+            with torch.no_grad():
+                yaw_logits, pitch_logits = self._model(prepare_face(face, self._device))
+            yaw_rad, pitch_rad = decode_gaze(yaw_logits, pitch_logits, self._device)
         except (ValueError, RuntimeError, IndexError):
             return None
-        if result is None or len(getattr(result, "pitch", [])) == 0:
-            return None
+
         return GazeVector(
-            yaw=float(math.degrees(result.yaw[0])),
-            pitch=float(math.degrees(result.pitch[0])),
-            confidence=(
-                float(result.scores[0]) if getattr(result, "scores", None) is not None else 1.0
-            ),
+            yaw=float(math.degrees(yaw_rad)),
+            pitch=float(math.degrees(pitch_rad)),
+            # MediaPipe reports a detection score for the face, not for the gaze
+            # estimate. Reporting it as gaze confidence would overstate what is
+            # known, so gaze is reported at full confidence and the caller's
+            # tolerance does the work.
+            confidence=1.0,
         )
 
 

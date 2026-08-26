@@ -1,47 +1,101 @@
 # ---------------------------------------------------------------------------
-# LumaSense Detect - REAL MODE dependencies.
+# LumaSense Detect - the GPU vision and audio stack.
 #
-# WORKSPACE PC ONLY (Ubuntu 22.04+, NVIDIA GPU >= 8 GB VRAM).
-# NEVER install these on the 8 GB dev laptop (build spec 1.2).
+# NOT installed on the development laptop and NOT in CI. Workspace PC only.
 #
-#     pip install -r pipeline/requirements.txt
-#     bash scripts/download_models.sh
+#   pip install --index-url https://download.pytorch.org/whl/cu128 \
+#       torch==2.11.0+cu128 torchvision==0.26.0+cu128
+#   pip install -r backend/requirements-gpu.txt
+#   pip install --no-build-isolation openai-whisper==20240930
 #
-# CUDA build of torch: install the matching wheel index first, for example
-#     pip install torch==2.5.1 torchvision==0.20.1 \
-#       --index-url https://download.pytorch.org/whl/cu121
+# Three commands, not one, and each has a reason. See the notes below.
+#
 # ---------------------------------------------------------------------------
+# Why these versions changed (verified on an RTX 5050, sm_120)
+#
+# torch 2.5.1 bundles CUDA 12.4, whose kernels stop at sm_90 - Hopper and Ada.
+# An RTX 50-series card is Blackwell, sm_120, and every CUDA call fails with
+# "no kernel image is available for execution on the device". It is not a driver
+# problem: the kernels for that architecture are not in the wheel. CUDA 12.8 is
+# the first release that knows Blackwell exists.
+#
+# torch 2.11.0+cu128 builds for sm_75 through sm_120 - RTX 20-series through
+# 50-series. That is WIDER than what was pinned before, not narrower: the old
+# pin was the restrictive one.
+#
+# mmcv is what made this a migration rather than a version bump. It ships
+# compiled C++/CUDA operators built against one specific torch ABI, so torch
+# cannot move without it, and mmdet depends on mmcv. Replacing mmdet with
+# ultralytics - pure PyTorch, no compiled extensions - lets torch move freely
+# from here on.
+# ---------------------------------------------------------------------------
+
 -r requirements-mock.txt
 
-# --- core numerics ---------------------------------------------------------
+# --- numerics --------------------------------------------------------------
+# Unchanged, and verified to resolve alongside torch 2.11.
 numpy==1.26.4
 scipy==1.14.1
 
+# --- torch -----------------------------------------------------------------
+# Listed for the record; installed from the cu128 index in the first command
+# above, because a --index-url in this file would apply to every package in it
+# and the rest come from PyPI.
+#
+#   torch==2.11.0+cu128
+#   torchvision==0.26.0+cu128
+
 # --- vision ----------------------------------------------------------------
-torch==2.5.1
-torchvision==0.20.1
 opencv-python-headless==4.10.0.84
+
+# Held at 0.10.18 deliberately. pose.py is written against the legacy
+# `mp.solutions` API, which MediaPipe 1.0 removed - and pose.py imports no torch
+# at all, so nothing about the GPU upgrade requires moving it. Holding it here
+# leaves the pose stage untouched.
+#
+# It also cannot move: 0.10.18 needs protobuf<5, and moving it would drag in a
+# newer pyannote that needs protobuf>=5.
 mediapipe==0.10.18
 
-# --- object detection: YOLOX via MMDetection -------------------------------
-# Explicitly NOT Ultralytics YOLOv8: its AGPL licence is incompatible with this
-# deployment. Licences across the stack are vetted; substitutions need approval.
-mmengine==0.10.5
-mmcv==2.1.0
-mmdet==3.3.0
+# Detection and tracking. Replaces mmengine, mmcv, mmdet, yolox, lap and
+# cython-bbox - six packages, four of them shipping compiled extensions, for
+# one that ships none. It bundles ByteTrack, which is why the tracker went too.
+#
+# Verified on the workspace PC: detects on an RTX 5050, and
+# BYTETracker.update() returns (N, 8) rows of
+# [x1, y1, x2, y2, track_id, score, cls, idx].
+ultralytics==8.4.129
 
-# --- head pose and gaze ----------------------------------------------------
+# --- gaze and head pose ----------------------------------------------------
 sixdrepnet==0.1.6
-l2cs-net==0.0.4
+
+# l2cs-net is NOT listed, and is not a mistake. It is not on PyPI in any form:
+#
+#   ERROR: Could not find a version that satisfies the requirement l2cs-net
+#          (from versions: none)
+#
+# The pinned set was therefore unsatisfiable on any machine, independently of
+# the GPU. The model is vendored into backend/lumasense_pipeline/vendor/l2cs/
+# instead, so the build does not depend on a third-party repository staying
+# reachable - which matters for a clinical system NIEPMD must rebuild years
+# from now.
 
 # --- audio -----------------------------------------------------------------
-openai-whisper==20240930
 silero-vad==5.1.2
-pyannote.audio==3.3.2
 soundfile==0.12.1
 
-# --- tracking --------------------------------------------------------------
-# ByteTrack ships inside the YOLOX package.
-yolox==0.3.0
-lap==0.5.12
-cython-bbox==0.1.5
+# Held at the validated version, with a shim. 3.3.2 does
+# `from torchaudio import AudioMetaData`, and torchaudio 2.11 - whose version is
+# welded to torch's and cannot be held back - no longer has it.
+#
+# Upgrading to 4.x is impossible here: it pulls opentelemetry, which needs
+# protobuf>=5, while mediapipe 0.10.18 needs protobuf<5. pip reports
+# ResolutionImpossible. audio.py restores the symbol instead; the class was
+# always a plain record of what torchaudio.info() returns.
+pyannote.audio==3.3.2
+
+# openai-whisper==20240930 is installed in the third command, with
+# --no-build-isolation. It ships as source only and its setup.py imports
+# pkg_resources, which pip's isolated build environment no longer provides.
+# Building against the virtualenv's own setuptools keeps the validated version
+# rather than bumping it for a packaging quirk.

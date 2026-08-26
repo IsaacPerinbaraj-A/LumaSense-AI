@@ -14,6 +14,7 @@ extend-exclude = '''
 /(
     \.venv
   | backend/lumasense_shared/generated
+  | backend/lumasense_pipeline/vendor
   | .*/alembic/versions
 )/
 '''
@@ -25,6 +26,9 @@ src = ["backend", "shared"]
 extend-exclude = [
     ".venv",
     "backend/lumasense_shared/generated",
+    # Third-party source kept in-tree. Reformatting it would obscure the next
+    # upstream diff; see backend/lumasense_pipeline/vendor/README.md.
+    "backend/lumasense_pipeline/vendor",
 ]
 
 [tool.ruff.lint]
@@ -104,6 +108,7 @@ pretty = true
 plugins = ["pydantic.mypy"]
 exclude = [
     '^backend/lumasense_shared/generated/',
+    '^backend/lumasense_pipeline/vendor/',
     '/alembic/versions/',
     '^\.venv/',
     # Two conftest.py files in one monorepo resolve to the same module name
@@ -112,6 +117,16 @@ exclude = [
     # moved to backend/tests/worker/factories.py, which is checked.
     '^backend/tests/worker/conftest\.py$',
 ]
+
+# Third-party source kept in-tree. `exclude` alone does not cover it: mypy
+# still checks a file it reaches through an import, and this is imported by
+# real/gaze.py. Annotating it would mean editing code we did not write and
+# cannot re-verify against the published checkpoint.
+# See backend/lumasense_pipeline/vendor/README.md.
+[[tool.mypy.overrides]]
+module = ["lumasense_pipeline.vendor.*"]
+ignore_errors = true
+follow_imports = "skip"
 
 [tool.pydantic-mypy]
 init_typed = true
@@ -164,6 +179,7 @@ norecursedirs = [
     "mobile",
     "infra/volumes",
     "backend/lumasense_shared/generated",
+    "backend/lumasense_pipeline/vendor",
 ]
 addopts = "-ra --strict-markers --strict-config"
 markers = [

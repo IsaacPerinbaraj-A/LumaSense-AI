@@ -78,6 +78,45 @@ class AudioAnalysis:
         return tuple(responses)
 
 
+def _restore_audio_metadata() -> None:
+    """Put `torchaudio.AudioMetaData` back, if this torchaudio dropped it.
+
+    pyannote 3.3.2 does `from torchaudio import AudioMetaData`. torchaudio 2.11
+    removed it, and torchaudio's version is welded to torch's — so on a
+    Blackwell card, where torch 2.11 is not optional, importing pyannote fails
+    before it does anything.
+
+    Upgrading pyannote is not available as a fix. 4.x pulls in opentelemetry,
+    which needs protobuf>=5, while mediapipe 0.10.18 needs protobuf<5; pip
+    reports ResolutionImpossible and the two cannot share an environment.
+    Moving mediapipe instead is worse, since 1.0 removed the `mp.solutions` API
+    pose.py is written against.
+
+    The class was always a plain record of what `torchaudio.info()` returns, so
+    a dataclass with the same fields is a faithful stand-in rather than a guess.
+    This is a shim around an upstream removal, not a preference, and it belongs
+    in the deviation register either way.
+    """
+    import torchaudio  # Heavy: real mode only.
+
+    if hasattr(torchaudio, "AudioMetaData"):
+        return
+
+    from dataclasses import dataclass
+
+    @dataclass
+    class AudioMetaData:
+        """What torchaudio.info() reports about a file."""
+
+        sample_rate: int
+        num_frames: int
+        num_channels: int
+        bits_per_sample: int
+        encoding: str
+
+    torchaudio.AudioMetaData = AudioMetaData
+
+
 class AudioAnalyzer:
     """Runs VAD, diarization and speech-likeness over one recording's audio."""
 
@@ -95,6 +134,7 @@ class AudioAnalyzer:
         self._vad = torch.jit.load(str(vad_path))
         self._vad.eval()
 
+        _restore_audio_metadata()
         from pyannote.audio import Model as PyannoteModel  # Heavy: real mode only.
 
         segmentation_path = self._config.models.resolve(self._config.models.pyannote_segmentation)

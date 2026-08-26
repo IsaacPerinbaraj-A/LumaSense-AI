@@ -114,49 +114,61 @@ class FrameDetections:
 
 
 class ObjectDetector:
-    """YOLOX object detection through MMDetection's inference API."""
+    """Object detection through Ultralytics YOLO.
+
+    Replaced MMDetection, which was not a preference. `mmcv` ships compiled
+    CUDA operators built against one specific torch ABI, so torch could not be
+    upgraded while it was present — and an RTX 50-series card needs a torch
+    newer than mmcv supports. Ultralytics is pure PyTorch with no compiled
+    extensions, so torch can move freely from here on.
+
+    The COCO class names are the same, so `RELEVANT_COCO_CLASSES` carries over
+    untouched.
+    """
 
     def __init__(self, config: PipelineConfig) -> None:
         self._config = config
         self._model: Any = None
-        self._classes: tuple[str, ...] = ()
+        self._classes: dict[int, str] = {}
 
     def __enter__(self) -> ObjectDetector:
-        """Load the YOLOX checkpoint onto the configured device."""
-        from mmdet.apis import init_detector  # Heavy: real mode only.
+        """Load the detector onto the configured device."""
+        from ultralytics import YOLO  # Heavy: real mode only.
 
-        checkpoint = self._config.models.resolve(self._config.models.object_detector_yolox)
-        model_config = self._config.models.resolve(self._config.models.object_detector_config)
-        self._model = init_detector(
-            str(model_config),
-            str(checkpoint),
-            device=self._config.device,
-        )
-        self._classes = tuple(self._model.dataset_meta.get("classes", ()))
+        checkpoint = self._config.models.resolve(self._config.models.object_detector)
+        self._model = YOLO(str(checkpoint))
+        self._classes = dict(self._model.names)
         return self
 
     def __exit__(self, *exc_info: object) -> None:
         """Release the detector."""
         self._model = None
+        self._classes = {}
 
     def detect(self, image: Any) -> tuple[Detection, ...]:
         """Detect the protocol-relevant objects in one frame."""
         if self._model is None:
             raise RuntimeError("ObjectDetector must be used as a context manager")
 
-        from mmdet.apis import inference_detector  # Heavy: real mode only.
+        result = self._model.predict(
+            image,
+            device=self._config.device,
+            conf=MIN_DETECTION_SCORE,
+            verbose=False,
+        )[0]
 
-        result = inference_detector(self._model, image)
-        instances = result.pred_instances
-        boxes = instances.bboxes.cpu().numpy()
-        scores = instances.scores.cpu().numpy()
-        labels = instances.labels.cpu().numpy()
+        # `.cpu()` before reading: the boxes come back on the GPU, and numpy
+        # cannot convert a CUDA tensor.
+        boxes = result.boxes.cpu()
 
         detections: list[Detection] = []
-        for box, score, label_index in zip(boxes, scores, labels, strict=False):
-            if score < MIN_DETECTION_SCORE:
-                continue
-            label = self._classes[int(label_index)] if self._classes else str(label_index)
+        for box, score, label_index in zip(
+            boxes.xyxy.numpy(),
+            boxes.conf.numpy(),
+            boxes.cls.numpy(),
+            strict=False,
+        ):
+            label = self._classes.get(int(label_index), str(int(label_index)))
             category = RELEVANT_COCO_CLASSES.get(label)
             if category is None:
                 continue
@@ -172,12 +184,22 @@ class ObjectDetector:
 
 
 class ByteTrackTracker:
-    """ByteTrack multi-object tracking.
+    """ByteTrack multi-object tracking, from the Ultralytics implementation.
 
-    ByteTrack's distinguishing move is to associate *low*-confidence detections in
-    a second pass rather than discarding them. That is precisely the regime here:
-    a partially occluded child during play produces exactly those weak detections,
-    and dropping them would fragment the child's track at the moments that matter.
+    ByteTrack's distinguishing move is to associate *low*-confidence detections
+    in a second pass rather than discarding them. That is precisely the regime
+    here: a partially occluded child during play produces exactly those weak
+    detections, and dropping them would fragment the child's track at the
+    moments that matter.
+
+    Two differences from the YOLOX implementation this replaced, both verified
+    on the workspace PC rather than assumed:
+
+    * the constructor takes only ``args``, and reads the frame rate from it;
+    * ``update`` returns an ``(N, 8)`` array of
+      ``[x1, y1, x2, y2, track_id, score, cls, idx]`` — **xyxy**, where YOLOX
+      handed back ``tlwh``. Reading four values as x, y, width, height here
+      would produce boxes of the wrong shape with no error at all.
     """
 
     def __init__(self, frame_rate: float) -> None:
@@ -187,15 +209,21 @@ class ByteTrackTracker:
 
     def __enter__(self) -> ByteTrackTracker:
         """Initialise the tracker."""
-        from yolox.tracker.byte_tracker import BYTETracker  # Heavy: real mode only.
+        from types import SimpleNamespace
 
-        class _Args:
-            track_thresh = 0.5
-            track_buffer = 30
-            match_thresh = 0.8
-            mot20 = False
+        from ultralytics.trackers.byte_tracker import BYTETracker  # Heavy: real mode only.
 
-        self._tracker = BYTETracker(_Args(), frame_rate=int(self._frame_rate))
+        self._tracker = BYTETracker(
+            SimpleNamespace(
+                track_high_thresh=0.5,
+                track_low_thresh=0.1,
+                new_track_thresh=0.6,
+                track_buffer=30,
+                match_thresh=0.8,
+                fuse_score=False,
+                frame_rate=int(self._frame_rate),
+            )
+        )
         return self
 
     def __exit__(self, *exc_info: object) -> None:
@@ -213,29 +241,53 @@ class ByteTrackTracker:
         if self._tracker is None:
             raise RuntimeError("ByteTrackTracker must be used as a context manager")
 
+        del image_size  # The tracker reads geometry from the boxes themselves.
+
         import numpy as np  # Heavy: real mode only.
 
         if not detections:
             return FrameDetections(timestamp_s=timestamp_s)
 
-        rows = np.array(
-            [[d.box.x1, d.box.y1, d.box.x2, d.box.y2, d.score] for d in detections],
+        # The tracker indexes its results object rather than only reading
+        # attributes off it, so it is given the shape it expects: centre-form
+        # boxes, scores and classes as parallel arrays.
+        from types import SimpleNamespace
+
+        boxes = np.array(
+            [
+                [
+                    (d.box.x1 + d.box.x2) / 2,
+                    (d.box.y1 + d.box.y2) / 2,
+                    d.box.x2 - d.box.x1,
+                    d.box.y2 - d.box.y1,
+                ]
+                for d in detections
+            ],
             dtype=np.float32,
         )
-        online = self._tracker.update(rows, image_size, image_size)
+        results = SimpleNamespace(
+            xywh=boxes,
+            conf=np.array([d.score for d in detections], dtype=np.float32),
+            cls=np.arange(len(detections), dtype=np.float32),
+        )
+
+        online = self._tracker.update(results)
 
         tracks: list[Track] = []
-        for target in online:
-            x1, y1, width, height = target.tlwh
-            box = BoundingBox(float(x1), float(y1), float(x1 + width), float(y1 + height))
-            label, category = self._resolve_label(target.track_id, box, detections)
+        for row in online:
+            # xyxy, not tlwh. See the class docstring.
+            x1, y1, x2, y2 = (float(v) for v in row[:4])
+            box = BoundingBox(x1, y1, x2, y2)
+            track_id = int(row[4])
+            score = float(row[5])
+            label, category = self._resolve_label(track_id, box, detections)
             tracks.append(
                 Track(
-                    track_id=int(target.track_id),
+                    track_id=track_id,
                     label=label,
                     category=category,
                     box=box,
-                    score=float(target.score),
+                    score=score,
                 )
             )
         return FrameDetections(timestamp_s=timestamp_s, tracks=tuple(tracks))

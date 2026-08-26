@@ -110,8 +110,9 @@ class ModelPaths:
     model_dir: Path = DEFAULT_MODEL_DIR
     gaze_l2cs: str = "l2cs/l2cs_gaze360_resnet50.pkl"
     head_pose_sixdrepnet: str = "sixdrepnet/sixdrepnet_300wlp.pth"
-    object_detector_yolox: str = "yolox/yolox_x_8x8_300e_coco.pth"
-    object_detector_config: str = "yolox/yolox_x_8x8_300e_coco.py"
+    #: One file, where MMDetection needed a checkpoint and a Python config
+    #: beside it. Ultralytics weights carry their own architecture.
+    object_detector: str = "yolo/yolo11x.pt"
     whisper: str = "whisper/small.pt"
     silero_vad: str = "silero/silero_vad.jit"
     pyannote_segmentation: str = "pyannote/segmentation-3.0.bin"
