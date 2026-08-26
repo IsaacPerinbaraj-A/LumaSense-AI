@@ -78,6 +78,54 @@ describe('clinical string keys', () => {
     expect(missing).toEqual([]);
   });
 
+  it('every interpolated key resolves for at least one real value', () => {
+    // The check above only covered `status.`, and two other shapes were wrong
+    // in ways it could not see: `activity.${x}.label`, where the catalogue has
+    // `.title` and `.short_title` but no `.label`; and
+    // `qc.dimension.${x}.label`, where QC keys are grouped by the dimension's
+    // GROUP — `qc.video.orientation.label`, never a literal `dimension`.
+    //
+    // So this is shape-agnostic. It takes any template with one interpolated
+    // segment, turns it into a pattern, and asserts the catalogue holds at
+    // least one key matching it. A prefix or suffix nothing can satisfy is a
+    // key that will render raw on screen.
+    const missing: string[] = [];
+    const interesting = /^(status|domain|scale|activity|capability_flag|timepoint|qc)\./;
+
+    for (const { path, text } of SOURCES) {
+      for (const match of text.matchAll(
+        /`([a-z_]+(?:\.[a-z_]+)*)\.\$\{[^}]+\}((?:\.[a-z_]+)+)`/g,
+      )) {
+        const [, prefix, suffix] = match;
+        if (prefix === undefined || suffix === undefined || !interesting.test(`${prefix}.`)) {
+          continue;
+        }
+        // Segment counting, not startsWith/endsWith. The looser version passed
+        // on `activity.${x}.label` because `activity.a1.parts.a1.label` exists
+        // — a key of the wrong SHAPE that happens to share both ends. The
+        // interpolated part is exactly one segment, so the key must be exactly
+        // that long.
+        const head = prefix.split('.');
+        const tail = suffix.replace(/^\./, '').split('.');
+        const matches = Object.keys(catalogue).some((key) => {
+          const parts = key.split('.');
+          if (parts.length !== head.length + 1 + tail.length) {
+            return false;
+          }
+          return (
+            head.every((part, index) => parts[index] === part) &&
+            tail.every((part, index) => parts[head.length + 1 + index] === part)
+          );
+        });
+        if (!matches) {
+          missing.push(`${path}: ${prefix}.*${suffix}`);
+        }
+      }
+    }
+
+    expect(missing).toEqual([]);
+  });
+
   it('every enumKey passed to a status chip exists in the catalogue', () => {
     const missing: string[] = [];
 

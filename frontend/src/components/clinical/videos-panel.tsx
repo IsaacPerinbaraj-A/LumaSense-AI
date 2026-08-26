@@ -12,6 +12,7 @@
  * as soon as the player is closed, because a URL kept in a component outlives
  * the moment it was authorised for.
  */
+import { QC_DIMENSIONS } from '@lumasense/shared';
 import { CircleCheck, CircleX, Play, RefreshCw, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -102,7 +103,7 @@ function VideoCard({
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center justify-between gap-2 text-sm">
-          <span>{t(`activity.${video.activity}.label`)}</span>
+          <span>{t(`activity.${video.activity}.short_title`)}</span>
           <VideoStatusChip status={video.status} rerecordRequested={video.rerecord_requested} />
         </CardTitle>
       </CardHeader>
@@ -297,7 +298,11 @@ function QcDetails({ videoId }: { videoId: string }): React.JSX.Element {
         {data.dimensions.map((dimension) => (
           <li key={dimension.dimension} className="flex items-center justify-between gap-2 text-xs">
             <span className="text-muted-foreground">
-              {t(`qc.dimension.${dimension.dimension}.label`)}
+              {/* QC keys are grouped by the dimension's GROUP, not by a
+                  literal "dimension" segment — qc.video.orientation.label, not
+                  qc.dimension.orientation.label. The group comes from the
+                  generated spec so the two can never disagree. */}
+              {t(`qc.${QC_DIMENSIONS[dimension.dimension].group}.${dimension.dimension}.label`)}
             </span>
             <Badge
               tone={
