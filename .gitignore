@@ -32,8 +32,11 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-.venv/
-venv/
+# Any virtual environment, not just the default name. The GPU probe uses a
+# throwaway `.venv-probe/` holding several gigabytes of CUDA wheels, and an
+# untracked directory that size is one `git add -A` away from being committed.
+.venv*/
+venv*/
 env/
 ENV/
 .python-version
