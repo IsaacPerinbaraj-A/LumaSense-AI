@@ -70,6 +70,15 @@ py -3.12 -m venv .venv-candidate
 .venv-candidate\Scripts\pip.exe install -r infra/probe/requirements-candidate.txt
 ```
 
+whisper needs its own command. It ships as source only and its `setup.py`
+imports `pkg_resources`, which pip's isolated build environment no longer
+provides; building against the virtualenv's own setuptools keeps the validated
+version rather than bumping it for a packaging problem:
+
+```bash
+.venv-candidate\Scripts\pip.exe install --no-build-isolation openai-whisper==20240930
+```
+
 ```bash
 .venv-candidate\Scripts\python.exe infra/probe/gpu_probe.py
 ```

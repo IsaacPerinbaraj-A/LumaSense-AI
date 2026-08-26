@@ -4,7 +4,10 @@
 #   py -3.12 -m venv .venv-candidate
 #   .venv-candidate\Scripts\pip.exe install --index-url https://download.pytorch.org/whl/cu128 torch==2.11.0+cu128 torchvision==0.26.0+cu128
 #   .venv-candidate\Scripts\pip.exe install -r infra/probe/requirements-candidate.txt
+#   .venv-candidate\Scripts\pip.exe install --no-build-isolation openai-whisper==20240930
 #   .venv-candidate\Scripts\python.exe infra/probe/gpu_probe.py
+#
+# Four commands, not three: whisper needs the fourth. See the note at the end.
 #
 # This is the second probe, and a different question from the first.
 #
@@ -63,11 +66,25 @@ scipy==1.14.1
 opencv-python-headless==4.10.0.84
 mediapipe==0.10.18
 sixdrepnet==0.1.6
-openai-whisper==20240930
 silero-vad==5.1.2
 pyannote.audio==3.3.2
 soundfile==0.12.1
 
+# openai-whisper==20240930 is installed SEPARATELY, in a second command:
+#
+#   pip install --no-build-isolation openai-whisper==20240930
+#
+# It ships as source only, and its setup.py does `import pkg_resources`.
+# pip builds in an isolated environment with a current setuptools, which no
+# longer provides that module, so the build fails before it starts:
+#
+#   ModuleNotFoundError: No module named 'pkg_resources'
+#
+# `--no-build-isolation` makes it build against the virtualenv's own setuptools
+# (78.1.0, pulled in by torch), which still ships pkg_resources. That keeps the
+# validated whisper version rather than bumping it — the bump would be a third
+# deviation to justify, for a packaging problem rather than a functional one.
+#
 # l2cs-net==0.0.4 is deliberately absent: it is not on PyPI at all, so the
 # pinned set is unsatisfiable today regardless of the GPU. That is a separate
 # problem needing its own answer, and it must not mask this probe's result.
