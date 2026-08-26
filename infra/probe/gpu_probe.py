@@ -224,6 +224,25 @@ def probe_mediapipe_api() -> None:
             fail(f"mp.solutions.{name}", AttributeError("missing"))
 
 
+def probe_pyannote_api() -> None:
+    """Check the one pyannote API audio.py uses.
+
+    `import pyannote.audio` succeeding is not the question. audio.py calls
+    `Model.from_pretrained(path)` and nothing else, so whether that attribute
+    survives is what decides between a pin change and a code change.
+    """
+    try:
+        from pyannote.audio import Model
+    except Exception as error:
+        fail("from pyannote.audio import Model", error)
+        return
+
+    if hasattr(Model, "from_pretrained"):
+        record("Model.from_pretrained", "present")
+    else:
+        fail("Model.from_pretrained", AttributeError("gone - audio.py needs rewriting"))
+
+
 def probe_gaze_models() -> None:
     """Check the two gaze wrappers, the least certain part of the migration."""
     try:
@@ -260,22 +279,25 @@ def main() -> int:
     """
     print("\n=== LumaSense GPU probe ===\n", flush=True)
 
-    print("[1/6] torch and the device", flush=True)
+    print("[1/7] torch and the device", flush=True)
     probe_torch()
 
-    print("\n[2/6] object detector", flush=True)
+    print("\n[2/7] object detector", flush=True)
     probe_detector()
 
-    print("\n[3/6] tracker", flush=True)
+    print("\n[3/7] tracker", flush=True)
     probe_tracker()
 
-    print("\n[4/6] the rest of the stack", flush=True)
+    print("\n[4/7] the rest of the stack", flush=True)
     probe_rest()
 
-    print("\n[5/6] the MediaPipe API pose.py uses", flush=True)
+    print("\n[5/7] the MediaPipe API pose.py uses", flush=True)
     probe_mediapipe_api()
 
-    print("\n[6/6] gaze models", flush=True)
+    print("\n[6/7] the pyannote API audio.py uses", flush=True)
+    probe_pyannote_api()
+
+    print("\n[7/7] gaze models", flush=True)
     probe_gaze_models()
 
     print("\n=== summary ===", flush=True)

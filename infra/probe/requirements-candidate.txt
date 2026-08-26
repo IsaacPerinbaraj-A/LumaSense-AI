@@ -67,7 +67,18 @@ opencv-python-headless==4.10.0.84
 mediapipe==0.10.18
 sixdrepnet==0.1.6
 silero-vad==5.1.2
-pyannote.audio==3.3.2
+# pyannote.audio is the ONE kept package the torch upgrade genuinely breaks.
+# 3.3.2 does `from torchaudio import AudioMetaData`, and torchaudio 2.11 no
+# longer has it:
+#
+#   AttributeError: module 'torchaudio' has no attribute 'AudioMetaData'
+#
+# torchaudio's version is tied to torch's, so it cannot be held back
+# independently. 4.0.7 imports cleanly against this torch. audio.py calls
+# exactly one thing on it - `Model.from_pretrained(path)` - which 4.x still
+# provides, so the bump should be a pin change rather than a code change. The
+# probe checks that attribute rather than assuming it.
+pyannote.audio==4.0.7
 soundfile==0.12.1
 
 # openai-whisper==20240930 is installed SEPARATELY, in a second command:
