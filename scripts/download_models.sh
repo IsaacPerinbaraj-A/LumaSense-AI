@@ -39,8 +39,17 @@ MODELS=(
   # The l2cs CODE is vendored into the repository, because the package is not
   # on PyPI. The WEIGHTS are not, and still come from the upstream release —
   # they are large, separately licensed, and do not belong in a git history.
-  "l2cs/l2cs_gaze360_resnet50.pkl|https://github.com/Ahmednull/L2CS-Net/releases/download/v1.0/L2CSNet_gaze360.pkl|PENDING"
-  "sixdrepnet/sixdrepnet_300wlp.pth|https://github.com/thohemp/6DRepNet/releases/download/v1.0/6DRepNet_300W_LP_AFLW2000.pth|PENDING"
+  # L2CS is NOT here. Its weights are published only through a Google Drive
+  # folder, which curl cannot fetch reliably and which offers nothing to pin a
+  # checksum against. Handled below, as a deliberate choice rather than a
+  # silent one - see the block after this loop.
+  #
+  # SixDRepNet: the author's own institutional host, and the same URL the
+  # sixdrepnet package downloads from when no dict_path is given. The URL this
+  # line used to carry - a v1.0 GitHub release - returned 404 and always had:
+  # thohemp/6DRepNet has no releases at all, and neither does Ahmednull/L2CS-Net.
+  # Both were plausible-looking paths that were never fetched by anyone.
+  "sixdrepnet/sixdrepnet_300wlp.pth|https://cloud.ovgu.de/s/Q67RnLDy6JKLRWm/download/6DRepNet_300W_LP_AFLW2000.pth|PENDING"
   # One file. MMDetection needed a Python config beside each checkpoint;
   # Ultralytics weights carry their own architecture.
   "yolo/yolo11x.pt|https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11x.pt|PENDING"
@@ -117,6 +126,33 @@ for entry in "${MODELS[@]}"; do
   IFS='|' read -r relative url expected <<< "$entry"
   fetch "$relative" "$url" "$expected"
 done
+
+# --- L2CS gaze -------------------------------------------------------------
+# Deliberately manual. Upstream publishes these weights through a Google Drive
+# folder and nowhere else, so there is no URL to pin and no checksum from the
+# authors to compare against.
+#
+# Third-party mirrors of the file exist on Hugging Face and can be fetched with
+# a plain curl. This script does not reach for one on your behalf: the gaze
+# angles this model produces feed a clinical rating, and taking them from a
+# stranger's copy is a decision for NIEPMD rather than a default.
+#
+# Whichever source is used, run --print-checksums afterwards and pin the result,
+# so that every later machine gets the same bytes as the one that was reviewed.
+L2CS_TARGET="${MODEL_DIR}/l2cs/l2cs_gaze360_resnet50.pkl"
+if [[ -f "$L2CS_TARGET" ]]; then
+  log "l2cs gaze weights already present"
+else
+  warn "L2CS gaze weights must be fetched by hand: ${L2CS_TARGET}
+  1. Open https://github.com/Ahmednull/L2CS-Net and follow its README link to
+     the pre-trained models on Google Drive
+  2. Download L2CSNet_gaze360.pkl
+  3. Save it as ${L2CS_TARGET}
+
+  Without it, gaze direction is unavailable. Head orientation still works -
+  SixDRepNet is a separate model - so RJA remains scoreable for a child whose
+  gaze features are masked anyway (build spec 2.6)."
+fi
 
 # --- pyannote --------------------------------------------------------------
 PYANNOTE_TARGET="${MODEL_DIR}/pyannote/segmentation-3.0.bin"
