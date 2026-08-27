@@ -18,11 +18,14 @@ utterances would create sensitive content with no clinical use here.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Any
 
-from ..config import PipelineConfig
+from ..config import ConfigError, PipelineConfig
 from ..contracts import Interval
+
+logger = logging.getLogger("lumasense.audio")
 
 #: Vocalizations shorter than this are treated as breath or noise, not utterances.
 MIN_VOCALIZATION_S = 0.15
@@ -134,11 +137,36 @@ class AudioAnalyzer:
         self._vad = torch.jit.load(str(vad_path))
         self._vad.eval()
 
+        # Loaded when its weights are present, and skipped when they are not.
+        #
+        # NOTHING IN THIS CLASS CALLS IT. `_diarize` attributes each interval to
+        # the child or the parent by median pitch; `self._diarizer` is assigned
+        # here, held for the lifetime of the context, and never read. Requiring
+        # it therefore made a licence-gated Hugging Face download a hard
+        # prerequisite for the audio stage, and refused to analyse anything
+        # without it — while changing nothing about what the stage produces.
+        #
+        # Whether the pitch split is the intended method or `_diarize` is
+        # unfinished is an open question for NIEPMD, recorded in
+        # docs/CLINICAL_DECISIONS.md. Until it is answered this stays loaded
+        # when available, so that answering it "pyannote" is a change to
+        # `_diarize` alone.
         _restore_audio_metadata()
-        from pyannote.audio import Model as PyannoteModel  # Heavy: real mode only.
+        self._diarizer = None
+        try:
+            segmentation_path = self._config.models.resolve(
+                self._config.models.pyannote_segmentation
+            )
+        except ConfigError:
+            logger.warning(
+                "pyannote segmentation weights are absent; speaker attribution "
+                "uses the median-pitch split, which is what runs when they are "
+                "present as well"
+            )
+        else:
+            from pyannote.audio import Model as PyannoteModel  # Heavy: real mode only.
 
-        segmentation_path = self._config.models.resolve(self._config.models.pyannote_segmentation)
-        self._diarizer = PyannoteModel.from_pretrained(str(segmentation_path))
+            self._diarizer = PyannoteModel.from_pretrained(str(segmentation_path))
 
         import whisper  # Heavy: real mode only.
 

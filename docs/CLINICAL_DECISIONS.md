@@ -244,6 +244,7 @@ question is carried until answered.
 | 16  | Is browser recording acceptable when the face check cannot run before upload?                          | §2.21      |
 | 17  | Should a guardian's upload be written to the audit log?                                                | §2.21      |
 | 18  | Should a recording session be closed explicitly, and should a finished one still accept footage?       | §2.21      |
+| 19  | Is speaker attribution by median pitch the intended method, or is diarisation unfinished?              | §2.22      |
 
 ### 2.15 Evidence threshold for an automatic rating — **PROVISIONAL**
 
@@ -571,6 +572,48 @@ closing decision would end that; a derived one cannot.
 
 > **Question:** should a recording session be closed explicitly by a clinician,
 > and should a session that is finished still accept footage?
+
+---
+
+### 2.22 Speaker attribution is a pitch split, not diarisation — **FOR REVIEW**
+
+**File:** `_diarize` in `backend/lumasense_pipeline/real/audio.py`
+
+`requirements-gpu.txt` pins `pyannote.audio`, `scripts/download_models.sh`
+fetches `pyannote/segmentation-3.0` from behind a Hugging Face licence, and
+`AudioAnalyzer.__enter__` loads it into `self._diarizer`.
+
+**Nothing reads it.** `_diarize` attributes each voiced interval to the child or
+the parent by comparing its dominant frequency against the midpoint of the
+recording's own pitch range:
+
+    threshold = (min(finite) + max(finite)) / 2.0
+    return ["child" if pitch >= threshold else "parent" for pitch in pitches]
+
+and returns `unknown` for every interval when that range is narrower than 60 Hz.
+The model is loaded, held for the lifetime of the context, and released
+unread.
+
+The method's own docstring states the reasoning — a young child's fundamental
+frequency sits far above an adult's, and the gap is wide enough to avoid an
+enrolment step the protocol does not include. That is a defensible clinical
+argument. It is not what the dependency, the download and the load imply is
+happening, and the two cannot both be right.
+
+**What it decides.** Which utterances count as the child's, and therefore
+vocal requesting, vocal turn-taking, and the vocalisation counts behind
+requesting, intentionality and social engagement. Two speakers within 60 Hz of
+each other — an older child, a higher-pitched adult, a quiet recording where the
+dominant frequency is estimated poorly — yield `unknown` for the whole session,
+and every vocal feature derived from speaker identity goes with it.
+
+Loading it is now conditional on the weights being present, because a
+licence-gated download was a hard prerequisite for a stage that never used it.
+That is a fix to the blocking, not to the question.
+
+> **Question:** is the median-pitch split the intended method — in which case
+> `pyannote.audio`, the gated download and the load should all go — or is
+> `_diarize` unfinished and expected to call the segmentation model?
 
 ---
 
