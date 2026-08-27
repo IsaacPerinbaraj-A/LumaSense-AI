@@ -49,9 +49,15 @@ export default function LoginPage(): React.JSX.Element {
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
   // Already signed in: do not show a login form to someone who has a session.
+  //
+  // To `/`, not `/dashboard`. The root route is the one place that knows where
+  // a role belongs (src/app/page.tsx), and `/dashboard` is guarded by the
+  // clinical roles — sending everyone there landed every guardian on a 403
+  // immediately after a successful sign-in, and the role routing that existed
+  // to prevent exactly that was never reached.
   useEffect(() => {
     if (session.status === 'authenticated') {
-      router.replace('/dashboard');
+      router.replace('/');
     }
   }, [session.status, router]);
 
@@ -59,7 +65,7 @@ export default function LoginPage(): React.JSX.Element {
     setFormError(null);
     try {
       await session.signIn(values);
-      router.replace('/dashboard');
+      router.replace('/');
     } catch (error) {
       setFormError(error instanceof SignInError ? error.messageKey : 'ui.state.errorBody');
     }

@@ -48,6 +48,22 @@ const nextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
+      {
+        // The recorder, and only the recorder. `camera=()` is an EMPTY
+        // allowlist — it denies the page's own origin, so `getUserMedia`
+        // rejects before a permission prompt is ever shown. These headers were
+        // written when the web app was staff-only and had no reason to touch a
+        // camera; the parent recorder arrived later and nothing revisited them,
+        // so the feature could not work in any browser.
+        //
+        // Granted per-path rather than by relaxing the rule above: no other
+        // page in this application has any business opening a camera, and a
+        // recording of a child is the most sensitive thing the system handles.
+        source: '/record/:path*',
+        headers: [
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=()' },
+        ],
+      },
     ];
   },
 };

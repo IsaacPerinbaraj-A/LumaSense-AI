@@ -10,13 +10,13 @@ laptop has.
 
 ## 1. What the machine needs
 
-|         | Minimum                                      | Why                                                                                                                   |
-| ------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| OS      | Ubuntu 22.04/24.04, **or Windows 11 + WSL2** | Linux is the documented path. Windows runs it through Docker Desktop's WSL2 backend — see §2b.                        |
-| RAM     | 32 GB (24 GB workable)                       | Detection holds several models plus decoded frames. 24 GB runs mock mode comfortably and real mode tightly.           |
-| GPU     | NVIDIA, 8 GB VRAM, **Ada (RTX 40) or older** | Detection runs at concurrency 1 on 8 GB. **Blackwell (RTX 50-series) does not work with the pinned stack** — see §11. |
-| Disk    | 250 GB free                                  | ~40 GB of images, ~10 GB of weights, and the video of every session until retention removes it.                       |
-| Network | Outbound HTTPS                               | The database is hosted (`docs/DATABASE_DECISION.md`).                                                                 |
+|         | Minimum                                         | Why                                                                                                              |
+| ------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| OS      | Ubuntu 22.04/24.04, **or Windows 11 + WSL2**    | Linux is the documented path. Windows runs it through Docker Desktop's WSL2 backend — see §2b.                   |
+| RAM     | 32 GB (24 GB workable)                          | Detection holds several models plus decoded frames. 24 GB runs mock mode comfortably and real mode tightly.      |
+| GPU     | NVIDIA, 8 GB VRAM, **Turing (RTX 20) or newer** | Detection runs at concurrency 1 on 8 GB. Verified on an RTX 5050 (Blackwell, sm_120) after the migration in §11. |
+| Disk    | 250 GB free                                     | ~40 GB of images, ~10 GB of weights, and the video of every session until retention removes it.                  |
+| Network | Outbound HTTPS                                  | The database is hosted (`docs/DATABASE_DECISION.md`).                                                            |
 
 The system **starts** without a GPU — `worker-gpu` fails and everything else
 comes up — which is how to check networking and TLS before the card arrives.
@@ -318,33 +318,39 @@ Bringing the stack up does not answer either.
 
 ## 11. GPU compatibility — read before buying or installing anything
 
-The pinned vision stack is `torch==2.5.1` with `mmcv==2.1.0` and `mmdet==3.3.0`
-(`pipeline/requirements.txt`).
+The pinned vision stack is `torch==2.11.0+cu128` with `ultralytics==8.4.129`
+(`backend/requirements-gpu.txt`).
 
-**torch 2.5.1 ships CUDA 12.4 kernels and supports compute capability up to
-sm_90 — Hopper and Ada.** An RTX 50-series card is Blackwell, sm_120. On one of
-those, every CUDA call fails with:
+**This section previously said the opposite, and was wrong after the migration
+it describes.** It told a reader that an RTX 50-series card could not run real
+mode. That was true of the old pin and has not been true since. If your copy
+still says so, you are reading a stale checkout.
 
-```
-CUDA error: no kernel image is available for execution on the device
-```
+The old pin was `torch==2.5.1`, which ships CUDA 12.4 kernels reaching only
+sm_90 — Hopper and Ada. A Blackwell card is sm_120, and every CUDA call failed
+with `no kernel image is available for execution on the device`. No driver
+fixes that: the kernels are not in the wheel.
 
-It is not a driver problem and no driver update fixes it. The kernels for that
-architecture are not in the wheel.
-
-The obvious fix — upgrade to `torch>=2.7` with CUDA 12.8 — is blocked by the
-rest of the stack. `mmcv` ships compiled operators built against a specific
-torch version, and 2.1.0 does not build against torch 2.7. Moving the pin means
-migrating off `mmcv`/`mmdet` for detection and tracking, which is real work and
-a change to what the pipeline was validated against.
+`mmcv` is what made the upgrade a migration rather than a version bump — it
+ships compiled operators built against one torch ABI, and `mmdet` depends on
+it. Replacing detection and tracking with `ultralytics`, which ships no
+compiled extensions, let torch move. `torch 2.11.0+cu128` builds for sm_75
+through sm_120, which is **wider** than the old pin, not narrower.
 
 So, concretely:
 
-| Card                      | Mock mode | Real mode                          |
-| ------------------------- | --------- | ---------------------------------- |
-| RTX 30/40-series, 8 GB+   | Yes       | Yes                                |
-| RTX 50-series (Blackwell) | Yes       | **No** — needs the migration above |
-| No GPU at all             | Yes       | No                                 |
+| Card                            | Mock mode | Real mode                            |
+| ------------------------------- | --------- | ------------------------------------ |
+| RTX 20/30/40/50-series, 8 GB+   | Yes       | Yes — sm_75 to sm_120                |
+| A100 (sm_80), H100 (sm_90)      | Yes       | Yes                                  |
+| GTX 10-series or older (Pascal) | Yes       | **No** — below sm_75, no kernels     |
+| AMD, Intel Arc, Apple Silicon   | Yes       | **No** — no ROCm/XPU/MPS path exists |
+| No GPU at all                   | Yes       | No                                   |
+
+Run `python infra/probe/gpu_probe.py` on any new machine before anything else.
+It reports the compute capability and checks that every library in the stack
+loads and lines up. It does **not** check VRAM, and it does not process a
+video — no video has been through this pipeline on any machine.
 
 **Mock mode does not touch any of this.** It needs no GPU, installs no torch,
 and exercises every path through the API, the worker, the web app and the
