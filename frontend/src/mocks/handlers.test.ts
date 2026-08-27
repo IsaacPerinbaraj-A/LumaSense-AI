@@ -15,7 +15,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { QC_DIMENSIONS } from '@lumasense/shared';
 
-import { handlers } from './handlers';
+import { handlers, resetPasswordChanges } from './handlers';
 import type {
   DashboardSummary,
   ParticipantDetail,
@@ -34,6 +34,10 @@ beforeAll(() => {
 });
 afterEach(() => {
   server.resetHandlers();
+  // A changed password is module state in `handlers.ts`, and `resetHandlers`
+  // does not reach it. Left in place, the account this suite changes would fail
+  // to sign in with `demo` for every test that runs after it.
+  resetPasswordChanges();
 });
 afterAll(() => {
   server.close();
@@ -95,6 +99,85 @@ describe('authentication', () => {
     const token = await signIn('slp1@niepmd.example');
     await fetch(`${BASE}/auth/logout`, { method: 'POST', headers: authed(token) });
     expect((await fetch(`${BASE}/auth/me`, { headers: authed(token) })).status).toBe(401);
+  });
+});
+
+describe('changing your own password (POST /auth/password)', () => {
+  const PARENT = 'parent1@example.com';
+  /** The password every fixture account starts with. */
+  const CURRENT = 'demo';
+  /** Over the twelve-character floor `PasswordChange` declares. */
+  const REPLACEMENT = 'monsoon-lantern-kite';
+
+  function login(email: string, password: string): Promise<Response> {
+    return fetch(`${BASE}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+  }
+
+  function changePassword(body: unknown, token?: string): Promise<Response> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token !== undefined) headers['Authorization'] = `Bearer ${token}`;
+    return fetch(`${BASE}/auth/password`, { method: 'POST', headers, body: JSON.stringify(body) });
+  }
+
+  it('signs the account in with the new password afterwards', async () => {
+    const token = await signIn(PARENT);
+    const changed = await changePassword(
+      { current_password: CURRENT, new_password: REPLACEMENT },
+      token,
+    );
+
+    expect(changed.status).toBe(204);
+    // The assertion that makes the 204 worth anything: a handler that reported
+    // success and changed nothing would let a broken settings form pass its own
+    // test and lock a parent out only against the real service.
+    expect((await login(PARENT, REPLACEMENT)).status).toBe(200);
+  });
+
+  it('stops accepting the old password once it has been changed', async () => {
+    const token = await signIn(PARENT);
+    await changePassword({ current_password: CURRENT, new_password: REPLACEMENT }, token);
+
+    expect((await login(PARENT, CURRENT)).status).toBe(401);
+  });
+
+  it('refuses a wrong current password and leaves the account alone', async () => {
+    // Required even though the caller is authenticated: it is what stops an
+    // unattended session on a shared workstation becoming permanent access.
+    const token = await signIn(PARENT);
+    const response = await changePassword(
+      { current_password: 'not-the-current-one', new_password: REPLACEMENT },
+      token,
+    );
+
+    expect(response.status).toBe(401);
+    expect((await response.json()) as unknown).toEqual({ detail: 'invalid_credentials' });
+    expect((await login(PARENT, CURRENT)).status).toBe(200);
+  });
+
+  it('refuses an unauthenticated caller without looking at the body', async () => {
+    const response = await changePassword({ current_password: CURRENT, new_password: 'short' });
+
+    expect(response.status).toBe(401);
+    expect((await response.json()) as unknown).toEqual({ detail: 'Not authenticated' });
+  });
+
+  it('refuses a new password under the length the schema requires', async () => {
+    const token = await signIn(PARENT);
+    const response = await changePassword(
+      { current_password: CURRENT, new_password: 'short' },
+      token,
+    );
+    const body = (await response.json()) as { detail: string; fields: unknown[] };
+
+    expect(response.status).toBe(422);
+    expect(body.detail).toBe('validation_error');
+    expect(body.fields).toContainEqual({ field: 'new_password', error: 'string_too_short' });
+    // Refused all the way: the account still has the password it started with.
+    expect((await login(PARENT, CURRENT)).status).toBe(200);
   });
 });
 

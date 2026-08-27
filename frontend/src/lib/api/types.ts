@@ -55,6 +55,24 @@ export interface CurrentUser {
   active: boolean;
 }
 
+/**
+ * A user changing their own password.
+ *
+ * The current password is part of the body even though the caller is already
+ * authenticated, because the route requires it: without it an unattended
+ * session on a shared clinical workstation would be enough to take the account
+ * over permanently. A form that collects only the new password would be
+ * rejected with 422 and the parent told nothing useful about why.
+ *
+ * The API enforces a length floor on `new_password` and no composition rules.
+ * Neither is restated here — a constraint copied into two places is a
+ * constraint that will disagree with itself.
+ */
+export interface PasswordChange {
+  current_password: string;
+  new_password: string;
+}
+
 // --- participants ------------------------------------------------------------
 
 export interface ParticipantSummary {

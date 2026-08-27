@@ -80,6 +80,114 @@ function unprocessable(detail: string): HttpResponse {
   return HttpResponse.json({ detail }, { status: 422 });
 }
 
+/** One rejected field, as `_validation_error` in `backend/.../api/errors.py` renders it. */
+interface FieldError {
+  field: string;
+  error: string;
+}
+
+/**
+ * A request body FastAPI would have refused before the route body ran.
+ *
+ * `detail` is the machine code the web app translates; `fields` names what
+ * failed and deliberately carries no submitted value, because echoing a
+ * rejected password back would put it in whatever logs the response.
+ */
+function validationError(fields: readonly FieldError[]): HttpResponse {
+  return HttpResponse.json({ detail: 'validation_error', fields }, { status: 422 });
+}
+
+/**
+ * `MIN_PASSWORD_LENGTH` and `MAX_PASSWORD_LENGTH` in
+ * `backend/lumasense_api/schemas/users.py`.
+ *
+ * Duplicated rather than imported: the mock has no access to the Python schema,
+ * and a settings form that enforced a shorter floor would pass here and be
+ * refused in Chennai.
+ */
+const MIN_PASSWORD_LENGTH = 12;
+const MAX_PASSWORD_LENGTH = 256;
+
+/** `PasswordChange` in `backend/lumasense_api/schemas/users.py`. */
+interface PasswordChange {
+  current_password: string;
+  new_password: string;
+}
+
+/** A parsed body, or the field errors that stopped it being one. */
+interface ParsedPasswordChange {
+  /** Null whenever `errors` is non-empty. */
+  payload: PasswordChange | null;
+  errors: FieldError[];
+}
+
+/**
+ * Validate a body the way pydantic validates `PasswordChange`.
+ *
+ * Every rule the schema declares, including `extra="forbid"`: a field the
+ * contract does not define means the caller believed it was sending something
+ * the API would act on, and accepting it silently is how a settings form ends
+ * up with a control that does nothing.
+ *
+ * @param body - the decoded request body.
+ * @returns The payload, or the errors FastAPI would have answered with.
+ */
+function parsePasswordChange(body: Record<string, unknown>): ParsedPasswordChange {
+  const errors: FieldError[] = [];
+  const current = body['current_password'];
+  const next = body['new_password'];
+
+  if (typeof current !== 'string') {
+    errors.push({
+      field: 'current_password',
+      error: current === undefined ? 'missing' : 'string_type',
+    });
+  }
+  if (typeof next !== 'string') {
+    errors.push({ field: 'new_password', error: next === undefined ? 'missing' : 'string_type' });
+  } else if (next.length < MIN_PASSWORD_LENGTH) {
+    errors.push({ field: 'new_password', error: 'string_too_short' });
+  } else if (next.length > MAX_PASSWORD_LENGTH) {
+    errors.push({ field: 'new_password', error: 'string_too_long' });
+  }
+  for (const field of Object.keys(body)) {
+    if (field !== 'current_password' && field !== 'new_password') {
+      errors.push({ field, error: 'extra_forbidden' });
+    }
+  }
+
+  if (typeof current !== 'string' || typeof next !== 'string') return { payload: null, errors };
+  if (errors.length > 0) return { payload: null, errors };
+  return { payload: { current_password: current, new_password: next }, errors };
+}
+
+/**
+ * Passwords changed since this process started, by user id.
+ *
+ * Kept beside the fixtures rather than written into them: `USERS` is shared
+ * with every other handler module and is declared as the demo dataset, so a
+ * change written back would outlive the test that made it and leave the next
+ * one signing in with a password it never set. A user absent from here still
+ * has the password the fixture gives them.
+ */
+const changedPasswords = new Map<string, string>();
+
+/** The user's password as of now — the fixture's, unless it has been changed. */
+function passwordOf(user: MockUser): string {
+  return changedPasswords.get(user.id) ?? user.password;
+}
+
+/**
+ * Forget every password change.
+ *
+ * Exported for the tests: this map is module state and `server.resetHandlers()`
+ * does not touch it, so without this a suite that changed a parent's password
+ * would break every later test that signs that parent in.
+ */
+export function resetPasswordChanges(): void {
+  changedPasswords.clear();
+}
+
 /** Roles permitted to read clinical data (build spec 2.12). */
 const CLINICAL_ROLES = new Set(['slp', 'admin', 'researcher']);
 
@@ -153,7 +261,11 @@ export const handlers: readonly HttpHandler[] = [
       (candidate) => candidate.email.toLowerCase() === (body.email ?? '').toLowerCase(),
     );
 
-    if (user === undefined || user.password !== body.password) {
+    // `passwordOf`, not `user.password`: after `POST /auth/password` succeeds
+    // the new password is the only one that signs this account in. A login that
+    // kept reading the fixture would let a broken settings form report success
+    // and leave the parent locked to their old credential.
+    if (user === undefined || passwordOf(user) !== body.password) {
       // Deliberately identical for an unknown email and a wrong password: a
       // different message would let an attacker enumerate staff accounts.
       return HttpResponse.json({ detail: 'invalid_credentials' }, { status: 401 });
@@ -193,6 +305,35 @@ export const handlers: readonly HttpHandler[] = [
     if (user === null) return unauthorised();
     const { password: _password, ...safe } = user;
     return HttpResponse.json(safe);
+  }),
+
+  http.post(`${BASE}/auth/password`, async ({ request }) => {
+    const user = currentUser(request);
+    // Checked before the body is read, matching the order FastAPI resolves the
+    // route in: `CurrentActorDep` is a dependency and runs before
+    // `PasswordChange` is validated, so an anonymous caller is told only that
+    // they are not authenticated and learns nothing about which field is wrong.
+    if (user === null) return unauthorised();
+
+    const { payload, errors } = parsePasswordChange(
+      (await request.json()) as Record<string, unknown>,
+    );
+    if (payload === null) return validationError(errors);
+
+    // The current password is required even though the caller is authenticated:
+    // as `change_password` puts it, that is what stops an unattended session on
+    // a shared clinical workstation being turned into permanent access. 401 and
+    // `invalid_credentials`, the same as a failed login — a credential was
+    // presented and refused, which is not the same as the role being wrong.
+    if (payload.current_password !== passwordOf(user)) {
+      return HttpResponse.json({ detail: 'invalid_credentials' }, { status: 401 });
+    }
+
+    changedPasswords.set(user.id, payload.new_password);
+    // The caller's token stays valid: `change_password` revokes no session, and
+    // a mock that signed them out here would send the settings screen chasing a
+    // re-authentication the API never asks for.
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.post(`${BASE}/auth/logout`, ({ request }) => {

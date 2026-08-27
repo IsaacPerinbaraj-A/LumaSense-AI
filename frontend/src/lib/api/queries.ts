@@ -36,6 +36,7 @@ import type {
   Paginated,
   ParticipantDetail,
   ParticipantSummary,
+  PasswordChange,
   PlaybackUrl,
   PredictionResult,
   ProfileResult,
@@ -547,6 +548,34 @@ export function useMarkAllNotificationsRead(): UseMutationResult<unknown, Error,
     mutationFn: () => apiRequest('/notifications/read-all', { method: 'POST', body: {} }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: keys.notifications() });
+    },
+  });
+}
+
+// --- account -----------------------------------------------------------------
+
+/**
+ * Change the signed-in user's own password.
+ *
+ * `/auth/password` rather than `/admin/users/{id}`: this is the one thing about
+ * an account its owner may change without an administrator, and it is guarded
+ * by the current password rather than by role. A parent settings screen that
+ * reached for the admin route would get 403 for every caller who is not staff.
+ *
+ * Nothing is invalidated, and there is nothing to invalidate: no query returns
+ * a password or anything derived from one, and the route leaves the access
+ * token already in `sessionStorage` valid, so no cached entry becomes stale.
+ * An `onSuccess` here would refetch data that cannot have changed.
+ *
+ * Resolves `void`. The route answers 204, for which `apiRequest` resolves
+ * `undefined`, so the result is awaited and dropped rather than given a type:
+ * anything else would hand a caller a value to read fields off that the
+ * response never carried.
+ */
+export function useChangePassword(): UseMutationResult<void, Error, PasswordChange> {
+  return useMutation({
+    mutationFn: async (body: PasswordChange): Promise<void> => {
+      await apiRequest('/auth/password', { method: 'POST', body });
     },
   });
 }

@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Trash2,
   Upload,
+  UserCog,
   Users,
   Video,
   X,
@@ -65,11 +66,15 @@ const CLINICAL_NAV: readonly NavItem[] = [
 /**
  * What a guardian gets instead of a clinical workspace.
  *
- * One entry, deliberately: every other destination in this shell answers 403 to
- * a parent, and a sidebar of links that fail is worse than a short one.
+ * Two entries, and only two: every other destination in this shell answers 403
+ * to a parent, and a sidebar of links that fail is worse than a short one. Both
+ * are `roles: ['parent']`, so the filter below leaves this section empty — and
+ * therefore unrendered — for everyone else. `/record/settings` is a guardian's
+ * own account, not the admin deployment screen at `/admin/settings`.
  */
 const PARENT_NAV: readonly NavItem[] = [
   { href: '/record', labelKey: 'ui.nav.record', icon: Video, roles: ['parent'] },
+  { href: '/record/settings', labelKey: 'ui.nav.account', icon: UserCog, roles: ['parent'] },
 ];
 
 const ADMIN_NAV: readonly NavItem[] = [
@@ -114,6 +119,20 @@ export function AppShell({ children }: { children: React.ReactNode }): React.JSX
     }))
     .filter((section) => section.items.length > 0);
 
+  // Which single destination the current path belongs to.
+  //
+  // `/record/settings` is below `/record`, so a per-item prefix test marks both
+  // parent entries current and puts two `aria-current="page"` links in one
+  // sidebar — a screen reader is then told the reader is in two places at once.
+  // The longest matching href wins instead: the most specific destination is the
+  // one they are actually on.
+  const activeHref =
+    sections
+      .flatMap((section) => section.items)
+      .map((item) => item.href)
+      .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
+      .sort((left, right) => right.length - left.length)[0] ?? null;
+
   const nav = (
     <div className="flex flex-1 flex-col gap-6 p-4">
       {sections.map((section) => (
@@ -121,7 +140,7 @@ export function AppShell({ children }: { children: React.ReactNode }): React.JSX
           key={section.title}
           title={section.title}
           items={section.items}
-          pathname={pathname}
+          activeHref={activeHref}
         />
       ))}
     </div>
@@ -246,11 +265,11 @@ function BrandMark(): React.JSX.Element {
 function NavSection({
   title,
   items,
-  pathname,
+  activeHref,
 }: {
   title: string;
   items: readonly NavItem[];
-  pathname: string;
+  activeHref: string | null;
 }): React.JSX.Element {
   const t = useTranslations();
   const headingId = useId();
@@ -264,7 +283,7 @@ function NavSection({
       </p>
       <ul className="space-y-1">
         {items.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const active = item.href === activeHref;
           const Icon = item.icon;
           return (
             <li key={item.href}>

@@ -21,6 +21,56 @@ const en = {
   'ui.app.institution': 'NIEPMD, Chennai',
   'ui.app.skipToContent': 'Skip to main content',
 
+  // --- public landing page ---------------------------------------------------
+  // The only page an anonymous visitor sees, so it is read by families before
+  // they have an account, by NIEPMD, and by an ethics committee.
+  //
+  // It says what the system DOES - a family records short activities at home,
+  // each recording is checked automatically, a speech-language pathologist
+  // reviews them - and never what it concludes. Nothing here may claim that the
+  // system assesses, predicts, detects or diagnoses anything: the bundled models
+  // are demonstration bundles fitted on synthetic data, no recording has been
+  // through the pipeline in the field, and every sentence on this page is one
+  // NIEPMD would have to defend.
+  //
+  // The verbatim disclaimer shown on this page is `wording.disclaimer` from the
+  // clinical catalogue, never a copy of it kept here.
+  //
+  // "Speech-language pathologist" is spelled the way `role.slp.label` spells it,
+  // so the public page and the clinical screens name the same person the same
+  // way.
+  'ui.landing.heroTitle': 'Short play sessions, recorded at home, reviewed by the clinical team.',
+  'ui.landing.heroBody':
+    'Families record a few short activities with their child at home. The recordings go to NIEPMD, where a speech-language pathologist watches them and decides what they show.',
+  'ui.landing.signIn': 'Sign in',
+  'ui.landing.signInHint': 'For families and staff who already have an account.',
+  'ui.landing.accountsTitle': 'Getting an account',
+  'ui.landing.accountsBody':
+    'Accounts are created by NIEPMD staff. There is no self sign-up. If your child is enrolled and you do not have an account yet, ask the team at NIEPMD.',
+  'ui.landing.stepsTitle': 'How it works',
+  'ui.landing.stepsIntro': 'Three steps, in this order.',
+  'ui.landing.stepNumber': 'Step {number}',
+  'ui.landing.step1Title': 'Recording at home',
+  'ui.landing.step1Body':
+    'A parent records a few short activities with their child on a phone at home, following the instructions on the screen.',
+  'ui.landing.step2Title': 'Automatic quality checks',
+  'ui.landing.step2Body':
+    'Each recording is checked for length, lighting and sound, so a family finds out early if an activity needs recording again.',
+  'ui.landing.step3Title': 'Review by a speech-language pathologist',
+  'ui.landing.step3Body':
+    'A speech-language pathologist at NIEPMD watches the recordings and makes every clinical judgement themselves.',
+  'ui.landing.purposeTitle': 'What this is for',
+  'ui.landing.purposeBody':
+    'The system collects recordings and keeps them in order, so a clinical team can look at the same activities over time. It does not assess a child, and it does not decide anything about a child. Those judgements belong to the clinicians who know them.',
+  'ui.landing.researchTitle': 'A research system',
+  'ui.landing.researchBody':
+    'This is a research system and is still being developed at NIEPMD. Anything it produces automatically is there to point a clinician towards a recording, not to state a finding.',
+  'ui.landing.privacyTitle': 'Who can see the recordings',
+  'ui.landing.privacyBody':
+    'Only clinical staff at NIEPMD can watch what a family records. Other families cannot, and researchers working with the study data cannot. Recordings are never shown publicly. If a family withdraws from the study, their recordings are scheduled for deletion.',
+  'ui.landing.footerInstitutionLabel': 'Built for',
+  'ui.landing.footerProtocolLabel': 'Research protocol',
+
   // --- authentication --------------------------------------------------------
   'ui.auth.signInTitle': 'Sign in',
   'ui.auth.signInSubtitle': 'Accounts are created by NIEPMD staff. There is no self sign-up.',
@@ -47,6 +97,7 @@ const en = {
   'ui.nav.adminAudit': 'Audit log',
   'ui.nav.adminRetention': 'Retention',
   'ui.nav.adminSettings': 'Settings',
+  'ui.nav.account': 'Your account',
   'ui.nav.sectionClinical': 'Clinical',
   'ui.nav.sectionAdmin': 'Administration',
   'ui.nav.sectionRecording': 'Recording',
@@ -401,6 +452,50 @@ const en = {
   'ui.settings.retentionNote':
     'Withdrawing a participant schedules their recordings for deletion. The record of that deletion is kept afterwards as evidence it happened on time.',
 
+  // --- your own account ------------------------------------------------------
+  // `ui.settings.*` above is the admin deployment screen, so the account holder's
+  // own screen is `ui.account.*`. A family reads this one, so it follows the
+  // parent-area rules below: short, plain, and never asking for something that
+  // cannot work.
+  //
+  // Exactly two things on it are the account holder's to change — the password
+  // and the language. Everything else is *stated* as held by the clinic rather
+  // than offered as a field: a name or email input here would have to post to
+  // `PATCH /admin/users/{user_id}`, which is `AdminDep`, so a parent editing it
+  // would either be refused or — worse — see a form that looked like it saved.
+  // The child's details are not shown at all; the identity vault is admin-only
+  // and every read of it is audited.
+  'ui.account.title': 'Your account',
+  'ui.account.subtitle':
+    "You can change your password and the language of this app here. Your name, your email address and your child's details are held by the clinic.",
+  'ui.account.passwordTitle': 'Change your password',
+  // The endpoint asks for the current password even though the caller is signed
+  // in, and a parent who is not told why reads it as the app doubting them.
+  'ui.account.passwordWhyCurrent':
+    'Your current password is asked for again so that nobody else using this device while you are signed in can change it.',
+  'ui.account.currentPassword': 'Current password',
+  'ui.account.newPassword': 'New password',
+  'ui.account.confirmPassword': 'Repeat the new password',
+  'ui.account.passwordSubmit': 'Change password',
+  'ui.account.passwordSubmitting': 'Changing…',
+  'ui.account.passwordMismatch':
+    'The two new passwords are not the same. Please type the new password again.',
+  'ui.account.passwordTooShort': 'Please use at least {count} characters.',
+  'ui.account.passwordWrong': 'That is not your current password. Please try again.',
+  'ui.account.passwordSaved': 'Your password has been changed.',
+  'ui.account.passwordFailed':
+    'Your password could not be changed just now. Please try again in a moment.',
+  'ui.account.detailsTitle': 'Your details',
+  'ui.account.name': 'Name',
+  'ui.account.email': 'Email address',
+  'ui.account.detailsHeldByClinic':
+    'Your name and email address are held by the clinic and cannot be changed here. Please contact NIEPMD and they will change them for you.',
+  'ui.account.childDetailsTitle': "Your child's details",
+  'ui.account.childDetailsHeldByClinic':
+    "Your child's details are held by NIEPMD and are not shown here. Please contact the clinic if anything about your child needs to change.",
+  'ui.account.languageTitle': 'Language',
+  'ui.account.languageHelp': 'This changes the language of this app for you. The page will reload.',
+
   // --- parent area -----------------------------------------------------------
   // Everything below is read by a family, often in a second language and
   // sometimes just after being asked to record something again. Keep it short,
@@ -470,6 +565,33 @@ const en = {
   'ui.record.environmentTitle': 'Where to record',
   'ui.record.begin': 'Open the camera',
   'ui.record.backToActivities': 'All activities',
+
+  // --- choosing a video already on the device --------------------------------
+  // The second way into the same screen, not a second way past it: a chosen file
+  // runs the same pre-upload checks and the same upload as one recorded here.
+  // `chooseFileSameChecks` says so on the page, because a parent who believes
+  // this route skips the checks is being invited to use it to get past one.
+  //
+  // `chooseFileUnreadable` is the honest end of the road for a file this browser
+  // cannot decode. With no duration, no frame size and no lighting sample there
+  // is nothing to check, and sending it anyway would put an unmeasured recording
+  // under the same "What was checked here" heading as a measured one.
+  'ui.record.chooseFileTitle': 'Or choose a video you already have',
+  'ui.record.chooseFileBody':
+    'If you already recorded this activity on a phone, you can choose that video instead of recording it again here.',
+  'ui.record.chooseFile': 'Choose a video',
+  'ui.record.chooseFileFormats':
+    'MP4 and WebM videos can be sent. A video recorded on a phone is usually an MP4.',
+  'ui.record.chooseFileSameChecks':
+    'A video you choose goes through the same checks as one recorded here, and is sent the same way.',
+  'ui.record.chooseFileOnDevice':
+    'The video is checked on this device first. Nothing is sent until you press send.',
+  'ui.record.chooseFileNotVideo':
+    'That file is not a video. Please choose a video recorded on a phone or a camera.',
+  'ui.record.chooseFileTooLarge':
+    'This video is larger than {limit} and cannot be sent. A shorter video, or one recorded at a lower quality, will go through.',
+  'ui.record.chooseFileUnreadable':
+    'This device could not open that video, so it cannot be checked here. Please choose a different video, or record the activity here instead.',
 
   // --- camera ----------------------------------------------------------------
   'ui.record.cameraPreviewLabel': 'Camera preview',
@@ -603,6 +725,40 @@ const ta: Record<keyof typeof en, string> = {
   'ui.app.institution': 'NIEPMD, சென்னை',
   'ui.app.skipToContent': 'முதன்மை உள்ளடக்கத்திற்குச் செல்',
 
+  // --- public landing page ---------------------------------------------------
+  'ui.landing.heroTitle':
+    'சிறிய விளையாட்டு அமர்வுகள் வீட்டில் பதிவுசெய்யப்படுகின்றன; மருத்துவக் குழு அவற்றைப் பார்க்கிறது.',
+  'ui.landing.heroBody':
+    'குடும்பங்கள் தம் குழந்தையுடன் சில சிறிய செயல்பாடுகளை வீட்டில் பதிவுசெய்கிறார்கள். அந்தப் பதிவுகள் NIEPMD ஐ அடைகின்றன; அங்குள்ள பேச்சு-மொழி நிபுணர் அவற்றைப் பார்த்து, அவை என்ன காட்டுகின்றன என்பதைத் தீர்மானிக்கிறார்.',
+  'ui.landing.signIn': 'உள்நுழைக',
+  'ui.landing.signInHint': 'ஏற்கனவே கணக்கு உள்ள குடும்பங்களுக்கும் பணியாளர்களுக்கும்.',
+  'ui.landing.accountsTitle': 'கணக்கு பெறுவது எப்படி',
+  'ui.landing.accountsBody':
+    'கணக்குகள் NIEPMD பணியாளர்களால் உருவாக்கப்படுகின்றன. சுயமாகப் பதிவு செய்ய இயலாது. உங்கள் குழந்தை ஆய்வில் சேர்க்கப்பட்டிருந்தும் உங்களுக்கு இன்னும் கணக்கு இல்லை என்றால், NIEPMD குழுவிடம் கேளுங்கள்.',
+  'ui.landing.stepsTitle': 'இது எப்படி நடக்கிறது',
+  'ui.landing.stepsIntro': 'மூன்று படிகள், இதே வரிசையில்.',
+  'ui.landing.stepNumber': 'படி {number}',
+  'ui.landing.step1Title': 'வீட்டில் பதிவுசெய்தல்',
+  'ui.landing.step1Body':
+    'திரையில் உள்ள வழிமுறைகளைப் பின்பற்றி, பெற்றோர் தம் குழந்தையுடன் சில சிறிய செயல்பாடுகளை வீட்டிலேயே கைபேசியில் பதிவுசெய்கிறார்.',
+  'ui.landing.step2Title': 'தானியங்கித் தரச் சோதனைகள்',
+  'ui.landing.step2Body':
+    'ஒவ்வொரு பதிவும் கால அளவு, வெளிச்சம், ஒலி ஆகியவற்றுக்காகச் சோதிக்கப்படுகிறது; ஒரு செயல்பாட்டை மீண்டும் பதிவுசெய்ய வேண்டுமானால், அது குடும்பத்திற்கு விரைவிலேயே தெரியும்.',
+  'ui.landing.step3Title': 'பேச்சு-மொழி நிபுணரின் பரிசீலனை',
+  'ui.landing.step3Body':
+    'NIEPMD இல் உள்ள பேச்சு-மொழி நிபுணர் பதிவுகளைப் பார்த்து, ஒவ்வொரு மருத்துவ முடிவையும் தாமே எடுக்கிறார்.',
+  'ui.landing.purposeTitle': 'இது எதற்காக',
+  'ui.landing.purposeBody':
+    'ஒரே செயல்பாடுகளைக் காலப்போக்கில் மருத்துவக் குழு பார்க்க முடியும் வகையில், இந்த அமைப்பு பதிவுகளைச் சேகரித்து ஒழுங்காக வைத்திருக்கிறது. இது ஒரு குழந்தையை மதிப்பிடுவதில்லை; குழந்தையைப் பற்றி எதையும் தீர்மானிப்பதில்லை. அந்த முடிவுகள், குழந்தையை அறிந்த மருத்துவர்களுடையவை.',
+  'ui.landing.researchTitle': 'ஒரு ஆய்வு அமைப்பு',
+  'ui.landing.researchBody':
+    'இது ஒரு ஆய்வு அமைப்பு; NIEPMD இல் இன்னும் உருவாக்கப்பட்டு வருகிறது. இது தானாக உருவாக்குவது எதுவும், ஒரு பதிவை நோக்கி மருத்துவரின் கவனத்தைத் திருப்பவே தவிர, ஒரு முடிவைக் கூறுவதற்கு அல்ல.',
+  'ui.landing.privacyTitle': 'பதிவுகளை யார் பார்க்க முடியும்',
+  'ui.landing.privacyBody':
+    'ஒரு குடும்பம் பதிவுசெய்வதை NIEPMD-இன் மருத்துவப் பணியாளர்கள் மட்டுமே பார்க்க முடியும். மற்ற குடும்பங்களால் முடியாது; ஆய்வுத் தரவுடன் பணியாற்றும் ஆய்வாளர்களாலும் முடியாது. பதிவுகள் பொதுவில் ஒருபோதும் காட்டப்படுவதில்லை. ஒரு குடும்பம் ஆய்விலிருந்து விலகினால், அவர்களது பதிவுகள் அழிக்கப்படுவதற்குத் திட்டமிடப்படுகின்றன.',
+  'ui.landing.footerInstitutionLabel': 'இதற்காக உருவாக்கப்பட்டது',
+  'ui.landing.footerProtocolLabel': 'ஆய்வு நெறிமுறை',
+
   'ui.auth.signInTitle': 'உள்நுழைக',
   'ui.auth.signInSubtitle':
     'கணக்குகள் NIEPMD பணியாளர்களால் உருவாக்கப்படுகின்றன. சுயமாகப் பதிவு செய்ய இயலாது.',
@@ -630,6 +786,7 @@ const ta: Record<keyof typeof en, string> = {
   'ui.nav.adminAudit': 'தணிக்கைப் பதிவு',
   'ui.nav.adminRetention': 'தரவு வைத்திருத்தல்',
   'ui.nav.adminSettings': 'அமைப்புகள்',
+  'ui.nav.account': 'உங்கள் கணக்கு',
   'ui.nav.sectionClinical': 'மருத்துவம்',
   'ui.nav.sectionAdmin': 'நிர்வாகம்',
   'ui.nav.sectionRecording': 'பதிவுசெய்தல்',
@@ -980,6 +1137,37 @@ const ta: Record<keyof typeof en, string> = {
   'ui.settings.retentionNote':
     'ஒரு பங்கேற்பாளரை விலக்கும்போது அவரது பதிவுகள் நீக்கத் திட்டமிடப்படும். அது உரிய நேரத்தில் நிகழ்ந்ததற்கான சான்றாக அப்பதிவு பின்னரும் வைக்கப்படும்.',
 
+  // --- your own account ------------------------------------------------------
+  'ui.account.title': 'உங்கள் கணக்கு',
+  'ui.account.subtitle':
+    'உங்கள் கடவுச்சொல்லையும் இந்தச் செயலியின் மொழியையும் இங்கே மாற்றலாம். உங்கள் பெயர், மின்னஞ்சல் முகவரி மற்றும் உங்கள் குழந்தையின் விவரங்கள் மருத்துவமனையிடம் உள்ளன.',
+  'ui.account.passwordTitle': 'கடவுச்சொல்லை மாற்றுக',
+  'ui.account.passwordWhyCurrent':
+    'நீங்கள் உள்நுழைந்திருக்கும்போது இந்தச் சாதனத்தைப் பயன்படுத்தும் வேறு யாரும் கடவுச்சொல்லை மாற்றிவிடக் கூடாது என்பதற்காகவே தற்போதைய கடவுச்சொல் மீண்டும் கேட்கப்படுகிறது.',
+  'ui.account.currentPassword': 'தற்போதைய கடவுச்சொல்',
+  'ui.account.newPassword': 'புதிய கடவுச்சொல்',
+  'ui.account.confirmPassword': 'புதிய கடவுச்சொல்லை மீண்டும் உள்ளிடவும்',
+  'ui.account.passwordSubmit': 'கடவுச்சொல்லை மாற்று',
+  'ui.account.passwordSubmitting': 'மாற்றுகிறது…',
+  'ui.account.passwordMismatch':
+    'இரண்டு புதிய கடவுச்சொற்களும் ஒன்றாக இல்லை. புதிய கடவுச்சொல்லை மீண்டும் உள்ளிடவும்.',
+  'ui.account.passwordTooShort': 'குறைந்தது {count} எழுத்துகள் இருக்க வேண்டும்.',
+  'ui.account.passwordWrong': 'இது உங்கள் தற்போதைய கடவுச்சொல் அல்ல. மீண்டும் முயற்சிக்கவும்.',
+  'ui.account.passwordSaved': 'உங்கள் கடவுச்சொல் மாற்றப்பட்டது.',
+  'ui.account.passwordFailed':
+    'உங்கள் கடவுச்சொல்லை இப்போது மாற்ற இயலவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
+  'ui.account.detailsTitle': 'உங்கள் விவரங்கள்',
+  'ui.account.name': 'பெயர்',
+  'ui.account.email': 'மின்னஞ்சல் முகவரி',
+  'ui.account.detailsHeldByClinic':
+    'உங்கள் பெயரும் மின்னஞ்சல் முகவரியும் மருத்துவமனையிடம் உள்ளன; அவற்றை இங்கே மாற்ற இயலாது. மாற்ற வேண்டுமெனில் NIEPMD ஐத் தொடர்பு கொள்ளவும், அவர்கள் மாற்றித் தருவார்கள்.',
+  'ui.account.childDetailsTitle': 'உங்கள் குழந்தையின் விவரங்கள்',
+  'ui.account.childDetailsHeldByClinic':
+    'உங்கள் குழந்தையின் விவரங்கள் NIEPMD இடம் உள்ளன; அவை இங்கே காட்டப்படுவதில்லை. உங்கள் குழந்தையைப் பற்றி ஏதேனும் மாற வேண்டுமெனில் மருத்துவமனையைத் தொடர்பு கொள்ளவும்.',
+  'ui.account.languageTitle': 'மொழி',
+  'ui.account.languageHelp':
+    'இது உங்களுக்கு இந்தச் செயலியின் மொழியை மாற்றும். பக்கம் மீண்டும் ஏற்றப்படும்.',
+
   // --- parent area -----------------------------------------------------------
   'ui.parent.childrenTitle': 'உங்கள் குழந்தைகள்',
   'ui.parent.childrenSubtitle':
@@ -1040,6 +1228,24 @@ const ta: Record<keyof typeof en, string> = {
   'ui.record.environmentTitle': 'எங்கே பதிவுசெய்வது',
   'ui.record.begin': 'கேமராவைத் திற',
   'ui.record.backToActivities': 'அனைத்துச் செயல்பாடுகள்',
+
+  // --- choosing a video already on the device --------------------------------
+  'ui.record.chooseFileTitle': 'அல்லது உங்களிடம் ஏற்கனவே உள்ள காணொலியைத் தேர்ந்தெடுக்கவும்',
+  'ui.record.chooseFileBody':
+    'இந்தச் செயல்பாட்டை ஏற்கனவே கைபேசியில் பதிவுசெய்திருந்தால், மீண்டும் இங்கே பதிவுசெய்யாமல் அந்தக் காணொலியைத் தேர்ந்தெடுக்கலாம்.',
+  'ui.record.chooseFile': 'காணொலியைத் தேர்ந்தெடுக்க',
+  'ui.record.chooseFileFormats':
+    'MP4 மற்றும் WebM காணொலிகளை அனுப்பலாம். கைபேசியில் பதிவுசெய்த காணொலி பொதுவாக MP4 ஆக இருக்கும்.',
+  'ui.record.chooseFileSameChecks':
+    'நீங்கள் தேர்ந்தெடுக்கும் காணொலியும் இங்கே பதிவுசெய்த காணொலியைப் போலவே அதே சோதனைகளுக்கு உட்படும், அதே வழியிலேயே அனுப்பப்படும்.',
+  'ui.record.chooseFileOnDevice':
+    'காணொலி முதலில் இந்தச் சாதனத்திலேயே சரிபார்க்கப்படும். நீங்கள் அனுப்பு என்பதை அழுத்தும் வரை எதுவும் அனுப்பப்படாது.',
+  'ui.record.chooseFileNotVideo':
+    'இந்தக் கோப்பு காணொலி அல்ல. கைபேசியிலோ கேமராவிலோ பதிவுசெய்த காணொலி ஒன்றைத் தேர்ந்தெடுக்கவும்.',
+  'ui.record.chooseFileTooLarge':
+    'இந்தக் காணொலி {limit} ஐ விடப் பெரியது, எனவே அனுப்ப இயலாது. குறைவான கால அளவு அல்லது குறைந்த தரம் கொண்ட காணொலி சென்று சேரும்.',
+  'ui.record.chooseFileUnreadable':
+    'இந்தச் சாதனத்தால் அந்தக் காணொலியைத் திறக்க இயலவில்லை, எனவே அதை இங்கே சரிபார்க்க முடியாது. வேறு காணொலி ஒன்றைத் தேர்ந்தெடுக்கவும், அல்லது செயல்பாட்டை இங்கேயே பதிவுசெய்யவும்.',
 
   // --- camera ----------------------------------------------------------------
   'ui.record.cameraPreviewLabel': 'கேமரா முன்னோட்டம்',

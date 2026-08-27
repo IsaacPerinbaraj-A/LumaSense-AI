@@ -84,12 +84,17 @@ export default function SessionPage(): React.JSX.Element {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <Button asChild variant="ghost" size="sm" className="-ml-2">
-        <Link href="/record">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {t('ui.parent.back')}
-        </Link>
-      </Button>
+      {/* Absent for a guardian with one child, because /record redirects
+          straight back here for them - a control that returns you to the page
+          you are on is worse than no control. */}
+      {children.data.length > 1 && (
+        <Button asChild variant="ghost" size="sm" className="-ml-2">
+          <Link href="/record">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {t('ui.parent.back')}
+          </Link>
+        </Button>
+      )}
 
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold">{t('ui.record.sessionTitle')}</h1>
@@ -98,6 +103,15 @@ export default function SessionPage(): React.JSX.Element {
         </p>
         <p className="text-sm text-muted-foreground">{t('ui.record.sessionSubtitle', { total })}</p>
       </header>
+
+      {/* Here rather than on the child list, because a guardian with one child
+          never sees that list - the fast path replaces the route before it
+          renders - and this is the one screen that tells a family who can see
+          video of their child. It belongs beside the decision to record, not
+          behind an extra tap that most parents will never take. */}
+      <Alert tone="info" title={t('ui.parent.privacyTitle')}>
+        {t('ui.parent.privacyBody')}
+      </Alert>
 
       {child.withdrawn ? (
         <Alert tone="warning" title={t('ui.parent.withdrawnTitle')}>

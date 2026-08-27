@@ -11,9 +11,18 @@
  * A withdrawn child stays on the list. Removing them would answer "where has my
  * child gone" with silence; the card says recording has stopped and points at
  * the clinic.
+ *
+ * WHEN THERE IS ONLY ONE CHILD there is no decision, and the screen is skipped —
+ * see the redirect below. The list itself is not going anywhere: a guardian may
+ * have more than one child in the study — `backend/lumasense_api/db/models/user.py`
+ * says so outright, and the fixtures give parent1 three — and siblings enrolled
+ * together is a real clinical case. This is a shortcut past a list of one row,
+ * and it reads the rows to decide, never the account.
  */
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -25,7 +34,33 @@ import type { LinkedChild } from '@/lib/api/types';
 
 export default function MyChildrenPage(): React.JSX.Element {
   const t = useTranslations();
+  const router = useRouter();
   const { data, isPending, isError } = useMyChildren();
+
+  // The one row, whatever state it is in. A withdrawn only child is redirected
+  // too: the session screen says recording has stopped and why, which is the
+  // same answer this list would have given after an extra tap.
+  const onlyChildCode = data?.length === 1 ? data[0]?.participant_code : undefined;
+
+  useEffect(() => {
+    if (onlyChildCode === undefined) return;
+    // `replace`, never `push`. A pushed entry would put a list the parent never
+    // chose from behind the session, so Back would land on it and this effect
+    // would send them straight forward again - a page they cannot get past.
+    router.replace(`/record/${onlyChildCode}`);
+  }, [onlyChildCode, router]);
+
+  if (onlyChildCode !== undefined) {
+    // What the parent sees for the frame between the data arriving and the
+    // route changing. Rendering the list of one first and replacing it a tick
+    // later shows a card nobody is meant to have to read, and on a slow phone
+    // it shows it long enough to tap.
+    return (
+      <div className="flex justify-center py-16" role="status" aria-live="polite">
+        <span className="text-sm text-muted-foreground">{t('ui.state.loading')}</span>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -51,10 +86,6 @@ export default function MyChildrenPage(): React.JSX.Element {
           ))}
         </ul>
       )}
-
-      <Alert tone="info" title={t('ui.parent.privacyTitle')}>
-        {t('ui.parent.privacyBody')}
-      </Alert>
     </div>
   );
 }

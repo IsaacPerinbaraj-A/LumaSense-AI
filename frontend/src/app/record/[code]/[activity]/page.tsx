@@ -32,6 +32,7 @@ import {
 } from '@/components/record/activity-instructions';
 import { activityState } from '@/components/record/activity-status';
 import { CameraRecorder, type CapturedRecording } from '@/components/record/camera-recorder';
+import { FilePicker } from '@/components/record/file-picker';
 import { RecordingReview } from '@/components/record/recording-review';
 import {
   UploadProgress,
@@ -53,6 +54,16 @@ import type { UploadTicket } from '@/lib/api/types';
 
 /** Where the parent is in this activity. */
 type Step = 'instructions' | 'camera' | 'review' | 'sending' | 'sent';
+
+/**
+ * Where the recording being reviewed came from.
+ *
+ * It changes exactly one thing — where "Record again" goes — and nothing about
+ * how the recording is checked or sent. A file the parent chose is measured by
+ * the same rules and uploaded through the same reserved slot; if this flag ever
+ * reaches a check or an upload, something has gone wrong.
+ */
+type Source = 'camera' | 'file';
 
 const INDICATOR: Readonly<Record<Step, RecordingStep>> = {
   instructions: 'instructions',
@@ -125,6 +136,7 @@ export default function RecordActivityPage(): React.JSX.Element {
 
   const [step, setStep] = useState<Step>('instructions');
   const [captured, setCaptured] = useState<CapturedRecording | null>(null);
+  const [source, setSource] = useState<Source>('camera');
   const [progress, setProgress] = useState<UploadProgressValue | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [cancelled, setCancelled] = useState(false);
@@ -142,6 +154,7 @@ export default function RecordActivityPage(): React.JSX.Element {
   useEffect(() => {
     setStep('instructions');
     setCaptured(null);
+    setSource('camera');
     setProgress(null);
     setErrorKey(null);
     setCancelled(false);
@@ -328,13 +341,26 @@ export default function RecordActivityPage(): React.JSX.Element {
       {!online && holding && <Alert tone="warning">{t('ui.record.offline')}</Alert>}
 
       {step === 'instructions' && (
-        <ActivityInstructions
-          code={code}
-          activity={activity}
-          onBegin={() => {
-            setStep('camera');
-          }}
-        />
+        <>
+          <ActivityInstructions
+            code={code}
+            activity={activity}
+            onBegin={() => {
+              setStep('camera');
+            }}
+          />
+          {/* Beside the camera, never instead of it, and below the instructions
+              because a video chosen from the gallery still has to have been
+              recorded the way this activity asks. What it produces goes to the
+              same review step as a take made here. */}
+          <FilePicker
+            onChosen={(recording) => {
+              setSource('file');
+              setCaptured(recording);
+              setStep('review');
+            }}
+          />
+        </>
       )}
 
       {step === 'camera' && (
@@ -350,6 +376,7 @@ export default function RecordActivityPage(): React.JSX.Element {
           <CameraRecorder
             activity={activity}
             onCaptured={(recording) => {
+              setSource('camera');
               setCaptured(recording);
               setStep('review');
             }}
@@ -391,7 +418,12 @@ export default function RecordActivityPage(): React.JSX.Element {
               setCaptured(null);
               setErrorKey(null);
               setCancelled(false);
-              setStep('camera');
+              // A chosen file goes back to the instructions rather than into the
+              // camera. That screen is the only one carrying the file picker, so
+              // sending a parent who picked the wrong video straight to the
+              // camera would take away the option they had just used - and it
+              // still offers the camera, one tap further on.
+              setStep(source === 'file' ? 'instructions' : 'camera');
             }}
             onSend={() => {
               void send();
