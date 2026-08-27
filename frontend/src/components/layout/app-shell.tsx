@@ -19,17 +19,18 @@ import {
   Trash2,
   Upload,
   Users,
+  Video,
   X,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { LocaleSwitcher } from './locale-switcher';
 import { NotificationBell } from './notification-bell';
 import { Button } from '@/components/ui/button';
-import { isAdmin, useRequireSession, type Role } from '@/lib/auth/session';
+import { useRequireSession, type Role } from '@/lib/auth/session';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
@@ -61,6 +62,16 @@ const CLINICAL_NAV: readonly NavItem[] = [
   { href: '/uploads', labelKey: 'ui.nav.uploads', icon: Upload, roles: ['slp', 'admin'] },
 ];
 
+/**
+ * What a guardian gets instead of a clinical workspace.
+ *
+ * One entry, deliberately: every other destination in this shell answers 403 to
+ * a parent, and a sidebar of links that fail is worse than a short one.
+ */
+const PARENT_NAV: readonly NavItem[] = [
+  { href: '/record', labelKey: 'ui.nav.record', icon: Video, roles: ['parent'] },
+];
+
 const ADMIN_NAV: readonly NavItem[] = [
   { href: '/admin/users', labelKey: 'ui.nav.adminUsers', icon: ShieldCheck, roles: ['admin'] },
   { href: '/admin/audit', labelKey: 'ui.nav.adminAudit', icon: FileClock, roles: ['admin'] },
@@ -88,16 +99,32 @@ export function AppShell({ children }: { children: React.ReactNode }): React.JSX
   }
 
   const role = session.user.role;
-  const clinical = CLINICAL_NAV.filter((item) => item.roles.includes(role));
-  const admin = ADMIN_NAV.filter((item) => item.roles.includes(role));
+
+  // Only sections with something in them are rendered. A parent has no clinical
+  // and no administrative entries, and an empty heading reading "Clinical" tells
+  // a family there is something here for them that they cannot get to.
+  const sections = [
+    { title: t('ui.nav.sectionRecording'), items: PARENT_NAV },
+    { title: t('ui.nav.sectionClinical'), items: CLINICAL_NAV },
+    { title: t('ui.nav.sectionAdmin'), items: ADMIN_NAV },
+  ]
+    .map((section) => ({
+      title: section.title,
+      items: section.items.filter((item) => item.roles.includes(role)),
+    }))
+    .filter((section) => section.items.length > 0);
 
   const nav = (
-    <nav className="flex flex-1 flex-col gap-6 p-4" aria-label={t('ui.nav.sectionClinical')}>
-      <NavSection title={t('ui.nav.sectionClinical')} items={clinical} pathname={pathname} />
-      {isAdmin(role) && admin.length > 0 && (
-        <NavSection title={t('ui.nav.sectionAdmin')} items={admin} pathname={pathname} />
-      )}
-    </nav>
+    <div className="flex flex-1 flex-col gap-6 p-4">
+      {sections.map((section) => (
+        <NavSection
+          key={section.title}
+          title={section.title}
+          items={section.items}
+          pathname={pathname}
+        />
+      ))}
+    </div>
   );
 
   return (
@@ -159,6 +186,9 @@ export function AppShell({ children }: { children: React.ReactNode }): React.JSX
 
           <div className="ml-auto flex items-center gap-2">
             <LocaleSwitcher />
+            {/* The bell stays for a guardian: `/notifications` is guarded by
+                CurrentActorDep in backend/lumasense_api/api/routers/followups.py,
+                so it answers a parent rather than 403-ing. Checked, not assumed. */}
             <NotificationBell />
             <div className="hidden items-center gap-2 border-l pl-3 sm:flex">
               <div className="text-right leading-tight">
@@ -205,6 +235,14 @@ function BrandMark(): React.JSX.Element {
   );
 }
 
+/**
+ * One labelled group of destinations.
+ *
+ * Each group is its own `nav` landmark labelled by its own visible heading,
+ * rather than one landmark labelled "Clinical" containing everything: a parent's
+ * sidebar has no clinical section, and a landmark named after a section that is
+ * not there is a lie to a screen reader.
+ */
 function NavSection({
   title,
   items,
@@ -215,9 +253,13 @@ function NavSection({
   pathname: string;
 }): React.JSX.Element {
   const t = useTranslations();
+  const headingId = useId();
   return (
-    <div>
-      <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+    <nav aria-labelledby={headingId}>
+      <p
+        id={headingId}
+        className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+      >
         {title}
       </p>
       <ul className="space-y-1">
@@ -243,7 +285,7 @@ function NavSection({
           );
         })}
       </ul>
-    </div>
+    </nav>
   );
 }
 

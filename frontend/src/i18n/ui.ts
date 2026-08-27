@@ -42,12 +42,14 @@ const en = {
   'ui.nav.participants': 'Participants',
   'ui.nav.followUps': 'Follow-ups',
   'ui.nav.uploads': 'Uploads',
+  'ui.nav.record': 'Your children',
   'ui.nav.adminUsers': 'Users',
   'ui.nav.adminAudit': 'Audit log',
   'ui.nav.adminRetention': 'Retention',
   'ui.nav.adminSettings': 'Settings',
   'ui.nav.sectionClinical': 'Clinical',
   'ui.nav.sectionAdmin': 'Administration',
+  'ui.nav.sectionRecording': 'Recording',
   'ui.nav.openMenu': 'Open navigation menu',
   'ui.nav.closeMenu': 'Close navigation menu',
 
@@ -381,6 +383,201 @@ const en = {
     'Recordings are never served directly. Playback uses a link that expires, issued one view at a time, and researchers are never issued one.',
   'ui.settings.retentionNote':
     'Withdrawing a participant schedules their recordings for deletion. The record of that deletion is kept afterwards as evidence it happened on time.',
+
+  // --- parent area -----------------------------------------------------------
+  // Everything below is read by a family, often in a second language and
+  // sometimes just after being asked to record something again. Keep it short,
+  // say what happens next, and never imply the parent did something wrong.
+  'ui.parent.childrenTitle': 'Your children',
+  'ui.parent.childrenSubtitle': 'Choose a child to see what still needs recording.',
+  'ui.parent.noChildren':
+    'No child is linked to your account yet. The team at NIEPMD can link one for you.',
+  'ui.parent.loadFailed': 'This could not be loaded just now. Please try again in a moment.',
+  'ui.parent.childCodeLabel': 'Participant code',
+  'ui.parent.childCodeHelp': 'This is the code NIEPMD uses for your child on paper records.',
+  'ui.parent.relationshipLabel': 'You are recorded as',
+  'ui.parent.sessionOpen': 'Ready to record',
+  'ui.parent.sessionTimepoint': '{timepoint} session',
+  'ui.parent.progress': '{recorded} of {total} activities recorded',
+  'ui.parent.needsAgain':
+    '{count, plural, one {# activity needs another recording} other {# activities need another recording}}',
+  'ui.parent.startRecording': 'Start recording',
+  'ui.parent.continueRecording': 'Continue recording',
+  'ui.parent.nothingToRecord': 'Nothing to record right now.',
+  'ui.parent.nextSessionScheduled':
+    'Your clinic will schedule the next session and tell you when it is due.',
+  'ui.parent.withdrawnTitle': 'Withdrawn from the study',
+  'ui.parent.withdrawnBody':
+    'Recording has stopped for this child. Your clinic can explain what happens next.',
+  'ui.parent.privacyTitle': 'Who can see these recordings',
+  'ui.parent.privacyBody':
+    'Only the clinical team looking after your child can watch what you record. Recordings are stored securely and are not shown to anyone else.',
+  'ui.parent.back': 'Your children',
+
+  // --- recording session -----------------------------------------------------
+  // The activity count is always interpolated. It comes from the catalogue, and
+  // hardcoding "five" here would silently go stale if the protocol changes.
+  //
+  // The card states below describe the activity, not the video. A video's own
+  // status label comes from status.video_status.* and the clinic's request for a
+  // new recording is wording.rerecord_message — both live in the catalogue.
+  'ui.record.sessionTitle': 'Activities to record',
+  'ui.record.sessionSubtitle':
+    'There are {total} short activities. You can record them in any order, and stop and come back later.',
+  'ui.record.forChild': 'For {code}',
+  'ui.record.progress': '{recorded} of {total} recorded',
+  'ui.record.progressLabel': 'Recording progress',
+  'ui.record.allDoneTitle': 'All activities recorded',
+  'ui.record.allDoneBody':
+    'Nothing else is needed from you for this session. The clinical team will look at the recordings.',
+  'ui.record.activityNumber': 'Activity {number}',
+  'ui.record.lengthLabel': 'Length',
+  'ui.record.activityTodo': 'Not recorded yet',
+  'ui.record.activityDone': 'Recorded',
+  'ui.record.activityAgain': 'Needs another recording',
+  'ui.record.openActivity': 'Record this activity',
+  'ui.record.sentCannotWatch':
+    'Once a recording is sent it can only be watched by the clinical team.',
+
+  // --- recording steps and instructions --------------------------------------
+  // Only the headings are here. The activity title, the instructions and the
+  // warnings under them are clinical text and come from activity.* instead.
+  'ui.record.stepsLabel': 'Recording steps',
+  'ui.record.stepInstructions': 'What to do',
+  'ui.record.stepRecord': 'Record',
+  'ui.record.stepReview': 'Check',
+  'ui.record.stepSend': 'Send',
+  'ui.record.instructionsTitle': 'What to do',
+  'ui.record.warningsTitle': 'Please remember',
+  'ui.record.mustCaptureTitle': 'What needs to be in the picture',
+  'ui.record.environmentTitle': 'Where to record',
+  'ui.record.begin': 'Open the camera',
+  'ui.record.backToActivities': 'All activities',
+
+  // --- camera ----------------------------------------------------------------
+  'ui.record.cameraPreviewLabel': 'Camera preview',
+  'ui.record.permissionTitle': 'Camera access is needed',
+  'ui.record.permissionBody':
+    'Your browser will ask to use the camera and the microphone. Nothing is recorded until you press start.',
+  'ui.record.permissionAllow': 'Allow the camera',
+  'ui.record.permissionDeniedTitle': 'The camera is blocked',
+  'ui.record.permissionDeniedBody':
+    'Your browser is not letting this page use the camera. Open the site settings in your browser — usually the icon beside the address — allow the camera and the microphone, then reload this page.',
+  'ui.record.noCameraTitle': 'No camera found',
+  'ui.record.noCameraBody':
+    'This device does not seem to have a camera available. A phone or a tablet will work.',
+  'ui.record.cameraBusyTitle': 'The camera is in use',
+  'ui.record.cameraBusyBody': 'Another app is using the camera. Close it and try again.',
+  'ui.record.unsupportedTitle': 'This browser cannot record',
+  'ui.record.unsupportedBody':
+    'Recording needs a newer browser. Please update this browser, or record on a phone.',
+  'ui.record.rotateTitle': 'Turn your phone sideways',
+  'ui.record.rotateBody': 'Hold the phone sideways so the picture is wider than it is tall.',
+  'ui.record.start': 'Start recording',
+  'ui.record.stop': 'Stop recording',
+  'ui.record.recording': 'Recording',
+  'ui.record.elapsed': '{time} recorded',
+  'ui.record.timeRemaining': '{time} left',
+  'ui.record.minimumNotReached': 'Keep going — at least {time} is needed.',
+  'ui.record.liveChecksTitle': 'While you record',
+  'ui.record.lightLabel': 'Light',
+  'ui.record.lightOk': 'Light looks fine',
+  'ui.record.lightLow': 'The picture looks dark',
+  'ui.record.audioLabel': 'Sound',
+  // The recorder measures two different things and only one of them is about
+  // sound. `measurements.hasAudioTrack` is the browser's statement that a usable
+  // microphone track exists, which is all "the microphone is on" claims;
+  // `audioPeakRms` is the loudest analyser window actually heard, and only that
+  // number earns "sound is coming through". These two labels used to make the
+  // second claim on the strength of the first, so a family whose microphone was
+  // capturing nothing audible read the same reassurance as one it was.
+  'ui.record.audioOk': 'The microphone is on',
+  'ui.record.audioHeard': 'Sound is coming through',
+  // Not a failure, and worded so it does not read as one: a child can be quiet,
+  // and a peak below the silence floor — or no window sampled at all — is not
+  // evidence that anything is wrong.
+  'ui.record.audioNotHeard': 'No sound yet — that is fine if the room is quiet',
+  'ui.record.audioMissing': 'The microphone is not on',
+  'ui.record.privacyOnDevice': 'Nothing leaves this device until you send it.',
+
+  // --- review before sending -------------------------------------------------
+  // These label the on-device checks in @lumasense/shared, which are a local
+  // approximation of the pipeline's QC. The pipeline's own outcome labels come
+  // from qc.outcome.*, and what to change about a recording from qc.*.parent_hint.
+  //
+  // "Not checked here" is a real gap, not a failure: the browser cannot look for
+  // a face without shipping a model, so that check only runs after upload.
+  'ui.record.reviewTitle': 'Check your recording',
+  'ui.record.reviewBody':
+    'Watch it back before you send it. If something is not right, you can record it again.',
+  'ui.record.playbackLabel': 'Your recording',
+  'ui.record.checksTitle': 'What was checked here',
+  'ui.record.checkOk': 'Looks fine',
+  'ui.record.checkProblem': 'Needs a change',
+  'ui.record.checkAdvisory': 'Worth a look',
+  'ui.record.checkSkipped': 'Not checked here',
+  'ui.record.checksAfterUploadTitle': 'Checked after you send it',
+  'ui.record.checksAfterUploadBody':
+    'Some checks only run once the recording reaches NIEPMD; this page cannot do them here. If one of them finds something, your clinic will ask for a new recording.',
+  'ui.record.blockedTitle': 'Please record this one again before sending',
+  'ui.record.blockedBody':
+    'Something in this recording would stop the team using it. The note below says what to change.',
+  'ui.record.advisoryTitle': 'You can send this recording',
+  'ui.record.advisoryBody':
+    'The notes below are things that would make the next recording clearer.',
+  'ui.record.keep': 'Keep this one',
+  'ui.record.recordAgain': 'Record again',
+  'ui.record.recordAgainHint':
+    'Recording again replaces what you just recorded. Nothing has been sent yet.',
+  'ui.record.upload': 'Send recording',
+
+  // --- sending ---------------------------------------------------------------
+  // A recording is up to ~90 MB on a home connection, so every state here is one
+  // a parent will actually sit and watch.
+  'ui.record.uploading': 'Sending…',
+  'ui.record.uploadingPercent': 'Sending — {percent}%',
+  'ui.record.uploadingBody': 'Please keep this page open until it finishes.',
+  'ui.record.uploadProgressLabel': 'Upload progress',
+  'ui.record.uploadCancel': 'Stop sending',
+  'ui.record.uploadCancelled': 'Sending was stopped. Nothing was sent.',
+  'ui.record.uploadDoneTitle': 'Recording sent',
+  'ui.record.uploadDoneBody':
+    'It has reached NIEPMD. The team will check it and tell you if anything more is needed.',
+  'ui.record.uploadFailedTitle': 'The recording did not go through',
+  // The three fallbacks, in the order `uploadErrorMessageKey` reaches them, and
+  // each says only what was established: no response came back, NIEPMD's side
+  // failed on bytes that did arrive, or this build cannot name the refusal. The
+  // third used to be the first, so a parent whose recording had been refused
+  // outright was told their connection had dropped.
+  'ui.record.uploadFailedBody':
+    'This usually means the connection dropped. Your recording is still here — please try sending it again.',
+  'ui.record.uploadServerProblem':
+    'The recording reached NIEPMD, but their system could not take it just now. Your recording is still here — please wait a minute and try sending it again.',
+  // Shown with no retry button: nothing here has been established well enough to
+  // promise a second attempt would go any differently.
+  'ui.record.uploadUnclear':
+    'The recording could not be sent, and this page cannot tell why. Trying again is unlikely to help. Please tell your clinic what happened — they will tell you what to do next.',
+  'ui.record.uploadRetry': 'Try sending again',
+  'ui.record.uploadTooLarge':
+    'This recording is too large to send. A shorter recording, or a lower camera quality, will go through.',
+  'ui.record.uploadUnsupported':
+    'This device recorded in a format that cannot be accepted. Please record on a phone instead.',
+  // Shown with no retry button, so it has to carry the whole answer: what went
+  // wrong, that waiting or tapping again will not change it, and who to ask.
+  'ui.record.uploadDeviceCannotSend':
+    'This device cannot send recordings to NIEPMD. Trying again will not help. Please tell your clinic — they will arrange another way to record this activity.',
+  'ui.record.uploadAlreadySent':
+    'This activity has already been sent. Nothing was changed — you can go back to the activities and record another one.',
+  'ui.record.uploadWithdrawn':
+    'Recording has stopped for this child, so nothing can be sent. Your clinic can tell you more.',
+  'ui.record.uploadEmpty': 'Nothing was recorded. Please record the activity again.',
+  'ui.record.uploadNotFound': 'This recording could not be found. Please start the activity again.',
+  'ui.record.offline':
+    'You are not connected. The recording stays on this page until you are back online.',
+  'ui.record.leaveWarning':
+    'Your recording has not been sent yet. If you leave now it will be lost.',
+  'ui.record.nextActivity': 'Next activity',
+  'ui.record.doneForNow': 'Back to the activities',
 } as const;
 
 const ta: Record<keyof typeof en, string> = {
@@ -411,12 +608,14 @@ const ta: Record<keyof typeof en, string> = {
   'ui.nav.participants': 'பங்கேற்பாளர்கள்',
   'ui.nav.followUps': 'தொடர் மதிப்பீடுகள்',
   'ui.nav.uploads': 'பதிவேற்றங்கள்',
+  'ui.nav.record': 'உங்கள் குழந்தைகள்',
   'ui.nav.adminUsers': 'பயனர்கள்',
   'ui.nav.adminAudit': 'தணிக்கைப் பதிவு',
   'ui.nav.adminRetention': 'தரவு வைத்திருத்தல்',
   'ui.nav.adminSettings': 'அமைப்புகள்',
   'ui.nav.sectionClinical': 'மருத்துவம்',
   'ui.nav.sectionAdmin': 'நிர்வாகம்',
+  'ui.nav.sectionRecording': 'பதிவுசெய்தல்',
   'ui.nav.openMenu': 'வழிசெலுத்தல் பட்டியைத் திற',
   'ui.nav.closeMenu': 'வழிசெலுத்தல் பட்டியை மூடு',
 
@@ -749,6 +948,166 @@ const ta: Record<keyof typeof en, string> = {
     'பதிவுகள் நேரடியாக வழங்கப்படுவதில்லை. காலாவதியாகும் இணைப்பு ஒவ்வொரு பார்வைக்கும் தனித்தனியாக வழங்கப்படுகிறது; ஆய்வாளர்களுக்கு ஒருபோதும் வழங்கப்படுவதில்லை.',
   'ui.settings.retentionNote':
     'ஒரு பங்கேற்பாளரை விலக்கும்போது அவரது பதிவுகள் நீக்கத் திட்டமிடப்படும். அது உரிய நேரத்தில் நிகழ்ந்ததற்கான சான்றாக அப்பதிவு பின்னரும் வைக்கப்படும்.',
+
+  // --- parent area -----------------------------------------------------------
+  'ui.parent.childrenTitle': 'உங்கள் குழந்தைகள்',
+  'ui.parent.childrenSubtitle':
+    'இன்னும் எதைப் பதிவுசெய்ய வேண்டும் என்று பார்க்க ஒரு குழந்தையைத் தேர்ந்தெடுக்கவும்.',
+  'ui.parent.noChildren':
+    'உங்கள் கணக்குடன் இன்னும் எந்தக் குழந்தையும் இணைக்கப்படவில்லை. NIEPMD குழு உங்களுக்காக இணைத்துத் தரும்.',
+  'ui.parent.loadFailed':
+    'இதை இப்போது ஏற்ற இயலவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
+  'ui.parent.childCodeLabel': 'பங்கேற்பாளர் குறியீடு',
+  'ui.parent.childCodeHelp':
+    'காகிதப் பதிவுகளில் உங்கள் குழந்தைக்கு NIEPMD பயன்படுத்தும் குறியீடு இது.',
+  'ui.parent.relationshipLabel': 'நீங்கள் பதிவாகியுள்ள உறவு',
+  'ui.parent.sessionOpen': 'பதிவுசெய்யத் தயார்',
+  'ui.parent.sessionTimepoint': '{timepoint} அமர்வு',
+  'ui.parent.progress': '{total} செயல்பாடுகளில் {recorded} பதிவுசெய்யப்பட்டுள்ளன',
+  'ui.parent.needsAgain':
+    '{count, plural, one {# செயல்பாட்டை மீண்டும் பதிவுசெய்ய வேண்டும்} other {# செயல்பாடுகளை மீண்டும் பதிவுசெய்ய வேண்டும்}}',
+  'ui.parent.startRecording': 'பதிவுசெய்யத் தொடங்கு',
+  'ui.parent.continueRecording': 'பதிவைத் தொடர்க',
+  'ui.parent.nothingToRecord': 'இப்போது பதிவுசெய்ய எதுவும் இல்லை.',
+  'ui.parent.nextSessionScheduled':
+    'அடுத்த அமர்வை உங்கள் மருத்துவமனை திட்டமிட்டு, நாள் நெருங்கும்போது உங்களுக்குத் தெரிவிக்கும்.',
+  'ui.parent.withdrawnTitle': 'ஆய்விலிருந்து விலகியுள்ளது',
+  'ui.parent.withdrawnBody':
+    'இந்தக் குழந்தைக்குப் பதிவுசெய்தல் நிறுத்தப்பட்டுள்ளது. அடுத்து என்ன நடக்கும் என்பதை உங்கள் மருத்துவக் குழு விளக்கும்.',
+  'ui.parent.privacyTitle': 'இந்தப் பதிவுகளை யார் பார்க்க முடியும்',
+  'ui.parent.privacyBody':
+    'நீங்கள் பதிவுசெய்வதை உங்கள் குழந்தையைக் கவனிக்கும் மருத்துவக் குழு மட்டுமே பார்க்க முடியும். பதிவுகள் பாதுகாப்பாகச் சேமிக்கப்படுகின்றன, வேறு யாருக்கும் காட்டப்படுவதில்லை.',
+  'ui.parent.back': 'உங்கள் குழந்தைகள்',
+
+  // --- recording session -----------------------------------------------------
+  'ui.record.sessionTitle': 'பதிவுசெய்ய வேண்டிய செயல்பாடுகள்',
+  'ui.record.sessionSubtitle':
+    '{total} சிறிய செயல்பாடுகள் உள்ளன. எந்த வரிசையிலும் பதிவுசெய்யலாம்; இடையில் நிறுத்திவிட்டுப் பின்னர் தொடரலாம்.',
+  'ui.record.forChild': '{code} க்காக',
+  'ui.record.progress': '{total} இல் {recorded} பதிவுசெய்யப்பட்டுள்ளன',
+  'ui.record.progressLabel': 'பதிவின் முன்னேற்றம்',
+  'ui.record.allDoneTitle': 'அனைத்துச் செயல்பாடுகளும் பதிவுசெய்யப்பட்டன',
+  'ui.record.allDoneBody':
+    'இந்த அமர்வுக்கு உங்களிடமிருந்து வேறு எதுவும் தேவையில்லை. மருத்துவக் குழு பதிவுகளைப் பார்க்கும்.',
+  'ui.record.activityNumber': 'செயல்பாடு {number}',
+  'ui.record.lengthLabel': 'கால அளவு',
+  'ui.record.activityTodo': 'இன்னும் பதிவுசெய்யப்படவில்லை',
+  'ui.record.activityDone': 'பதிவுசெய்யப்பட்டது',
+  'ui.record.activityAgain': 'மீண்டும் ஒரு பதிவு தேவை',
+  'ui.record.openActivity': 'இந்தச் செயல்பாட்டைப் பதிவுசெய்க',
+  'ui.record.sentCannotWatch': 'அனுப்பப்பட்ட பதிவை மருத்துவக் குழு மட்டுமே பார்க்க முடியும்.',
+
+  // --- recording steps and instructions --------------------------------------
+  'ui.record.stepsLabel': 'பதிவின் படிகள்',
+  'ui.record.stepInstructions': 'என்ன செய்ய வேண்டும்',
+  'ui.record.stepRecord': 'பதிவுசெய்க',
+  'ui.record.stepReview': 'சரிபார்க்க',
+  'ui.record.stepSend': 'அனுப்பு',
+  'ui.record.instructionsTitle': 'என்ன செய்ய வேண்டும்',
+  'ui.record.warningsTitle': 'நினைவில் கொள்ளவும்',
+  'ui.record.mustCaptureTitle': 'படத்தில் இருக்க வேண்டியவை',
+  'ui.record.environmentTitle': 'எங்கே பதிவுசெய்வது',
+  'ui.record.begin': 'கேமராவைத் திற',
+  'ui.record.backToActivities': 'அனைத்துச் செயல்பாடுகள்',
+
+  // --- camera ----------------------------------------------------------------
+  'ui.record.cameraPreviewLabel': 'கேமரா முன்னோட்டம்',
+  'ui.record.permissionTitle': 'கேமரா அனுமதி தேவை',
+  'ui.record.permissionBody':
+    'கேமராவையும் ஒலிவாங்கியையும் பயன்படுத்த உங்கள் உலாவி அனுமதி கேட்கும். நீங்கள் தொடங்கு என்பதை அழுத்தும் வரை எதுவும் பதிவாகாது.',
+  'ui.record.permissionAllow': 'கேமராவை அனுமதிக்க',
+  'ui.record.permissionDeniedTitle': 'கேமரா தடுக்கப்பட்டுள்ளது',
+  'ui.record.permissionDeniedBody':
+    'இந்தப் பக்கம் கேமராவைப் பயன்படுத்த உங்கள் உலாவி அனுமதிக்கவில்லை. உலாவியில் தள அமைப்புகளைத் திறந்து — பொதுவாக முகவரிக்கு அருகிலுள்ள சின்னம் — கேமராவுக்கும் ஒலிவாங்கிக்கும் அனுமதி அளித்து, இந்தப் பக்கத்தை மீண்டும் ஏற்றவும்.',
+  'ui.record.noCameraTitle': 'கேமரா கிடைக்கவில்லை',
+  'ui.record.noCameraBody':
+    'இந்தச் சாதனத்தில் கேமரா இருப்பதாகத் தெரியவில்லை. கைபேசி அல்லது டேப்லெட்டில் பதிவுசெய்யலாம்.',
+  'ui.record.cameraBusyTitle': 'கேமரா பயன்பாட்டில் உள்ளது',
+  'ui.record.cameraBusyBody':
+    'வேறொரு செயலி கேமராவைப் பயன்படுத்துகிறது. அதை மூடிவிட்டு மீண்டும் முயற்சிக்கவும்.',
+  'ui.record.unsupportedTitle': 'இந்த உலாவியில் பதிவுசெய்ய இயலாது',
+  'ui.record.unsupportedBody':
+    'பதிவுசெய்ய புதிய உலாவி தேவை. உலாவியைப் புதுப்பிக்கவும், அல்லது கைபேசியில் பதிவுசெய்யவும்.',
+  'ui.record.rotateTitle': 'கைபேசியைக் குறுக்காகப் பிடிக்கவும்',
+  'ui.record.rotateBody': 'படம் உயரத்தைவிட அகலமாக இருக்குமாறு கைபேசியைக் குறுக்காகப் பிடிக்கவும்.',
+  'ui.record.start': 'பதிவைத் தொடங்கு',
+  'ui.record.stop': 'பதிவை நிறுத்து',
+  'ui.record.recording': 'பதிவாகிறது',
+  'ui.record.elapsed': '{time} பதிவாகியுள்ளது',
+  'ui.record.timeRemaining': 'இன்னும் {time}',
+  'ui.record.minimumNotReached': 'தொடரவும் — குறைந்தது {time} தேவை.',
+  'ui.record.liveChecksTitle': 'பதிவின்போது',
+  'ui.record.lightLabel': 'வெளிச்சம்',
+  'ui.record.lightOk': 'வெளிச்சம் நன்றாக உள்ளது',
+  'ui.record.lightLow': 'படம் இருட்டாகத் தெரிகிறது',
+  'ui.record.audioLabel': 'ஒலி',
+  'ui.record.audioOk': 'ஒலிவாங்கி இயங்குகிறது',
+  'ui.record.audioHeard': 'ஒலி பதிவாகிறது',
+  'ui.record.audioNotHeard': 'இதுவரை ஒலி எதுவும் இல்லை — அறை அமைதியாக இருந்தால் இது சரிதான்',
+  'ui.record.audioMissing': 'ஒலிவாங்கி இயங்கவில்லை',
+  'ui.record.privacyOnDevice':
+    'நீங்கள் அனுப்பும் வரை எதுவும் இந்தச் சாதனத்தை விட்டு வெளியே செல்லாது.',
+
+  // --- review before sending -------------------------------------------------
+  'ui.record.reviewTitle': 'உங்கள் பதிவைச் சரிபார்க்கவும்',
+  'ui.record.reviewBody':
+    'அனுப்பும் முன் ஒருமுறை பார்த்துக்கொள்ளுங்கள். ஏதேனும் சரியில்லை என்றால் மீண்டும் பதிவுசெய்யலாம்.',
+  'ui.record.playbackLabel': 'உங்கள் பதிவு',
+  'ui.record.checksTitle': 'இங்கு சரிபார்க்கப்பட்டவை',
+  'ui.record.checkOk': 'நன்றாக உள்ளது',
+  'ui.record.checkProblem': 'மாற்றம் தேவை',
+  'ui.record.checkAdvisory': 'கவனிக்கத்தக்கது',
+  'ui.record.checkSkipped': 'இங்கு சரிபார்க்கப்படவில்லை',
+  'ui.record.checksAfterUploadTitle': 'அனுப்பிய பிறகு சரிபார்க்கப்படுபவை',
+  'ui.record.checksAfterUploadBody':
+    'சில சோதனைகள் பதிவு NIEPMD ஐ அடைந்த பிறகுதான் நடக்கும்; அவற்றை இந்தப் பக்கத்தால் இங்கே செய்ய இயலாது. அவற்றில் ஏதேனும் ஒன்றில் சிக்கல் தென்பட்டால், புதிய பதிவு ஒன்றை உங்கள் மருத்துவக் குழு கேட்கும்.',
+  'ui.record.blockedTitle': 'அனுப்பும் முன் இதை மீண்டும் பதிவுசெய்யவும்',
+  'ui.record.blockedBody':
+    'இந்தப் பதிவில் உள்ள ஒன்று, குழு இதைப் பயன்படுத்துவதைத் தடுக்கும். என்ன மாற்ற வேண்டும் என்பது கீழே உள்ளது.',
+  'ui.record.advisoryTitle': 'இந்தப் பதிவை அனுப்பலாம்',
+  'ui.record.advisoryBody': 'அடுத்த பதிவு இன்னும் தெளிவாக இருக்க உதவும் குறிப்புகள் கீழே உள்ளன.',
+  'ui.record.keep': 'இதை வைத்துக்கொள்',
+  'ui.record.recordAgain': 'மீண்டும் பதிவுசெய்க',
+  'ui.record.recordAgainHint':
+    'மீண்டும் பதிவுசெய்தால் இப்போது பதிவுசெய்தது மாற்றப்படும். இதுவரை எதுவும் அனுப்பப்படவில்லை.',
+  'ui.record.upload': 'பதிவை அனுப்பு',
+
+  // --- sending ---------------------------------------------------------------
+  'ui.record.uploading': 'அனுப்புகிறது…',
+  'ui.record.uploadingPercent': 'அனுப்புகிறது — {percent}%',
+  'ui.record.uploadingBody': 'முடியும் வரை இந்தப் பக்கத்தைத் திறந்தே வைத்திருக்கவும்.',
+  'ui.record.uploadProgressLabel': 'அனுப்பும் முன்னேற்றம்',
+  'ui.record.uploadCancel': 'அனுப்புவதை நிறுத்து',
+  'ui.record.uploadCancelled': 'அனுப்புவது நிறுத்தப்பட்டது. எதுவும் அனுப்பப்படவில்லை.',
+  'ui.record.uploadDoneTitle': 'பதிவு அனுப்பப்பட்டது',
+  'ui.record.uploadDoneBody':
+    'இது NIEPMD ஐ அடைந்துவிட்டது. குழு இதைச் சரிபார்த்து, மேலும் ஏதேனும் தேவைப்பட்டால் உங்களுக்குத் தெரிவிக்கும்.',
+  'ui.record.uploadFailedTitle': 'பதிவு சென்று சேரவில்லை',
+  'ui.record.uploadFailedBody':
+    'பொதுவாக இணைப்பு துண்டிக்கப்பட்டதே இதற்குக் காரணம். உங்கள் பதிவு இங்கேயே உள்ளது — மீண்டும் அனுப்ப முயற்சிக்கவும்.',
+  'ui.record.uploadServerProblem':
+    'பதிவு NIEPMD ஐ அடைந்தது, ஆனால் அவர்களது அமைப்பால் இப்போது அதை ஏற்க இயலவில்லை. உங்கள் பதிவு இங்கேயே உள்ளது — ஒரு நிமிடம் கழித்து மீண்டும் அனுப்ப முயற்சிக்கவும்.',
+  'ui.record.uploadUnclear':
+    'பதிவை அனுப்ப இயலவில்லை; ஏன் என்பதை இந்தப் பக்கத்தால் கூற இயலாது. மீண்டும் முயற்சிப்பதால் பயன் இருக்க வாய்ப்பில்லை. நடந்ததை உங்கள் மருத்துவக் குழுவிடம் தெரிவிக்கவும் — அடுத்து என்ன செய்வது என்பதை அவர்கள் கூறுவார்கள்.',
+  'ui.record.uploadRetry': 'மீண்டும் அனுப்ப முயற்சிக்க',
+  'ui.record.uploadTooLarge':
+    'இந்தப் பதிவு அனுப்ப முடியாத அளவு பெரியது. குறைவான கால அளவு அல்லது குறைந்த கேமரா தரம் கொண்ட பதிவு சென்று சேரும்.',
+  'ui.record.uploadUnsupported':
+    'இந்தச் சாதனம் ஏற்க இயலாத வடிவத்தில் பதிவுசெய்துள்ளது. கைபேசியில் பதிவுசெய்யவும்.',
+  'ui.record.uploadDeviceCannotSend':
+    'இந்தச் சாதனத்தால் NIEPMD க்குப் பதிவுகளை அனுப்ப இயலாது. மீண்டும் முயற்சிப்பதால் பயனில்லை. உங்கள் மருத்துவக் குழுவிடம் தெரிவிக்கவும் — இந்தச் செயல்பாட்டைப் பதிவுசெய்ய அவர்கள் வேறு வழி ஏற்பாடு செய்வார்கள்.',
+  'ui.record.uploadAlreadySent':
+    'இந்தச் செயல்பாடு ஏற்கனவே அனுப்பப்பட்டுவிட்டது. எதுவும் மாற்றப்படவில்லை — செயல்பாடுகளுக்குத் திரும்பி வேறு ஒன்றைப் பதிவுசெய்யலாம்.',
+  'ui.record.uploadWithdrawn':
+    'இந்தக் குழந்தைக்குப் பதிவுசெய்தல் நிறுத்தப்பட்டுள்ளது, எனவே எதையும் அனுப்ப இயலாது. மேலும் விவரங்களை உங்கள் மருத்துவக் குழு கூறும்.',
+  'ui.record.uploadEmpty': 'எதுவும் பதிவாகவில்லை. செயல்பாட்டை மீண்டும் பதிவுசெய்யவும்.',
+  'ui.record.uploadNotFound': 'இந்தப் பதிவைக் காண இயலவில்லை. செயல்பாட்டை மீண்டும் தொடங்கவும்.',
+  'ui.record.offline':
+    'நீங்கள் இணையத்தில் இல்லை. இணைப்பு திரும்பும் வரை பதிவு இந்தப் பக்கத்திலேயே இருக்கும்.',
+  'ui.record.leaveWarning':
+    'உங்கள் பதிவு இன்னும் அனுப்பப்படவில்லை. இப்போது வெளியேறினால் அது இழக்கப்படும்.',
+  'ui.record.nextActivity': 'அடுத்த செயல்பாடு',
+  'ui.record.doneForNow': 'செயல்பாடுகளுக்குத் திரும்பு',
 };
 
 /** UI chrome messages, keyed by locale. */

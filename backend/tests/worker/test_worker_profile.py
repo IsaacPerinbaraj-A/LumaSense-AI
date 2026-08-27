@@ -83,6 +83,30 @@ def test_profiling_waits_for_the_rest_of_the_session(
     assert db.scalars(select(ProfileResult)).all() == []
 
 
+def test_a_reserved_slot_nobody_filled_does_not_block_profiling(
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An abandoned upload must not hold a session open forever.
+
+    ``create_upload`` writes the row with status UPLOADED before a single byte
+    arrives, so a family who opened an activity and walked away leaves a slot
+    that looks identical to one still being processed. Counting it as in flight
+    means the profile waits for a recording that will never come, and the
+    session is never profiled at all.
+    """
+    participant = make_participant(db)
+    recording_session = make_session(db, participant)
+    _analyse(db, recording_session, monkeypatch)
+    # Reserved and abandoned: a key, no bytes.
+    make_video(db, recording_session, activity=Activity.A3, uploaded=False)
+
+    outcome = profile_step.run_profile(db, recording_session.videos[0].id)
+
+    assert outcome.status is not JobStatus.CANCELLED, outcome.detail
+    assert db.scalars(select(ProfileResult)).all() != []
+
+
 def test_a_complete_session_is_profiled(
     db: Session,
     monkeypatch: pytest.MonkeyPatch,

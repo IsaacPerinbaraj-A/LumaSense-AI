@@ -11,7 +11,8 @@
 import { CAPABILITY_FLAG_KEYS, DOMAIN_KEYS, TIMEPOINT_KEYS } from '@lumasense/shared';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 
-import { PARTICIPANTS, USERS } from './fixtures/dataset';
+import { PARTICIPANTS } from './fixtures/dataset';
+import { currentUser } from './token-store';
 import type { DomainKey, TimepointKey } from '@lumasense/shared';
 import type {
   DomainEvidenceInfo,
@@ -27,13 +28,11 @@ const BASE = '*/api/v1';
 const CLINICAL_ROLES = new Set(['slp', 'admin', 'researcher']);
 const WRITE_ROLES = new Set(['slp', 'admin']);
 
-/** Resolve the caller from the bearer token, as the real API does. */
-function currentUser(request: Request): (typeof USERS)[number] | null {
-  const header = request.headers.get('authorization');
-  if (!header?.startsWith('Bearer ')) return null;
-  const id = header.slice(7).split('-').slice(2, -1).join('-');
-  return USERS.find((user) => header.includes(user.id) || user.id === id) ?? null;
-}
+// Identity comes from the shared token store, not from pattern-matching the
+// header. The local version here recognised a caller by finding their user id
+// anywhere inside the Authorization value, so a token `POST /auth/logout` had
+// already revoked still opened every clinical route — signing out worked in one
+// half of the mock API and did nothing in this half.
 
 function unauthorised(): HttpResponse {
   return HttpResponse.json({ detail: 'not_authenticated' }, { status: 401 });
@@ -319,6 +318,10 @@ export const clinicalHandlers: readonly HttpHandler[] = [
   http.get(`${BASE}/participants/:code/masking/explanation`, ({ request, params }) => {
     const user = currentUser(request);
     if (user === null) return unauthorised();
+    // The same guard its sibling above carries. ratings.py:366 is ClinicalDep,
+    // so a parent is 403 there; without this the mock handed a guardian another
+    // family's masking prose, and the web tests would never have noticed.
+    if (!CLINICAL_ROLES.has(user.role)) return forbidden();
 
     const detail = PARTICIPANTS.get(String(params['code']).toUpperCase());
     const flags = detail?.baseline?.capability_flags;

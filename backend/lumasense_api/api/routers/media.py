@@ -10,19 +10,28 @@ dependency, so the route cannot forget it.
 in a list, and every issue is audited — because a URL that outlives its
 signature is a link to a child's face sitting in a log.
 
-**The API never touches video bytes.** Uploads go to the tus sidecar, which
-resumes a dropped mobile connection instead of restarting a 90 MB transfer.
-This service creates the row, reserves the key, and records what arrived.
+**Video bytes pass through this service only where they must.** Uploads go to
+the tus sidecar where one is deployed *and the client can speak to it*, because
+it resumes a dropped mobile connection instead of restarting a 90 MB transfer.
+The client says which it is: a deployment serves the mobile app and the browser
+recorder from the same stack, and only the caller knows whether it ships a tus
+implementation. Where it does not, or where there is no sidecar,
+``PUT /uploads/{id}/content`` accepts the bytes here, streamed to a temporary
+file that is removed on every path. Playback never passes through at all.
 """
 
 from __future__ import annotations
 
+import hashlib
+import tempfile
 import uuid
 from datetime import UTC, date, datetime
-from typing import Annotated
+from pathlib import Path
+from typing import Annotated, Literal
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Header, Request, status
+from anyio import to_thread
+from fastapi import APIRouter, Header, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -62,10 +71,29 @@ from lumasense_api.schemas.media import RecordingSession as SessionSchema
 from lumasense_api.services import audit
 from lumasense_api.settings import get_settings
 from lumasense_api.storage import UPLOAD_URL_TTL, expiry, get_storage, object_key
-from lumasense_shared import Activity, NotificationType, VideoStatus
+from lumasense_shared import Activity, NotificationType, ParticipantStatus, VideoStatus
 from lumasense_shared.generated.constants import AuditAction
 
 router = APIRouter(tags=["media"])
+
+#: What the direct-upload route accepts, and the suffix each is stored under.
+#: MP4 is what the mobile app produces and WebM is what a browser's MediaRecorder
+#: produces; anything else is either a client bug or an attempt to park something
+#: that is not a recording in a bucket nobody inspects.
+#:
+#: The suffix is not cosmetic: ``media_files.serve_media`` picks the Content-Type
+#: from the stored key's suffix and sends ``nosniff``, so a WebM filed under
+#: ``.mp4`` is served as ``video/mp4`` and a clinician's player refuses it.
+DIRECT_UPLOAD_SUFFIXES = {"video/mp4": ".mp4", "video/webm": ".webm"}
+
+#: Derived rather than written out twice: a media type this route accepts but has
+#: no suffix for would be stored under a key that cannot be served back.
+DIRECT_UPLOAD_CONTENT_TYPES = frozenset(DIRECT_UPLOAD_SUFFIXES)
+
+#: Prefix on the temporary file a direct upload is streamed through. Named so
+#: that anything left behind is identifiable as ours in the system temporary
+#: directory — and so a test can assert nothing is.
+TEMP_UPLOAD_PREFIX = "lumasense-upload-"
 
 
 async def _load_participant(session: AsyncSession, code: str) -> Participant:
@@ -122,6 +150,46 @@ async def _load_video(session: AsyncSession, video_id: str) -> tuple[Video, str]
     if row is None:
         raise ApiError(status_code=404, detail="video_not_found")
     return row[0], row[1]
+
+
+async def _load_upload_target(
+    session: AsyncSession, video_id: str
+) -> tuple[Video, RecordingSession, Participant]:
+    """Load a reserved slot together with the session and child it belongs to.
+
+    Separate from :func:`_load_video` because accepting bytes needs more than
+    the participant code: the guardian check needs the participant's id, the
+    withdrawal check needs their status, and rebuilding a missing object key
+    needs the session's timepoint.
+
+    Args:
+        session: database session.
+        video_id: the video's id.
+
+    Returns:
+        The video, its recording session, and the participant.
+
+    Raises:
+        ApiError: 404 if the id is malformed or unknown — the same response
+            either way, so a caller probing with nonsense learns nothing.
+    """
+    try:
+        parsed = uuid.UUID(video_id)
+    except ValueError as error:
+        raise ApiError(status_code=404, detail="video_not_found") from error
+
+    row = (
+        await session.execute(
+            sa.select(Video, RecordingSession, Participant)
+            .join(RecordingSession, RecordingSession.id == Video.session_id)
+            .join(Participant, Participant.id == RecordingSession.participant_id)
+            .where(Video.id == parsed)
+            .options(selectinload(Video.qc_result))
+        )
+    ).one_or_none()
+    if row is None:
+        raise ApiError(status_code=404, detail="video_not_found")
+    return row[0], row[1], row[2]
 
 
 def _video_summary(video: Video) -> VideoSummary:
@@ -268,6 +336,7 @@ async def create_upload(
     activity: Activity,
     actor: RecordingDep,
     session: SessionDep,
+    transport: Literal["tus", "direct"] = "tus",
 ) -> UploadTicket:
     """Reserve a slot for one activity recording.
 
@@ -280,13 +349,18 @@ async def create_upload(
         activity: which activity, a1-a5.
         actor: the authenticated caller - staff, or the child's guardian.
         session: database session.
+        transport: what the caller can actually speak. Defaults to ``tus``, so
+            the mobile app keeps the resumable route it already uses without
+            sending anything new.
 
     Returns:
-        Where to upload, and the metadata tusd echoes back.
+        Where to upload, which protocol that endpoint speaks, and the metadata
+        tusd echoes back.
 
     Raises:
-        ApiError: 404 if the session is unknown, or if a parent is not this
-            child's guardian.
+        ApiError: 404 if the session is unknown, malformed, or belongs to
+            another family — one code for all three, since answering the last
+            one differently would confirm the session exists.
     """
     try:
         parsed = uuid.UUID(session_id)
@@ -306,7 +380,15 @@ async def create_upload(
 
     # After the row is found, not before: the guardian check needs the
     # participant id, and an unknown session is a 404 for everyone anyway.
-    await assert_may_reach_participant(session, actor, recording.participant_id)
+    try:
+        await assert_may_reach_participant(session, actor, recording.participant_id)
+    except ApiError as error:
+        # The helper refuses with `participant_not_found`, which is right where a
+        # path names a participant. Here it names a session, and telling a caller
+        # who probed a session id that the *participant* was not found would
+        # confirm the session exists and belongs to another family. One code,
+        # either way.
+        raise ApiError(status_code=404, detail="session_not_found") from error
 
     video = Video(
         id=uuid.uuid4(),
@@ -321,15 +403,180 @@ async def create_upload(
     await session.flush()
 
     settings = get_settings()
+    endpoint: str
+    mode: Literal["tus", "direct"]
+    if transport == "tus" and settings.tus_endpoint:
+        endpoint, mode = settings.tus_endpoint, "tus"
+    else:
+        # Either the caller cannot speak tus or there is no sidecar to speak it
+        # to, and both end here. The caller is asked because the server cannot
+        # infer client capability from its own configuration: one deployment
+        # serves the mobile app and the browser recorder from the same stack, and
+        # a browser ships no tus implementation — handed a tus endpoint it can
+        # never upload a byte.
+        #
+        # The path is relative to the API base — no scheme, no prefix — because
+        # the same value has to work behind nginx, against the dev server and
+        # under MSW, and an absolute URL would need a second base-URL setting to
+        # be right in all three.
+        endpoint, mode = f"/uploads/{video.id}/content", "direct"
+
     return UploadTicket(
         video_id=str(video.id),
         activity=activity,
-        upload_endpoint=settings.tus_endpoint,
+        upload_endpoint=endpoint,
+        upload_mode=mode,
         # tusd echoes these back on completion so the hook can find the row
         # without trusting anything the client says about which video it is.
         upload_metadata={"video_id": str(video.id), "object_key": video.object_key},
         expires_at=expiry(UPLOAD_URL_TTL),
     )
+
+
+@router.put("/uploads/{video_id}/content", response_model=VideoSummary)
+async def upload_content(
+    video_id: str,
+    actor: RecordingDep,
+    request: Request,
+    session: SessionDep,
+    duration_s: Annotated[float, Query(gt=0)],
+    width: Annotated[int, Query(gt=0, le=100_000)],
+    height: Annotated[int, Query(gt=0, le=100_000)],
+    fps: Annotated[float | None, Query(gt=0)] = None,
+    content_type: Annotated[str | None, Header()] = None,
+) -> VideoSummary:
+    """Accept the bytes of one recording into a slot already reserved for it.
+
+    The counterpart to :func:`tus_hook` for deployments with no tusd sidecar,
+    and it writes exactly the same columns — a recording must look identical
+    afterwards whichever route carried it, or every consumer downstream needs to
+    know which one was used.
+
+    The body is streamed to a temporary file a chunk at a time and hashed on the
+    way through. A recording is up to ~90 MB and several families may upload at
+    once, so it is never held in memory as a whole, and the size cap is applied
+    to the running total rather than to a trusted ``Content-Length``.
+
+    Args:
+        video_id: the reserved slot, from the upload ticket.
+        actor: the authenticated caller - staff, or the child's guardian.
+        request: the incoming request; its body is the recording.
+        session: database session.
+        duration_s: length the client measured.
+        width: frame width the client measured.
+        height: frame height the client measured.
+        fps: frame rate the client measured, omitted where it could not measure
+            one. Omitted leaves the column NULL.
+        content_type: the body's media type.
+
+    Returns:
+        The updated recording, now awaiting quality control.
+
+    Raises:
+        ApiError: 404 if the slot is unknown, malformed, or belongs to another
+            family — never 403, which would confirm the recording exists; 409 if
+            the participant has withdrawn or bytes have already arrived; 413 if
+            the body exceeds the configured cap; 415 for a media type that is
+            not a recording; 400 for an empty body.
+    """
+    # Cheapest check first, and it needs no database round trip. It discloses
+    # nothing either way: the answer is the same for a slot that exists and one
+    # that does not.
+    media_type = (content_type or "").split(";", 1)[0].strip().lower()
+    if media_type not in DIRECT_UPLOAD_CONTENT_TYPES:
+        raise ApiError(status_code=415, detail="unsupported_media_type")
+
+    video, recording, participant = await _load_upload_target(session, video_id)
+    try:
+        await assert_may_reach_participant(session, actor, participant.id)
+    except ApiError as error:
+        # The helper refuses with `participant_not_found`, which is right where a
+        # path names a participant. Here it names a video, and telling a caller
+        # who probed a video id that the *participant* was not found would
+        # confirm the id belongs to a real recording. One code, either way.
+        raise ApiError(status_code=404, detail="video_not_found") from error
+
+    if participant.status is ParticipantStatus.WITHDRAWN:
+        raise ApiError(status_code=409, detail="participant_withdrawn")
+
+    # `uploaded_at` cannot answer "has anything arrived here yet": the column is
+    # NOT NULL with a server default, so it is already set the moment the slot is
+    # reserved. `size_bytes` is NULL until bytes land, and both this route and
+    # the tus hook write it, so it is the marker that means what it says.
+    if video.size_bytes is not None:
+        raise ApiError(status_code=409, detail="video_already_uploaded")
+
+    # Rebuilt rather than reused. The key create_upload reserved was minted
+    # before the client had chosen a container, so it can only be provisional;
+    # the bytes that actually landed are what decides the suffix, and the suffix
+    # is what the recording is served back under.
+    key = object_key(
+        participant.participant_code,
+        str(recording.timepoint),
+        str(video.activity),
+        str(video.id),
+        DIRECT_UPLOAD_SUFFIXES[media_type],
+    )
+
+    settings = get_settings()
+    digest = hashlib.sha256()
+    size = 0
+
+    handle = tempfile.NamedTemporaryFile(  # noqa: SIM115
+        prefix=TEMP_UPLOAD_PREFIX, suffix=".upload", delete=False
+    )
+    tmp_path = Path(handle.name)
+    try:
+        with handle:
+            async for chunk in request.stream():
+                size += len(chunk)
+                # Refused on the running total, before the write: a caller must
+                # not be able to spend disk it has already been denied.
+                if size > settings.max_upload_bytes:
+                    raise ApiError(status_code=413, detail="upload_too_large")
+                digest.update(chunk)
+                handle.write(chunk)
+
+        if not size:
+            raise ApiError(status_code=400, detail="empty_upload")
+
+        # Off the event loop: the provider writes the file synchronously, and
+        # ~90 MB of blocking I/O inside an async def stalls every other request
+        # this process is serving — including the other four uploads of the
+        # same session.
+        await to_thread.run_sync(get_storage().upload, key, tmp_path, media_type)
+    finally:
+        # Every path, including each refusal above. A child's recording left in
+        # the system temporary directory is precisely what the storage seam
+        # exists to prevent.
+        tmp_path.unlink(missing_ok=True)
+
+    # Overwrites the reservation, and must: the row has to name the key the
+    # bytes went to, not the one they were expected at.
+    video.object_key = key
+    video.size_bytes = size
+    video.checksum_sha256 = digest.hexdigest()
+    # Client-measured, and recorded as such. The pipeline's quality control is
+    # the authority on whether a recording is usable; these values exist so a
+    # clinician can see what the phone thought it captured, and are never the
+    # basis for accepting or rejecting one.
+    video.duration_s = duration_s
+    video.resolution = f"{width}x{height}"
+    # NULL when the client could not measure it, never the protocol's target
+    # frame rate. Substituting the target would write the number the recording
+    # was *asked* for into the clinical record as though someone had measured
+    # it, which is the same lie as reporting an unrun check as a passed one.
+    video.fps = fps
+    video.uploaded_at = datetime.now(UTC)
+    video.status = VideoStatus.QC_PENDING
+
+    # Deliberately no audit entry. The audit vocabulary is generated from
+    # shared/spec, and adding an action there regenerates nine artefacts and
+    # moves SPEC_DIGEST. Whether a completed upload should be audited at all is
+    # an open question for NIEPMD, not one to settle by widening the vocabulary.
+
+    await session.flush()
+    return _video_summary(video)
 
 
 @router.post("/internal/tus-hook", status_code=status.HTTP_204_NO_CONTENT)

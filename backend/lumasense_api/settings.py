@@ -193,6 +193,18 @@ class Settings(BaseSettings):
     #: the one place a static credential is the right answer.
     tus_hook_secret: SecretStr | None = Field(default=None)
 
+    max_upload_bytes: int = Field(
+        default=536_870_912,
+        ge=1,
+        description=(
+            "Largest body the direct-upload route accepts, in bytes. 512 MiB. "
+            "Read only where there is no tus sidecar; tusd enforces its own "
+            "limit. A recording is around 90 MB, so this is generous rather "
+            "than tight - it exists so one request cannot fill the disk, not "
+            "to reject a long take."
+        ),
+    )
+
     # --- job queue (real mode only) -----------------------------------------
 
     celery_broker_url: str = Field(default="", description="Redis URL for Celery")

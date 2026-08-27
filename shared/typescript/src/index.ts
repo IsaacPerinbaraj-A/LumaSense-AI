@@ -12,3 +12,4 @@
 
 export * from './generated/constants';
 export * from './masking';
+export * from './recording-rules';

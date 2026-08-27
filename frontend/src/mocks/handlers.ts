@@ -27,17 +27,41 @@ import {
   RETENTION_JOBS,
   USERS,
   qcResultFor,
+  type MockNotification,
 } from './fixtures/dataset';
+import { mockObjectKey, parentHandlers } from './handlers-parent';
+import { SESSIONS, currentUser, type MockUser } from './token-store';
 
 // A wildcard origin, so one set of handlers works in both places they run:
 // relative and same-origin in the browser, absolute in the Node test suite.
 const BASE = '*/api/v1';
 
-/** Tokens minted by the mock login, mapped back to the user. */
-const SESSIONS = new Map<string, string>();
-
 /** Mutable copy, so marking a notification read persists for the session. */
-const notifications: NotificationItem[] = NOTIFICATIONS.map((item) => ({ ...item }));
+const notifications: MockNotification[] = NOTIFICATIONS.map((item) => ({ ...item }));
+
+/**
+ * The caller's own notifications, newest first.
+ *
+ * `list_notifications` filters on `Notification.user_id == actor.id` and every
+ * route below goes through here, because a notification names a participant:
+ * serving someone else's discloses a clinical relationship, and the guardian
+ * shell puts this endpoint in front of families.
+ */
+function ownedBy(user: MockUser): MockNotification[] {
+  return notifications
+    .filter((item) => item.user_id === user.id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+/**
+ * Drop the owner column.
+ *
+ * `NotificationItem` has no `user_id`, and a mock that returned one would let a
+ * screen read a field FastAPI will never send.
+ */
+function served({ user_id: _ownerId, ...item }: MockNotification): NotificationItem {
+  return item;
+}
 
 function unauthorised(): HttpResponse {
   return HttpResponse.json({ detail: 'Not authenticated' }, { status: 401 });
@@ -51,17 +75,74 @@ function notFound(what: string): HttpResponse {
   return HttpResponse.json({ detail: `${what} not found` }, { status: 404 });
 }
 
-/** Resolve the caller from the Authorization header, or null. */
-function currentUser(request: Request): (typeof USERS)[number] | null {
-  const header = request.headers.get('Authorization');
-  if (header?.startsWith('Bearer ') !== true) return null;
-  const email = SESSIONS.get(header.slice('Bearer '.length));
-  if (email === undefined) return null;
-  return USERS.find((user) => user.email === email) ?? null;
+/** A query parameter FastAPI would have rejected before the route body ran. */
+function unprocessable(detail: string): HttpResponse {
+  return HttpResponse.json({ detail }, { status: 422 });
 }
 
 /** Roles permitted to read clinical data (build spec 2.12). */
 const CLINICAL_ROLES = new Set(['slp', 'admin', 'researcher']);
+
+/**
+ * `MEDIA_ROLES` in `backend/lumasense_api/api/deps.py`.
+ *
+ * Narrower than the clinical roles at one end and than the recording roles at
+ * the other, and it has to be spelled out rather than derived from either. A
+ * researcher reads pseudonymised aggregates and video identifies a child
+ * however it is stored; a guardian may add footage of their own child and may
+ * not play any back, their own included — the clinic decides what a family is
+ * shown of an assessment, and a route that signed a URL for whoever asked is
+ * one guessed video id away from another household's recording.
+ */
+const MEDIA_ROLES = new Set(['slp', 'admin']);
+
+/** `PageParams` in `backend/lumasense_api/schemas/common.py`. */
+const DEFAULT_PAGE_SIZE = 25;
+
+/**
+ * The largest page `PageParams` accepts.
+ *
+ * Capped there so one request cannot ask for the entire cohort and turn a
+ * hosted database's connection budget into a denial of service.
+ */
+const MAX_PAGE_SIZE = 100;
+
+interface PageParams {
+  page: number;
+  pageSize: number;
+}
+
+/**
+ * Read `page` and `page_size` the way FastAPI resolves `PageParams`.
+ *
+ * Returns null where the API would have answered 422 before the route body
+ * ran. Clamping instead would let a client that asks for a thousand rows look
+ * correct here and be refused in Chennai.
+ */
+function readPage(params: URLSearchParams): PageParams | null {
+  const page = Number(params.get('page') ?? 1);
+  const pageSize = Number(params.get('page_size') ?? DEFAULT_PAGE_SIZE);
+  if (!Number.isInteger(page) || page < 1) return null;
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_PAGE_SIZE) return null;
+  return { page, pageSize };
+}
+
+/**
+ * Read a boolean query parameter the way FastAPI reads one.
+ *
+ * Not `value === 'true'`: the API accepts `1`, `on` and `yes` as well, and a
+ * mock that recognised only one spelling would serve the full list to a client
+ * asking for `unread_only=1` — the bell would look right here and be wrong
+ * against the service.
+ *
+ * @returns The value, or null where FastAPI would have refused with 422.
+ */
+function readBool(raw: string): boolean | null {
+  const value = raw.toLowerCase();
+  if (['1', 'true', 'on', 'yes'].includes(value)) return true;
+  if (['0', 'false', 'off', 'no'].includes(value)) return false;
+  return null;
+}
 
 export const handlers: readonly HttpHandler[] = [
   // --- auth ------------------------------------------------------------------
@@ -211,6 +292,11 @@ export const handlers: readonly HttpHandler[] = [
   http.get(`${BASE}/videos/:videoId/qc`, ({ request, params }) => {
     const user = currentUser(request);
     if (user === null) return unauthorised();
+    // `ClinicalDep`, matching `get_qc`. A QC result names the activity and says
+    // what the recording failed on, and this route is keyed by video id alone
+    // with no guardian scoping behind it — unguarded, a family reads another
+    // family's assessment by guessing an id.
+    if (!CLINICAL_ROLES.has(user.role)) return forbidden();
 
     const videoId = String(params['videoId']);
     const video = [...PARTICIPANTS.values()]
@@ -225,9 +311,20 @@ export const handlers: readonly HttpHandler[] = [
   http.post(`${BASE}/videos/:videoId/playback-url`, ({ request, params }) => {
     const user = currentUser(request);
     if (user === null) return unauthorised();
-    if (user.role === 'researcher') return forbidden(); // researchers never see media
+    // `MediaDep`, matching `playback_url`. Refusing researchers alone was
+    // enough while they were the only role outside the clinic; adding a parent
+    // made this route mint a credential for any recording, another household's
+    // included, for anyone who could guess a video id.
+    if (!MEDIA_ROLES.has(user.role)) return forbidden();
+    // Signed from the object key, so the suffix is whatever the recording was
+    // actually stored as: `.webm` from a browser's MediaRecorder, `.mp4` from
+    // the mobile app. Naming a WebM recording `.mp4` would hand a clinician a
+    // URL every player refuses. A fixture recording has no key in this process;
+    // those arrived from the app, as MP4.
+    const videoId = String(params['videoId']);
+    const key = mockObjectKey(videoId);
     return HttpResponse.json({
-      url: `/mock-media/${String(params['videoId'])}.mp4`,
+      url: `/mock-media/${key ?? `${videoId}.mp4`}`,
       expires_at: new Date(Date.now() + 300_000).toISOString(),
     });
   }),
@@ -282,6 +379,11 @@ export const handlers: readonly HttpHandler[] = [
   http.get(`${BASE}/reports`, ({ request }) => {
     const user = currentUser(request);
     if (user === null) return unauthorised();
+    // `ClinicalDep`, matching `list_reports`. This list is the whole cohort —
+    // it is not scoped to the caller and never has been — so authentication
+    // alone handed a signed-in guardian every participant's report.
+    if (!CLINICAL_ROLES.has(user.role)) return forbidden();
+
     const reports = [...PARTICIPANTS.values()].flatMap((d) => d.reports);
     return HttpResponse.json({ items: reports, total: reports.length });
   }),
@@ -307,23 +409,48 @@ export const handlers: readonly HttpHandler[] = [
   http.get(`${BASE}/notifications`, ({ request }) => {
     const user = currentUser(request);
     if (user === null) return unauthorised();
-    return HttpResponse.json({ items: notifications, total: notifications.length });
+
+    const query = new URL(request.url).searchParams;
+    const page = readPage(query);
+    if (page === null) return unprocessable('pagination_invalid');
+
+    const rawUnread = query.get('unread_only');
+    const unreadOnly = rawUnread === null ? false : readBool(rawUnread);
+    if (unreadOnly === null) return unprocessable('unread_only_invalid');
+
+    // Filtered before the total is taken, as `list_notifications` counts the
+    // filtered query: a total that ignored `unread_only` would put a number on
+    // the bell that the page under it cannot account for.
+    const own = ownedBy(user).filter((item) => !unreadOnly || item.read_at === null);
+    const start = (page.page - 1) * page.pageSize;
+    return HttpResponse.json({
+      items: own.slice(start, start + page.pageSize).map(served),
+      total: own.length,
+      page: page.page,
+      page_size: page.pageSize,
+    });
   }),
 
   http.post(`${BASE}/notifications/:id/read`, ({ request, params }) => {
     const user = currentUser(request);
     if (user === null) return unauthorised();
-    const item = notifications.find((candidate) => candidate.id === String(params['id']));
+    // Searched among the caller's own rows only, so someone else's row is
+    // indistinguishable from one that does not exist — the same answer either
+    // way, which is what stops this being used to discover that a notification
+    // exists for another clinician.
+    const item = ownedBy(user).find((candidate) => candidate.id === String(params['id']));
     if (item === undefined) return notFound('Notification');
-    item.read_at = new Date().toISOString();
-    return HttpResponse.json(item);
+    // Left alone if it is already read: `mark_read` only writes when `read_at`
+    // is null, so a second call must not move the timestamp.
+    item.read_at ??= new Date().toISOString();
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.post(`${BASE}/notifications/read-all`, ({ request }) => {
     const user = currentUser(request);
     if (user === null) return unauthorised();
     const now = new Date().toISOString();
-    for (const item of notifications) {
+    for (const item of ownedBy(user)) {
       item.read_at ??= now;
     }
     return new HttpResponse(null, { status: 204 });
@@ -360,4 +487,16 @@ export const handlers: readonly HttpHandler[] = [
   // --- health ----------------------------------------------------------------
 
   http.get(`${BASE}/health`, () => HttpResponse.json({ status: 'ok', mode: 'mock' })),
+
+  // --- guardians -------------------------------------------------------------
+
+  // Registered here rather than in `server.ts` and `browser.ts`, so both pick
+  // them up unchanged — and so they land ahead of `clinicalHandlers`, which
+  // those two spread afterwards. The order matters for exactly one route: MSW
+  // takes the first handler that returns a response, and the guardian view of
+  // `/participants/:code/sessions` answers only a parent, passing every other
+  // caller through to the clinical handler that owns it. The other way round,
+  // the clinical 403 would win and lock a family out of their own child's
+  // session.
+  ...parentHandlers,
 ];

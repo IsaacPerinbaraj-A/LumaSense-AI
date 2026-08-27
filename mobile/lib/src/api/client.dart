@@ -79,9 +79,13 @@ class ApiClient {
   }
 
   /// List the children this guardian may record for.
+  ///
+  /// `/me/children`, not `/participants`. The staff route is guarded by the
+  /// clinical roles, so a parent calling it received a 403 and this app's home
+  /// screen never loaded. This route answers for the signed-in guardian only,
+  /// which is also what makes "my children" unambiguous.
   Future<List<LinkedParticipant>> linkedParticipants() async {
-    final Map<String, dynamic> body = _decode(await _get('/participants'));
-    final List<dynamic> items = body['items'] as List<dynamic>? ?? <dynamic>[];
+    final List<dynamic> items = _decodeList(await _get('/me/children'));
     return items
         .map((dynamic item) => LinkedParticipant.fromJson(item as Map<String, dynamic>))
         .toList();
@@ -161,6 +165,22 @@ class ApiClient {
       return <String, dynamic>{};
     }
     return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  /// Decode a response whose body is a JSON array.
+  ///
+  /// `/me/children` answers with a bare array rather than a paginated envelope.
+  /// A failure still answers with an object, so the error path stays [_decode]'s
+  /// — there is one place in this file that reads a machine code out of a
+  /// response, and it stays that way.
+  List<dynamic> _decodeList(http.Response response) {
+    if (response.statusCode >= 400) {
+      _decode(response); // always throws
+    }
+    if (response.body.isEmpty) {
+      return <dynamic>[];
+    }
+    return jsonDecode(response.body) as List<dynamic>;
   }
 
   /// Release the underlying transport.

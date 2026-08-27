@@ -405,11 +405,21 @@ async def dashboard(actor: ClinicalDep, session: SessionDep) -> DashboardSummary
     video_counts = (
         await session.execute(
             sa.select(
+                # `size_bytes is not null` as well as the status: a reserved
+                # slot is written UPLOADED the moment a ticket is issued, so
+                # counting status alone puts a recording nobody has made yet —
+                # possibly one whose bytes never arrive — into the clinical
+                # queue. `size_bytes` is the marker upload_content and the tus
+                # hook both write, and the one create_upload's duplicate check
+                # already trusts. participants.py counts the same way.
                 sa.func.count(
                     sa.case(
                         (
-                            Video.status.in_(
-                                [VideoStatus.UPLOADED.value, VideoStatus.QC_PENDING.value]
+                            sa.and_(
+                                Video.status.in_(
+                                    [VideoStatus.UPLOADED.value, VideoStatus.QC_PENDING.value]
+                                ),
+                                Video.size_bytes.is_not(None),
                             ),
                             1,
                         )

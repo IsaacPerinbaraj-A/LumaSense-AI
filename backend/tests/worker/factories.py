@@ -143,8 +143,10 @@ def make_video(
         recording_session: which session it belongs to.
         activity: which activity.
         status: the video's status.
-        uploaded: whether to register the object key with the mock store, as a
-            completed upload would.
+        uploaded: whether bytes have arrived. True sets ``size_bytes`` and
+            registers the object key with the mock store, as a completed upload
+            would; False leaves the row as ``create_upload`` writes it — a
+            reserved slot with a key and no recording behind it.
 
     Returns:
         The video.
@@ -154,6 +156,11 @@ def make_video(
         activity=activity,
         status=status,
         object_key=f"videos/test/{uuid.uuid4()}.mp4",
+        # The marker that separates a reserved slot from an arrived recording.
+        # `status` cannot do it: create_upload writes UPLOADED before any bytes
+        # exist, so a factory that left this None modelled every video as
+        # reserved-but-empty and quietly hid the difference from every test.
+        size_bytes=4_194_304 if uploaded else None,
         duration_s=90.0,
         resolution="1920x1080",
         fps=30.0,

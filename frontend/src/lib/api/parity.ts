@@ -3,8 +3,8 @@
  *
  * `types.ts` was written in P8, before FastAPI existed, so there was nothing to
  * generate from. The API now publishes an OpenAPI schema
- * (`packages/shared/openapi/lumasense-api.json`), and `schema.d.ts` is generated
- * from it — but the app's call sites still import the hand-written types.
+ * (`shared/openapi/lumasense-api.json`), and `schema.d.ts` is generated from it
+ * — but the app's call sites still import the hand-written types.
  *
  * Rather than churn every call site, this file makes the two provably agree.
  * Each assertion below fails **at type-check time** if the server changes a
@@ -18,9 +18,12 @@ import type { components } from './schema';
 import type {
   ApiErrorBody,
   CurrentUser,
+  LinkedChild,
   LoginRequest,
   ParticipantSummary,
   TokenPair,
+  UploadTicket,
+  VideoSummary,
 } from './types';
 
 type Schemas = components['schemas'];
@@ -38,6 +41,16 @@ type _TokenPair = AssertAssignable<Omit<TokenPair, 'token_type'>, Schemas['Token
 
 type _ParticipantSummary = AssertAssignable<ParticipantSummary, Schemas['ParticipantSummary']>;
 
+// --- the parent recording flow -----------------------------------------------
+// The web recorder branches on `upload_mode` and posts to `upload_endpoint`,
+// neither of which the client chooses — the server decides both. A rename or a
+// dropped variant there is invisible until a family in a clinic waiting room
+// hits it, so it is asserted here and caught by `tsc` instead.
+
+type _UploadTicket = AssertAssignable<UploadTicket, Schemas['UploadTicket']>;
+type _VideoSummary = AssertAssignable<VideoSummary, Schemas['VideoSummary']>;
+type _LinkedChild = AssertAssignable<LinkedChild, Schemas['LinkedChild']>;
+
 // --- errors ------------------------------------------------------------------
 
 type _ApiErrorBody = AssertAssignable<ApiErrorBody, Schemas['ApiErrorBody']>;
@@ -51,5 +64,8 @@ export type ContractParity = [
   _CurrentUser,
   _TokenPair,
   _ParticipantSummary,
+  _UploadTicket,
+  _VideoSummary,
+  _LinkedChild,
   _ApiErrorBody,
 ];

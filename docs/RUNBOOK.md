@@ -54,6 +54,68 @@ docker compose -f infra/docker-compose.yml down
 
 ---
 
+## How a parent records at home
+
+The whole loop, in the order it happens, so "the family says nothing is showing
+up" can be traced to a step instead of guessed at.
+
+**1. The clinic opens the session.** A parent cannot: a session carries a
+timepoint, and that is a protocol fact rather than a household one
+(`docs/CLINICAL_DECISIONS.md` §2.21). Neither app has a control for it, so it is
+an API call with an SLP's or administrator's token:
+
+```bash
+curl -sS -X POST https://<host>/api/v1/participants/MUL-0001/sessions \
+  -H "Authorization: Bearer $SLP_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"timepoint":"baseline","uploaded_via":"mobile"}'
+```
+
+`timepoint` is `baseline`, `m6` or `m12`. Opening one at the wrong timepoint is
+the mistake worth being careful about: nothing about it looks wrong afterwards,
+and it is what the follow-up windows are anchored to.
+
+**2. The parent signs in.** The account is created by an administrator
+(`POST /admin/users`, role `parent`). The link between that account and the child
+is a `participant_guardians` row, and **no route writes one** — the seed script
+creates them for demo data. A family whose link is missing signs in successfully
+and sees an empty list, so check the link before anything else.
+
+**3. The app asks what is owed.** `GET /me/children` answers for the signed-in
+guardian only, one entry per child: the participant code, whether a session is
+open, how many activities have been recorded out of how many the protocol has,
+how many re-records are outstanding, and whether the child has withdrawn.
+
+**4. Five activities, in any order, over as many sittings as it takes.** For each
+one the app reserves a slot first — `POST /sessions/{id}/uploads?activity=a1` —
+and the reply says where the bytes go and which protocol that endpoint speaks:
+the tus sidecar where one is deployed, otherwise
+`PUT /uploads/{video_id}/content` on the API itself. On-device checks run before
+either, against the same thresholds in both apps; the phone also checks that the
+child's face is visible, and a browser cannot (§2.21).
+
+**5. After the bytes land.** The row gets its size, checksum and the client's
+measurements, and moves to `qc_pending`. **Nothing runs by itself from here** —
+an SLP requests the chain with `POST /videos/{id}/analyse`, and it runs
+`qc → detect → profile → report_refresh`. If quality control fails, the recording
+becomes `qc_failed`, a re-record is requested with the verbatim message, a
+notification row is written for every guardian, and a push nudge carrying no
+clinical content is sent. The activity reappears on the family's list.
+
+### When a family says it is not working
+
+| What they report                                 | Where to look                                                                                                                                                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "There are no children in the app"               | The `participant_guardians` link, not the account. Signing in worked, so the account is fine.                                                                                                    |
+| "It says there is nothing to record"             | No session is open. Step 1 has not been done, or every activity is recorded with no re-record outstanding.                                                                                       |
+| "It will not let me record at all"               | The child has withdrawn. They stay on the list with `withdrawn` set, so the family can see why.                                                                                                  |
+| The upload is refused instantly, before it moves | 415: the device produced something other than MP4 or WebM. 409: bytes already arrived in that slot, and they are never overwritten.                                                              |
+| The upload is refused after a moment, as 413     | nginx, not the API. `infra/nginx.conf` sets `client_max_body_size 0` on `/files/` only, so `/api/v1/` keeps nginx's 1 MB default and a direct upload never reaches `LUMASENSE_MAX_UPLOAD_BYTES`. |
+| The recording is listed but stays `uploaded`     | The tus hook never arrived — see the sidecar symptom below.                                                                                                                                      |
+| "I sent it and nothing happened"                 | Expected. Analysis is requested by a clinician; an upload does not start it.                                                                                                                     |
+| Everything is recorded but it still asks for one | `rerecord_requested` is set on the failed row and never cleared, so a child who was ever asked to re-record keeps an open session. §2.21, question 18.                                           |
+
+---
+
 ## Symptoms
 
 ### The web app loads but every request fails

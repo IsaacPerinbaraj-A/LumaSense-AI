@@ -17,7 +17,7 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 
-import { apiRequest, queryString } from './client';
+import { ApiError, apiRequest, apiUpload, queryString, type UploadProgress } from './client';
 import type {
   AnalysisAccepted,
   DomainRatingInput,
@@ -31,6 +31,7 @@ import type {
   AnalysisJob,
   AuditLogEntry,
   DashboardSummary,
+  LinkedChild,
   NotificationItem,
   Paginated,
   ParticipantDetail,
@@ -42,8 +43,11 @@ import type {
   RecordingSession,
   ReportSummary,
   RetentionJob,
+  UploadTicket,
+  VideoSummary,
 } from './types';
 import type {
+  ActivityKey,
   ParticipantGroupKey,
   ParticipantStatus,
   PredictionHorizon,
@@ -59,6 +63,7 @@ export const keys = {
   followUps: (overdueOnly: boolean) => ['follow-ups', overdueOnly] as const,
   notifications: () => ['notifications'] as const,
   sessions: (code: string) => ['participant', code.toUpperCase(), 'sessions'] as const,
+  myChildren: () => ['me', 'children'] as const,
   qc: (videoId: string) => ['video', videoId, 'qc'] as const,
   jobs: (videoId: string) => ['video', videoId, 'jobs'] as const,
   profile: (code: string) => ['participant', code.toUpperCase(), 'profile'] as const,
@@ -313,6 +318,133 @@ export function useRequestRerecord(): UseMutationResult<
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['participant'] });
       void client.invalidateQueries({ queryKey: keys.dashboard() });
+    },
+  });
+}
+
+// --- parent recording --------------------------------------------------------
+
+/**
+ * The children a guardian is linked to.
+ *
+ * `/me/children`, not `/participants`: the staff list is guarded by the clinical
+ * roles and a parent gets 403 from it. This route exists so there is no ambiguity
+ * about what "my children" means, and it returns the thin {@link LinkedChild}
+ * shape rather than anything a parent may not read.
+ */
+export function useMyChildren(): UseQueryResult<LinkedChild[]> {
+  return useQuery({
+    queryKey: keys.myChildren(),
+    queryFn: () => apiRequest<LinkedChild[]>('/me/children'),
+  });
+}
+
+/**
+ * Reserve a slot for one activity recording.
+ *
+ * A mutation rather than a query, because it writes: it creates the video row
+ * and reserves the object key before any bytes move. Caching it would hand two
+ * recordings the same destination, and the second would be refused as already
+ * uploaded.
+ *
+ * Always asks for `transport=direct`. This build has no tus client, and the
+ * server cannot infer that from its own configuration — a deployment that runs
+ * the resumable sidecar for the mobile app would otherwise hand a browser an
+ * endpoint it cannot talk to. Client capability is the client's to declare. The
+ * mobile app omits the parameter and keeps the resumable path.
+ */
+export function useCreateUploadTicket(): UseMutationResult<
+  UploadTicket,
+  Error,
+  { sessionId: string; activity: ActivityKey }
+> {
+  return useMutation({
+    mutationFn: ({ sessionId, activity }: { sessionId: string; activity: ActivityKey }) =>
+      apiRequest<UploadTicket>(
+        `/sessions/${sessionId}/uploads${queryString({ activity, transport: 'direct' })}`,
+        { method: 'POST', body: {} },
+      ),
+  });
+}
+
+/**
+ * What the browser measured about the recording it is about to send.
+ *
+ * Client-measured and therefore advisory. The pipeline's quality control is the
+ * authority on whether a recording is usable; these values only let a clinician
+ * see the shape of a file without opening it.
+ */
+export interface RecordingMeasurements {
+  duration_s: number;
+  width: number;
+  height: number;
+  /**
+   * Frames per second, or null where the browser would not report one.
+   *
+   * Nullable rather than defaulted: a device that keeps no frame count has not
+   * recorded at some fallback rate, it has recorded at a rate nobody knows.
+   * Substituting the target rate would write a number into the clinical record
+   * that was never measured, which is the same mistake as calling a check that
+   * did not run a check that passed.
+   */
+  fps: number | null;
+}
+
+export interface UploadRecordingInput {
+  /** Whose sessions to refresh once the bytes have landed. */
+  participantCode: string;
+  ticket: UploadTicket;
+  blob: Blob;
+  /** `video/webm` from MediaRecorder, `video/mp4` where the browser offers it. */
+  contentType: string;
+  measurements: RecordingMeasurements;
+  onProgress?: ((progress: UploadProgress) => void) | undefined;
+  signal?: AbortSignal | undefined;
+}
+
+/**
+ * Send one recording's bytes.
+ *
+ * A mutation for the obvious reason and one less obvious one: it is the only
+ * call in the app that can take minutes, so it needs `isPending` and a
+ * cancellation path rather than a cache entry.
+ *
+ * Invalidates the child list as well as the sessions — `activities_recorded`
+ * lives on {@link LinkedChild}, and a list still showing "2 of 5" after the
+ * third upload reads to a parent as an upload that did not arrive.
+ */
+export function useUploadRecording(): UseMutationResult<VideoSummary, Error, UploadRecordingInput> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      ticket,
+      blob,
+      contentType,
+      measurements,
+      onProgress,
+      signal,
+    }: UploadRecordingInput) => {
+      // The ticket names the transport as well as the destination. `tus` means a
+      // resumable sidecar the browser build does not speak; sending 90 MB to it
+      // as a plain PUT would fail late, after the parent has watched a progress
+      // bar fill. Refuse immediately instead.
+      if (ticket.upload_mode !== 'direct') {
+        throw new ApiError(501, 'upload_mode_unsupported', 'upload_mode_unsupported');
+      }
+      // An unmeasured frame rate is left out of the request entirely. `fps` is
+      // optional on the API for exactly this case, and `queryString` drops an
+      // `undefined`; sending `null` or `0` instead would stringify to a value a
+      // clinician reads off the video row as a frame rate that was measured.
+      const { fps, ...frame } = measurements;
+      return apiUpload<VideoSummary>(
+        `${ticket.upload_endpoint}${queryString({ ...frame, fps: fps ?? undefined })}`,
+        blob,
+        { method: 'PUT', contentType, onProgress, signal },
+      );
+    },
+    onSuccess: (_data, { participantCode }) => {
+      void client.invalidateQueries({ queryKey: keys.myChildren() });
+      void client.invalidateQueries({ queryKey: keys.sessions(participantCode) });
     },
   });
 }

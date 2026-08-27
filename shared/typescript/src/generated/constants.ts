@@ -394,6 +394,23 @@ export const ACTIVITIES: Readonly<Record<ActivityKey, ActivityInfo>> = {
   ['a5']: { number: 5, key: 'a5', title: 'Naturalistic Free Play', shortTitle: 'Free play', approxDurationLabel: 'about 2 to 3 minutes', targetDurationS: 150, minDurationS: 120, maxDurationS: 240, purpose: ['spontaneous communication across all six domains'], parentInstructions: ['Put out a few age-appropriate toys.', 'Play with your child naturally. Follow your child\'s interests and respond to their communication.', 'Avoid asking a lot of questions or giving repeated commands.'], parentWarnings: ['Avoid excessive questioning and repeated commands - let your child lead.'], parts: [{ key: 'a5', label: 'Naturalistic free play', description: 'Standardized age-appropriate toys, with the parent following the child\'s interests and responding to their communication.' }], primaryDomains: ['requesting', 'sharing', 'rja', 'intentionality', 'imitation', 'social_engagement'], secondaryDomains: [], handsVisibleRequired: true, audioRequired: true },
 } as const;
 
+// --- recording specification (build spec 2.8) ------------------------------
+//
+// The same numbers the mobile camera screen enforces. The browser recorder in
+// the web app checks against these before upload, so a parent recording from a
+// laptop is held to the protocol rather than to whatever the webcam defaulted to.
+
+export const RECORDING_ORIENTATION = 'landscape';
+export const RECORDING_MIN_HEIGHT_PX = 1080;
+export const RECORDING_TARGET_FPS = 30;
+export const RECORDING_FPS_TOLERANCE = 5;
+
+/** What every recording must show, in the order the parent is told. */
+export const RECORDING_MUST_CAPTURE = ['the child\'s face', 'the child\'s upper body', 'the child\'s hands when relevant', 'the parent', 'the relevant objects'] as const;
+
+/** What the recording environment must be like. */
+export const RECORDING_ENVIRONMENT = ['adequate lighting', 'relatively quiet', 'uncluttered', 'no television', 'no unnecessary people', 'no pets where possible'] as const;
+
 /** Every rating scale. */
 export const SCALES: Readonly<Record<string, ScaleInfo>> = {
   ['domain_rating']: { key: 'domain_rating', label: 'Domain rating', kind: 'ordinal', minimum: 0, maximum: 3, provisional: false, values: [{ key: 'not_observed', label: 'Not observed / not yet demonstrated', shortLabel: 'Not observed', value: 0, colorToken: 'rating-0', minProbability: null, maxProbability: null }, { key: 'emerging', label: 'Emerging', shortLabel: 'Emerging', value: 1, colorToken: 'rating-1', minProbability: null, maxProbability: null }, { key: 'developing', label: 'Developing', shortLabel: 'Developing', value: 2, colorToken: 'rating-2', minProbability: null, maxProbability: null }, { key: 'established', label: 'Established', shortLabel: 'Established', value: 3, colorToken: 'rating-3', minProbability: null, maxProbability: null }] },
@@ -433,6 +450,46 @@ export const QC_DIMENSIONS: Readonly<Record<QcDimensionKey, QcDimensionInfo>> = 
   ['audio_available']: { key: 'audio_available', group: 'audio', label: 'Audio available', severity: 'blocking', failureCode: 'audio_missing', failureReason: 'The recording has no usable audio track.', parentHint: 'Please check that the microphone is not covered or muted.', measure: 'boolean', appliesWhen: 'the activity sets audio_required' },
   ['background_noise']: { key: 'background_noise', group: 'audio', label: 'Background noise', severity: 'warning', failureCode: 'background_noise', failureReason: 'Background noise may affect vocalization detection.', parentHint: 'Please record in a quieter place, and switch off the television.', measure: 'score_0_1', appliesWhen: null },
   ['multiple_speakers']: { key: 'multiple_speakers', group: 'audio', label: 'Multiple speakers', severity: 'warning', failureCode: 'multiple_speakers', failureReason: 'More than the child and one parent were speaking, which may affect vocal turn-taking measures.', parentHint: 'If you can, record with only you and your child in the room.', measure: 'count', appliesWhen: null },
+} as const;
+
+/** Localisation key for a QC dimension's parent-facing hint. */
+export const QC_PARENT_HINT_KEYS: Readonly<Record<QcDimensionKey, string>> = {
+  ['orientation']: 'qc.video.orientation.parent_hint',
+  ['duration']: 'qc.video.duration.parent_hint',
+  ['integrity']: 'qc.video.integrity.parent_hint',
+  ['resolution']: 'qc.video.resolution.parent_hint',
+  ['frame_rate']: 'qc.video.frame_rate.parent_hint',
+  ['child_detected']: 'qc.child.child_detected.parent_hint',
+  ['face_visible']: 'qc.child.face_visible.parent_hint',
+  ['body_visible']: 'qc.child.body_visible.parent_hint',
+  ['hands_visible']: 'qc.child.hands_visible.parent_hint',
+  ['parent_visible']: 'qc.child.parent_visible.parent_hint',
+  ['lighting']: 'qc.environment.lighting.parent_hint',
+  ['excessive_movement']: 'qc.environment.excessive_movement.parent_hint',
+  ['background_activity']: 'qc.environment.background_activity.parent_hint',
+  ['audio_available']: 'qc.audio.audio_available.parent_hint',
+  ['background_noise']: 'qc.audio.background_noise.parent_hint',
+  ['multiple_speakers']: 'qc.audio.multiple_speakers.parent_hint',
+} as const;
+
+/** Whether a failing QC dimension blocks analysis and forces a re-record. */
+export const QC_DIMENSION_IS_BLOCKING: Readonly<Record<QcDimensionKey, boolean>> = {
+  ['orientation']: true,
+  ['duration']: true,
+  ['integrity']: true,
+  ['resolution']: false,
+  ['frame_rate']: false,
+  ['child_detected']: true,
+  ['face_visible']: true,
+  ['body_visible']: true,
+  ['hands_visible']: true,
+  ['parent_visible']: false,
+  ['lighting']: true,
+  ['excessive_movement']: true,
+  ['background_activity']: false,
+  ['audio_available']: true,
+  ['background_noise']: false,
+  ['multiple_speakers']: false,
 } as const;
 
 /** Behavioural feature schema v1: the contract between pipeline/, ml/ and the UI. */

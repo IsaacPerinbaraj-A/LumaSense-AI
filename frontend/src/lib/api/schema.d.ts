@@ -454,6 +454,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Children
+         * @description List the children this guardian may record for.
+         *
+         *     The **open session** is the child's most recent :class:`RecordingSession` by
+         *     session date, and it counts as open while any activity is still missing a
+         *     recording or any recording has been asked for again.
+         *
+         *     That is a derived answer, not a stored one: ``RecordingSession`` has no
+         *     closing timestamp and nothing in the API closes one. It is left as an open
+         *     question for NIEPMD rather than settled here — a session that stops
+         *     accepting footage because the fifth file arrived is a different clinical
+         *     promise from one a clinician marks finished, and inventing the rule in a
+         *     read-only route would be the wrong place to make that choice.
+         *
+         *     Args:
+         *         actor: the authenticated guardian.
+         *         session: database session.
+         *
+         *     Returns:
+         *         One entry per linked child, ordered by participant code so the list is
+         *         stable between refreshes. Withdrawn children are included, with no open
+         *         session: the family needs to see why they cannot record.
+         */
+        get: operations["list_my_children_api_v1_me_children_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Serve Media
+         * @description Stream a stored object to a caller holding a valid signature.
+         *
+         *     Args:
+         *         key: the object key, as issued in the signed URL.
+         *         token: the signature minted with it.
+         *
+         *     Returns:
+         *         The file.
+         *
+         *     Raises:
+         *         ApiError: 404 if the signature is wrong, the file is missing, or this
+         *             deployment does not use local storage. One response for all three:
+         *             distinguishing them would confirm which recordings exist.
+         */
+        get: operations["serve_media_api_v1_media__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -986,7 +1058,9 @@ export interface paths {
          * @description List a participant's recording sessions.
          *
          *     Available to researchers as well: knowing that five recordings exist and
-         *     what state they are in is metadata, not media.
+         *     what state they are in is metadata, not media. Available to a guardian for
+         *     their own child, because the app cannot show a family what to record next
+         *     without it.
          *
          *     Args:
          *         code: the participant code.
@@ -995,6 +1069,9 @@ export interface paths {
          *
          *     Returns:
          *         The sessions, newest first.
+         *
+         *     Raises:
+         *         ApiError: 404 if unknown, or if a parent is not this child's guardian.
          */
         get: operations["list_sessions_api_v1_participants__code__sessions_get"];
         put?: never;
@@ -1106,6 +1183,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/{report_id}/download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Download Url
+         * @description Issue a short-lived URL for one generated report.
+         *
+         *     A POST rather than a GET, for the same reason playback is: it mints a
+         *     credential and writes an audit entry, and a GET would be cached, prefetched
+         *     and left in browser history as a working link to a child's clinical profile.
+         *
+         *     Args:
+         *         report_id: the report.
+         *         actor: the authenticated caller.
+         *         request: the incoming request.
+         *         session: database session.
+         *
+         *     Returns:
+         *         The URL and its expiry.
+         *
+         *     Raises:
+         *         ApiError: 404 if unknown; 409 if the report has been requested but not
+         *             yet produced — which is a normal state, not an error, and is the
+         *             reason it is not a 404.
+         */
+        post: operations["report_download_url_api_v1_reports__report_id__download_url_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/results/prediction/{code}": {
         parameters: {
             query?: never;
@@ -1190,16 +1305,74 @@ export interface paths {
          *     Args:
          *         session_id: the recording session.
          *         activity: which activity, a1-a5.
-         *         actor: the authenticated clinician.
+         *         actor: the authenticated caller - staff, or the child's guardian.
          *         session: database session.
+         *         transport: what the caller can actually speak. Defaults to ``tus``, so
+         *             the mobile app keeps the resumable route it already uses without
+         *             sending anything new.
          *
          *     Returns:
-         *         Where to upload, and the metadata tusd echoes back.
+         *         Where to upload, which protocol that endpoint speaks, and the metadata
+         *         tusd echoes back.
          *
          *     Raises:
-         *         ApiError: 404 if the session is unknown.
+         *         ApiError: 404 if the session is unknown, malformed, or belongs to
+         *             another family — one code for all three, since answering the last
+         *             one differently would confirm the session exists.
          */
         post: operations["create_upload_api_v1_sessions__session_id__uploads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{video_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload Content
+         * @description Accept the bytes of one recording into a slot already reserved for it.
+         *
+         *     The counterpart to :func:`tus_hook` for deployments with no tusd sidecar,
+         *     and it writes exactly the same columns — a recording must look identical
+         *     afterwards whichever route carried it, or every consumer downstream needs to
+         *     know which one was used.
+         *
+         *     The body is streamed to a temporary file a chunk at a time and hashed on the
+         *     way through. A recording is up to ~90 MB and several families may upload at
+         *     once, so it is never held in memory as a whole, and the size cap is applied
+         *     to the running total rather than to a trusted ``Content-Length``.
+         *
+         *     Args:
+         *         video_id: the reserved slot, from the upload ticket.
+         *         actor: the authenticated caller - staff, or the child's guardian.
+         *         request: the incoming request; its body is the recording.
+         *         session: database session.
+         *         duration_s: length the client measured.
+         *         width: frame width the client measured.
+         *         height: frame height the client measured.
+         *         fps: frame rate the client measured, omitted where it could not measure
+         *             one. Omitted leaves the column NULL.
+         *         content_type: the body's media type.
+         *
+         *     Returns:
+         *         The updated recording, now awaiting quality control.
+         *
+         *     Raises:
+         *         ApiError: 404 if the slot is unknown, malformed, or belongs to another
+         *             family — never 403, which would confirm the recording exists; 409 if
+         *             the participant has withdrawn or bytes have already arrived; 413 if
+         *             the body exceeds the configured cap; 415 for a media type that is
+         *             not a recording; 400 for an empty body.
+         */
+        put: operations["upload_content_api_v1_uploads__video_id__content_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1832,6 +2005,39 @@ export interface components {
          */
         JobStatus: "queued" | "running" | "succeeded" | "failed" | "cancelled";
         /**
+         * LinkedChild
+         * @description One child a guardian may record for, and what is still owed.
+         *
+         *     Everything here is either the family's own logistics or a code they already
+         *     know from paper records. No rating, no profile, no prognosis: a guardian
+         *     adds footage and hears the result from a clinician, which is why this shape
+         *     is deliberately smaller than :class:`RecordingSession`.
+         *
+         *     A withdrawn participant still appears, with ``withdrawn`` set. A family
+         *     whose consent has been withdrawn needs to see *why* the app will not let
+         *     them record; a child who silently vanished from the list would read as a
+         *     fault in the app and prompt a phone call to the clinic.
+         */
+        LinkedChild: {
+            /** Activities Recorded */
+            activities_recorded: number;
+            /** Activities Total */
+            activities_total: number;
+            /** Has Open Session */
+            has_open_session: boolean;
+            /** Open Session Id */
+            open_session_id: string | null;
+            open_session_timepoint: components["schemas"]["Timepoint"] | null;
+            /** Participant Code */
+            participant_code: string;
+            /** Relationship To Child */
+            relationship_to_child: string | null;
+            /** Rerecord Requested */
+            rerecord_requested: number;
+            /** Withdrawn */
+            withdrawn: boolean;
+        };
+        /**
          * LoginRequest
          * @description Credentials offered at sign-in.
          */
@@ -2425,9 +2631,15 @@ export interface components {
          * UploadTicket
          * @description Where to send a recording, and under what identity.
          *
-         *     The API never proxies video bytes. It creates the row, reserves the object
-         *     key, and hands back the tus endpoint — so a dropped mobile connection
-         *     resumes against the sidecar instead of restarting a 90 MB upload.
+         *     The API creates the row and reserves the object key before any bytes move.
+         *     Where a tus sidecar is deployed *and the caller asked for it* it hands back
+         *     that endpoint, so a dropped mobile connection resumes instead of restarting
+         *     a 90 MB upload. Otherwise — no sidecar, or a browser that ships no tus
+         *     client — it hands back this API's own direct-upload route.
+         *
+         *     The reserved key is provisional. It is minted before the client has chosen a
+         *     container, so the direct route rewrites it from the media type that actually
+         *     arrives; a recording served under the wrong suffix will not play.
          */
         UploadTicket: {
             activity: components["schemas"]["Activity"];
@@ -2442,6 +2654,11 @@ export interface components {
             upload_metadata: {
                 [key: string]: string;
             };
+            /**
+             * Upload Mode
+             * @enum {string}
+             */
+            upload_mode: "tus" | "direct";
             /** Video Id */
             video_id: string;
         };
@@ -3794,6 +4011,176 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    list_my_children_api_v1_me_children_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkedChild"][];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    serve_media_api_v1_media__key__get: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
             /** @description Bad request */
             400: {
@@ -5776,6 +6163,91 @@ export interface operations {
             };
         };
     };
+    report_download_url_api_v1_reports__report_id__download_url_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybackUrl"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
     get_prediction_api_v1_results_prediction__code__get: {
         parameters: {
             query?: {
@@ -5952,6 +6424,7 @@ export interface operations {
         parameters: {
             query: {
                 activity: components["schemas"]["Activity"];
+                transport?: "tus" | "direct";
             };
             header?: never;
             path: {
@@ -5968,6 +6441,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadTicket"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    upload_content_api_v1_uploads__video_id__content_put: {
+        parameters: {
+            query: {
+                duration_s: number;
+                width: number;
+                height: number;
+                fps?: number | null;
+            };
+            header?: {
+                "content-type"?: string | null;
+            };
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoSummary"];
                 };
             };
             /** @description Bad request */

@@ -39,12 +39,15 @@ function bearer(token: string): HeadersInit {
 let slp = '';
 let researcher = '';
 let admin = '';
+/** The guardian of MUL-0001 — the child every recording below belongs to. */
+let parent = '';
 
 beforeEach(async () => {
   resetClinicalState();
   slp = await signIn('slp1@niepmd.example');
   researcher = await signIn('researcher@niepmd.example');
   admin = await signIn('admin@niepmd.example');
+  parent = await signIn('parent1@example.com');
 });
 
 async function firstVideoId(): Promise<string> {
@@ -100,6 +103,28 @@ describe('recordings', () => {
     const response = await fetch(`${BASE}/videos/${await firstVideoId()}/playback-url`, {
       method: 'POST',
       headers: bearer(researcher),
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it('refuses a guardian a playback URL for their own child’s recording', async () => {
+    // MUL-0001 is this caller's child, so nothing about the link refuses them:
+    // `MediaDep` does. What a family is shown of an assessment is the clinic's
+    // decision, and the route that signs the URL is keyed by video id alone —
+    // admitting the role at all would put every other household's recordings
+    // one guessed id away.
+    const response = await fetch(`${BASE}/videos/${await firstVideoId()}/playback-url`, {
+      method: 'POST',
+      headers: bearer(parent),
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it('refuses a guardian a quality-control result for their own child', async () => {
+    // `ClinicalDep` on `get_qc`, for the same reason: a QC result is an
+    // assessment, and the route has no guardian scoping to fall back on.
+    const response = await fetch(`${BASE}/videos/${await firstVideoId()}/qc`, {
+      headers: bearer(parent),
     });
     expect(response.status).toBe(403);
   });

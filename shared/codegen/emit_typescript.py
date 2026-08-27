@@ -615,6 +615,29 @@ def emit(spec: Spec) -> str:
         )
     )
 
+    recording = spec.activities["recording_spec"]
+    out.append("// --- recording specification (build spec 2.8) ------------------------------")
+    out.append("//")
+    out.append("// The same numbers the mobile camera screen enforces. The browser recorder in")
+    out.append("// the web app checks against these before upload, so a parent recording from a")
+    out.append("// laptop is held to the protocol rather than to whatever the webcam defaulted to.")
+    out.append("")
+    out.append(f"export const RECORDING_ORIENTATION = {ts_str(recording['orientation'])};")
+    out.append(f"export const RECORDING_MIN_HEIGHT_PX = {recording['min_height_px']};")
+    out.append(f"export const RECORDING_TARGET_FPS = {recording['target_fps']};")
+    out.append(f"export const RECORDING_FPS_TOLERANCE = {recording['fps_tolerance']};")
+    out.append("")
+    out.append("/** What every recording must show, in the order the parent is told. */")
+    out.append(
+        f"export const RECORDING_MUST_CAPTURE = {ts_value(recording['must_capture'])} as const;"
+    )
+    out.append("")
+    out.append("/** What the recording environment must be like. */")
+    out.append(
+        f"export const RECORDING_ENVIRONMENT = {ts_value(recording['environment'])} as const;"
+    )
+    out.append("")
+
     rows = []
     for s in spec.scales["scales"]:
         values_expr = (
@@ -726,6 +749,39 @@ def emit(spec: Spec) -> str:
             "QcDimensionInfo",
             rows,
             "Every automatic QC dimension (build spec 2.9). All of them are stored and displayed.",
+        )
+    )
+
+    # Two flat lookups over the same dimensions. A pre-upload check knows only the
+    # dimension it approximates, and needs the parent's hint and the severity
+    # without walking the group structure of QC_DIMENSIONS.
+    rows = [
+        (ts_str(d["key"]), ts_str(f"qc.{group['key']}.{d['key']}.parent_hint"))
+        for group in spec.qc_groups
+        for d in group["dimensions"]
+    ]
+    out.extend(
+        _record(
+            "QC_PARENT_HINT_KEYS",
+            "QcDimensionKey",
+            "string",
+            rows,
+            "Localisation key for a QC dimension's parent-facing hint.",
+        )
+    )
+
+    rows = [
+        (ts_str(d["key"]), ts_value(d["severity"] == "blocking"))
+        for group in spec.qc_groups
+        for d in group["dimensions"]
+    ]
+    out.extend(
+        _record(
+            "QC_DIMENSION_IS_BLOCKING",
+            "QcDimensionKey",
+            "boolean",
+            rows,
+            "Whether a failing QC dimension blocks analysis and forces a re-record.",
         )
     )
 

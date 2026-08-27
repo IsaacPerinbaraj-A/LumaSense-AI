@@ -213,6 +213,14 @@ MediaDep = Annotated[CurrentActor, Depends(require_roles(*MEDIA_ROLES))]
 #: Anyone who may add footage: staff, or the child's own guardian.
 RecordingDep = Annotated[CurrentActor, Depends(require_roles(*RECORDING_ROLES))]
 
+#: A guardian, and nobody else. Staff reach participants through
+#: ``/participants``; this guard is for the routes where "my children" has to
+#: mean one household's children. Admitting staff here would leave that phrase
+#: ambiguous — an administrator is a guardian of nobody, and a route that
+#: answered them with an empty list would read as a bug rather than as a
+#: question they should not be asking.
+ParentDep = Annotated[CurrentActor, Depends(require_roles(Role.PARENT))]
+
 #: Anyone who may see that recordings exist. Guardians are scoped to their own
 #: child by :func:`assert_may_reach_participant`; the role guard alone is not
 #: enough, because every parent holds the same role.

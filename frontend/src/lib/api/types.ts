@@ -198,6 +198,55 @@ export interface PlaybackUrl {
   expires_at: string;
 }
 
+/**
+ * Where to send one recording, and by which transport.
+ *
+ * `upload_mode` exists because the destination is not always the same kind of
+ * thing. With a tusd sidecar the endpoint is an absolute, resumable tus URL; in
+ * the single-machine deployment there is no sidecar and the API takes the bytes
+ * itself at `/uploads/{id}/content`. The direct endpoint is relative to the API
+ * base — no scheme and no `/api/v1` prefix — so the same string works behind
+ * nginx, against the dev server and under MSW.
+ */
+export interface UploadTicket {
+  video_id: string;
+  activity: ActivityKey;
+  upload_endpoint: string;
+  upload_mode: 'tus' | 'direct';
+  upload_metadata: Record<string, string>;
+  expires_at: string;
+}
+
+// --- guardians ---------------------------------------------------------------
+
+/**
+ * One child, as their own guardian sees them.
+ *
+ * Deliberately thin. A parent may add footage of their own child and read the
+ * progress of doing so; a rating, a profile, a prognosis and another family's
+ * anything are all absent from this shape because they are absent from the
+ * response. Anything richer belongs to `ParticipantDetail`, which a parent
+ * cannot reach.
+ *
+ * A withdrawn child still appears, with `withdrawn` true and no open session,
+ * so the family can see why recording has stopped rather than finding the child
+ * missing.
+ */
+export interface LinkedChild {
+  participant_code: string;
+  relationship_to_child: string | null;
+  has_open_session: boolean;
+  open_session_id: string | null;
+  open_session_timepoint: TimepointKey | null;
+  /** Distinct activities in the open session that already have a video. */
+  activities_recorded: number;
+  /** How many activities a session has in total, from the catalogue. */
+  activities_total: number;
+  /** Re-record requests outstanding across every session for this child. */
+  rerecord_requested: number;
+  withdrawn: boolean;
+}
+
 // --- AI results --------------------------------------------------------------
 
 export interface ExplanationFactor {

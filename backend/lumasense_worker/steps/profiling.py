@@ -90,6 +90,14 @@ def run_profile(session: Session, video_id: uuid.UUID) -> StepOutcome:
         .where(
             Video.session_id == recording_session.id,
             Video.status.in_(_IN_FLIGHT),
+            # A reserved slot carries status UPLOADED from the moment
+            # create_upload writes the row, before any bytes exist. Counting
+            # one as in flight makes the profile wait for an activity that will
+            # never arrive — a family who abandoned one upload would silently
+            # block every profile for that session. `size_bytes` is the marker
+            # both upload_content and the tus hook write, and the same one the
+            # dashboard and the participants list now count on.
+            Video.size_bytes.is_not(None),
         )
     ).one()
     if in_flight:

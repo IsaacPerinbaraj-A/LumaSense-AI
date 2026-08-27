@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import Field
 
@@ -67,18 +68,62 @@ class RecordingSession(ApiModel):
     videos: list[VideoSummary]
 
 
+class LinkedChild(ApiModel):
+    """One child a guardian may record for, and what is still owed.
+
+    Everything here is either the family's own logistics or a code they already
+    know from paper records. No rating, no profile, no prognosis: a guardian
+    adds footage and hears the result from a clinician, which is why this shape
+    is deliberately smaller than :class:`RecordingSession`.
+
+    A withdrawn participant still appears, with ``withdrawn`` set. A family
+    whose consent has been withdrawn needs to see *why* the app will not let
+    them record; a child who silently vanished from the list would read as a
+    fault in the app and prompt a phone call to the clinic.
+    """
+
+    participant_code: str
+    relationship_to_child: str | None
+    has_open_session: bool
+    open_session_id: str | None
+    open_session_timepoint: Timepoint | None
+    #: Distinct activities in the open session whose bytes have actually
+    #: arrived. A reserved slot with nothing in it does not count, or the app
+    #: would tell a family they had finished a session they never uploaded.
+    activities_recorded: int
+    #: How many activities the protocol has, from the shared catalogue.
+    activities_total: int
+    #: Across every session this child has, not only the open one: a re-record
+    #: asked for at baseline is still owed after the m6 session is opened.
+    rerecord_requested: int
+    withdrawn: bool
+
+
 class UploadTicket(ApiModel):
     """Where to send a recording, and under what identity.
 
-    The API never proxies video bytes. It creates the row, reserves the object
-    key, and hands back the tus endpoint — so a dropped mobile connection
-    resumes against the sidecar instead of restarting a 90 MB upload.
+    The API creates the row and reserves the object key before any bytes move.
+    Where a tus sidecar is deployed *and the caller asked for it* it hands back
+    that endpoint, so a dropped mobile connection resumes instead of restarting
+    a 90 MB upload. Otherwise — no sidecar, or a browser that ships no tus
+    client — it hands back this API's own direct-upload route.
+
+    The reserved key is provisional. It is minted before the client has chosen a
+    container, so the direct route rewrites it from the media type that actually
+    arrives; a recording served under the wrong suffix will not play.
     """
 
     video_id: str
     activity: Activity
-    #: tus endpoint. Empty in mock mode, where no sidecar exists.
+    #: The tus sidecar's URL, or the direct route's path relative to the API
+    #: base. Relative on purpose: the same value has to work behind nginx, in
+    #: the dev server and under MSW, none of which share an absolute origin.
     upload_endpoint: str
+    #: Which protocol ``upload_endpoint`` speaks. A client left to guess would
+    #: either send a tus creation request to a plain PUT route or push 90 MB in
+    #: one shot at a sidecar expecting resumable chunks — both fail late, on a
+    #: parent's phone, after the recording is made.
+    upload_mode: Literal["tus", "direct"]
     #: Echoed back by tusd on completion so the hook can find the row.
     upload_metadata: dict[str, str]
     expires_at: datetime

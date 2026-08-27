@@ -50,7 +50,13 @@ class SignedUrl:
     expires_at: datetime
 
 
-def object_key(participant_code: str, timepoint: str, activity: str, video_id: str) -> str:
+def object_key(
+    participant_code: str,
+    timepoint: str,
+    activity: str,
+    video_id: str,
+    extension: str = ".mp4",
+) -> str:
     """Build the storage key for one recording.
 
     Keyed by participant **code**, never by name: an object key ends up in
@@ -62,11 +68,16 @@ def object_key(participant_code: str, timepoint: str, activity: str, video_id: s
         timepoint: baseline, m6 or m12.
         activity: the activity tag, a1-a5.
         video_id: the video's id, so re-records do not overwrite each other.
+        extension: the container the bytes are in, leading dot included. The
+            suffix is what decides the Content-Type a stored recording is
+            served under, so a WebM filed as ``.mp4`` reaches a clinician as an
+            unplayable ``video/mp4``. Defaults to the mobile app's MP4, which
+            is what a slot reserved before the bytes exist has to assume.
 
     Returns:
         The object key.
     """
-    return f"videos/{participant_code}/{timepoint}/{activity}/{video_id}.mp4"
+    return f"videos/{participant_code}/{timepoint}/{activity}/{video_id}{extension}"
 
 
 class StorageProvider(Protocol):

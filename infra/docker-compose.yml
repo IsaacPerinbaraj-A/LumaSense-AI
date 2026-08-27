@@ -34,11 +34,24 @@ x-api-env: &api-env
   LUMASENSE_MINIO_BUCKET: ${LUMASENSE_MINIO_BUCKET:-lumasense-media}
   # TLS is terminated at nginx; MinIO is reached over the internal network only.
   LUMASENSE_MINIO_SECURE: "false"
+  # This stack runs tusd, so the setting stays: a parent's phone on a patchy
+  # connection resumes a dropped 90 MB upload instead of restarting it. It is
+  # offered, never imposed — the API hands back tus only to a caller that asked
+  # for it, and the web recorder in the `web` container below always asks for
+  # `transport=direct` because a browser has no tus implementation. Configuring
+  # this once meant every web ticket came back `upload_mode=tus` and the browser
+  # could not upload a byte.
   LUMASENSE_TUS_ENDPOINT: ${LUMASENSE_PUBLIC_URL:?set it in infra/.env}/files/
   LUMASENSE_TUS_HOOK_SECRET: ${LUMASENSE_TUS_HOOK_SECRET:?set it in infra/.env}
   LUMASENSE_CELERY_BROKER_URL: redis://redis:6379/0
   LUMASENSE_CELERY_RESULT_BACKEND: redis://redis:6379/1
   LUMASENSE_RETENTION_DAYS: ${LUMASENSE_RETENTION_DAYS:-90}
+  # Must agree with `client_max_body_size` in infra/nginx.conf: nginx refuses
+  # first, so a value above the proxy's ceiling is never reached and a value
+  # below it means the API's own 413 never fires. Without this line the
+  # container silently fell back to the default and infra/.env.example
+  # documented a setting that had no way in.
+  LUMASENSE_MAX_UPLOAD_BYTES: ${LUMASENSE_MAX_UPLOAD_BYTES:-536870912}
 
 services:
   # --- object storage ------------------------------------------------------

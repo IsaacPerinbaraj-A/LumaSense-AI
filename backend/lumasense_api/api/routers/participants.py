@@ -113,7 +113,18 @@ async def _summarise(session: AsyncSession, participant: Participant) -> Partici
     counts = (
         await session.execute(
             sa.select(
-                sa.func.count(sa.case((Video.status.in_(_AWAITING_QC), 1))),
+                # `size_bytes is not null` as well as the status: a reserved
+                # slot is written UPLOADED before any bytes arrive, so status
+                # alone counts a recording that may never be made. Matches the
+                # dashboard in followups.py and the progress count in parent.py.
+                sa.func.count(
+                    sa.case(
+                        (
+                            sa.and_(Video.status.in_(_AWAITING_QC), Video.size_bytes.is_not(None)),
+                            1,
+                        )
+                    )
+                ),
                 sa.func.count(sa.case((Video.rerecord_requested.is_(True), 1))),
                 sa.func.max(RecordingSession.session_date),
             )

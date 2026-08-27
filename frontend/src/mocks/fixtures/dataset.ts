@@ -107,6 +107,14 @@ export const USERS: readonly (CurrentUser & { password: string })[] = [
     password: 'demo',
   },
   {
+    id: 'usr-parent-2',
+    email: 'parent2@example.com',
+    name: 'Parent of MUL-0002',
+    role: 'parent',
+    active: true,
+    password: 'demo',
+  },
+  {
     id: 'usr-inactive',
     email: 'former.staff@niepmd.example',
     name: 'Former Staff Member',
@@ -532,6 +540,44 @@ export const PARTICIPANT_LIST: readonly ParticipantSummary[] = [...PARTICIPANTS.
   (detail) => detail.participant,
 );
 
+// --- guardians ---------------------------------------------------------------
+
+/** One row of `participant_guardians`: which account may record for which child. */
+export interface GuardianLink {
+  user_id: string;
+  participant_code: string;
+  /** Nullable in the API, and left null here for one link on purpose. */
+  relationship_to_child: string | null;
+}
+
+/**
+ * Who is guardian of whom.
+ *
+ * **Two families, not one.** A single-parent fixture makes every cross-family
+ * test vacuous: a handler that forgot to scope by guardian would pass, because
+ * there would be nothing else to reach. `parent1` and `parent2` have no child in
+ * common, so "another family's child is a 404" is a claim the suite can actually
+ * falsify. The split follows the seed script and the API tests, where `parent1`
+ * is guardian of MUL-0001 and **not** of MUL-0002.
+ *
+ * `parent1`'s three children are the three states the child list has to render,
+ * one each: nothing outstanding, an activity the clinic has asked for again, and
+ * a child withdrawn from the study who must stay visible so the family can see
+ * why recording has stopped.
+ */
+export const GUARDIAN_LINKS: readonly GuardianLink[] = [
+  // Five of five recorded and no re-record outstanding: no open session.
+  { user_id: 'usr-parent-1', participant_code: 'MUL-0001', relationship_to_child: 'mother' },
+  // One activity failed quality control and was asked for again, which is what
+  // holds this session open. Nothing in the API ever clears that flag.
+  { user_id: 'usr-parent-1', participant_code: 'MUL-0003', relationship_to_child: 'mother' },
+  // Withdrawn: listed, never invited to record.
+  { user_id: 'usr-parent-1', participant_code: 'MUL-0012', relationship_to_child: 'mother' },
+  // A different family entirely. The relationship is null because the column is
+  // nullable and a screen that assumed a value would render a dangling label.
+  { user_id: 'usr-parent-2', participant_code: 'MUL-0002', relationship_to_child: null },
+];
+
 // --- QC ----------------------------------------------------------------------
 
 const BLOCKING_FAILURES: readonly QcDimensionKey[] = ['lighting', 'face_visible'];
@@ -576,9 +622,37 @@ export function qcResultFor(videoId: string, activity: ActivityKey, failed: bool
 
 // --- notifications, audit, retention -----------------------------------------
 
-export const NOTIFICATIONS: NotificationItem[] = [
+/**
+ * A notification row, with the column the served shape does not carry.
+ *
+ * `Notification.user_id` exists on the table and is what `/notifications`
+ * filters on; `NotificationItem` is what the caller is handed, and it names no
+ * user because a caller only ever receives their own. A fixture without an
+ * owner can only be served unscoped, which is how the mock came to show one
+ * family another family's participant codes.
+ */
+export interface MockNotification extends NotificationItem {
+  user_id: string;
+}
+
+/**
+ * Who is told what.
+ *
+ * A notification names a participant, so the owner is the whole of the access
+ * rule — there is no role that makes one safe to show. The rows are split
+ * across four accounts on purpose: a guardian, two clinicians, and nobody
+ * holding the whole set. `slp1` reaching `slp2`'s follow-up would be as much a
+ * disclosure as a parent reaching either.
+ *
+ * A guardian is told only what a guardian is asked to act on — here, an
+ * activity the clinic wants recorded again. A report is discussed with a
+ * clinician rather than announced by a bell, so `report_ready` belongs to the
+ * clinician who asked for it, even for a child this guardian is linked to.
+ */
+export const NOTIFICATIONS: readonly MockNotification[] = [
   {
     id: 'ntf-1',
+    user_id: 'usr-parent-1',
     type: 'rerecord',
     payload: { participant_code: 'MUL-0003', activity: 'a2' },
     created_at: isoDaysAgo(29),
@@ -586,6 +660,7 @@ export const NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: 'ntf-2',
+    user_id: 'usr-slp-1',
     type: 'followup_due',
     payload: { participant_code: 'MUL-0006', timepoint: 'm6' },
     created_at: isoDaysAgo(3),
@@ -593,6 +668,7 @@ export const NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: 'ntf-3',
+    user_id: 'usr-slp-2',
     type: 'followup_due',
     payload: { participant_code: 'MUL-0010', timepoint: 'm6' },
     created_at: isoDaysAgo(40),
@@ -600,6 +676,7 @@ export const NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: 'ntf-4',
+    user_id: 'usr-slp-1',
     type: 'report_ready',
     payload: { participant_code: 'MUL-0001' },
     created_at: isoDaysAgo(25),
@@ -607,6 +684,7 @@ export const NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: 'ntf-5',
+    user_id: 'usr-slp-1',
     type: 'upload_received',
     payload: { participant_code: 'MUL-0005' },
     created_at: isoDaysAgo(2),

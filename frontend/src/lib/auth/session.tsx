@@ -161,3 +161,25 @@ export function isAdmin(role: Role | undefined): boolean {
 export function canViewMedia(role: Role | undefined): boolean {
   return role === 'slp' || role === 'admin';
 }
+
+/**
+ * Whether this is a guardian rather than a member of staff.
+ *
+ * Used to route: a parent has no clinical workspace to land on, and showing
+ * them one that answers 403 to every call is worse than not showing it.
+ */
+export function isParent(role: Role | undefined): boolean {
+  return role === 'parent';
+}
+
+/**
+ * Whether a role may add footage.
+ *
+ * Mirrors `RECORDING_ROLES` in `backend/lumasense_api/api/deps.py`, which is the
+ * authority — this is a usability copy of it, and the two must agree or a parent
+ * sees a record button the API refuses. A researcher is absent from both: they
+ * read pseudonymized aggregates, and video is identifying however it is stored.
+ */
+export function canRecord(role: Role | undefined): boolean {
+  return role === 'slp' || role === 'admin' || role === 'parent';
+}

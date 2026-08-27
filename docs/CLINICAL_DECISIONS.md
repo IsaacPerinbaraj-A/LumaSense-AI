@@ -241,6 +241,9 @@ question is carried until answered.
 | 13  | What are the report's strengths and areas-requiring-support headings, in English and Tamil?            | §2.18      |
 | 14  | Should a domain whose primary modality is masked be reported as masked, not rated?                     | §2.19      |
 | 15  | Does changing the object detector and gaze face detector require re-validating the feature thresholds? | §2.20      |
+| 16  | Is browser recording acceptable when the face check cannot run before upload?                          | §2.21      |
+| 17  | Should a guardian's upload be written to the audit log?                                                | §2.21      |
+| 18  | Should a recording session be closed explicitly, and should a finished one still accept footage?       | §2.21      |
 
 ### 2.15 Evidence threshold for an automatic rating — **PROVISIONAL**
 
@@ -457,6 +460,117 @@ clinical feature would be quietly incorrect.
 produces correct features from a real recording. No video has been processed by
 this pipeline on any machine. The checks above establish that the interfaces
 line up, not that the output is right.
+
+---
+
+### 2.21 The parent interface: recording from a browser — **PROVISIONAL**
+
+**Files:** `shared/typescript/src/recording-rules.ts`,
+`backend/lumasense_api/api/routers/parent.py`, and `upload_content` in
+`backend/lumasense_api/api/routers/media.py`
+
+A guardian records the same five activities whether they use the phone app or a
+browser. Four decisions along that path are clinical rather than technical: the
+first is a real degradation in the browser, and the other three hold wherever a
+family records.
+
+#### The browser does not check that the child's face is visible
+
+The phone checks six things before an upload leaves the device
+(`shared/dart/lib/src/recording_rules.dart`): orientation, duration, resolution,
+face visibility, lighting, and whether audio was captured. The browser checks
+five.
+
+`faceVisibleRatio` is `number | null` in the TypeScript mirror, and in a browser
+it is `null`: detecting a face there would mean shipping a detection model to
+the client, which this project does not do. When it is `null` the face rule is
+**skipped, and a skipped check is not a passed check.**
+`WEB_UNMEASURED_QC_DIMENSIONS = ['face_visible']` names the dimension so the
+review screen can say that this one is only checked after the recording reaches
+NIEPMD. Nothing reports `face_visible` as satisfied on the strength of a
+measurement that was never taken — the same distinction as `masked` versus
+`insufficient_evidence` (§2.15), applied to a quality-control dimension.
+
+`face_visible` is **blocking** in `shared/spec/qc.json`. So a recording the phone
+would have rejected on the spot, while the child was still in front of the
+camera, is instead uploaded from a browser, fails quality control, and comes back
+to the family as a re-record request.
+
+**The cost of that falls on the family.** On the phone a parent learns
+immediately and records again in the same sitting. From a browser they learn
+afterwards — after the upload, after a clinician triggers analysis, through a
+notification — and must set the activity up again with a child who has multiple
+disabilities and may not repeat it readily. The loop still closes; it closes
+slower, and the difference is paid in a family's time and a child's tolerance.
+
+The two thresholds the browser does apply — `MIN_FACE_VISIBLE_RATIO = 0.35`,
+which is used only when a ratio is supplied at all, and
+`MIN_LIGHTING_SCORE = 0.25` — are copied from the Dart file by hand and held
+equal to it by `backend/tests/shared/test_recording_rules_parity.py`.
+
+> **Question:** is browser recording acceptable on those terms, or should a
+> family be asked to record on a phone wherever one is available?
+
+#### A parent cannot open a recording session
+
+`POST /participants/{code}/sessions` is guarded by `ClinicianDep` — SLP and
+administrator. A guardian may add footage to a session the clinic has opened, and
+may do nothing else with sessions.
+
+That is deliberate, not an oversight in the guards. A session carries a timepoint
+(`baseline`, `m6`, `m12`), which is a study-protocol fact rather than a household
+one: it decides which follow-up window the recording anchors (§2.16) and which
+point of the child's trajectory it becomes. A family cannot be expected to know
+whether today is the six-month visit, and a session opened at the wrong timepoint
+is worse than no session at all, because nothing about it looks wrong afterwards.
+
+The consequence is that a parent who opens the app outside a scheduled window
+sees their child, sees that nothing is owed, and can do nothing. That is the
+intended state, and it is stated plainly rather than offered as a control that
+would fail.
+
+#### An upload is not written to the audit log
+
+`upload_content` writes no audit entry. Playback, re-record requests, analysis
+triggers and identity reads all do.
+
+The reason is mechanical rather than clinical. The audit vocabulary is generated
+from `shared/spec`; adding an action regenerates nine artefacts and moves
+`SPEC_DIGEST`. Inventing one so that a route feels complete is exactly the kind
+of unreviewed change this register exists to prevent, so the route was left
+without one and the question was written down instead.
+
+What is durable is the row: a completed upload sets `uploaded_at`, `size_bytes`
+and `checksum_sha256`, so _that_ a recording arrived and _what_ it hashes to
+survives. What is not recorded is who sent it, when they were authenticated, and
+from where.
+
+> **Question:** should a guardian's upload be audited? It is the one action in
+> this system a family performs on their own child's record, and the audit log is
+> the surface an ethics review reads.
+
+#### "The open session" is inferred, not stored
+
+`RecordingSession` has no closing timestamp, and no route writes one.
+`GET /me/children` therefore derives the answer: the child's most recent session
+by session date, tie-broken on creation time, counted as open while any activity
+is still missing a recording or any recording has been asked for again.
+
+The rule was not settled inside the route, because a read-only endpoint is the
+wrong place to decide it. A session that stops accepting footage because the
+fifth file arrived is a different clinical promise from one a clinician marks
+finished: the first cannot be reopened for a sixth take, the second can be held
+open deliberately while a family is still trying.
+
+Inference has one visible consequence today. `rerecord_requested` is set on the
+video row that failed and is never cleared — not by the replacement recording,
+which is a new row, and not by anything else in the codebase. A child who has
+ever been asked to record an activity again therefore keeps a non-zero count, and
+so keeps an open session, after every activity has been recorded. A stored
+closing decision would end that; a derived one cannot.
+
+> **Question:** should a recording session be closed explicitly by a clinician,
+> and should a session that is finished still accept footage?
 
 ---
 

@@ -1,6 +1,6 @@
 """Seed the demo dataset.
 
-    python services/api/scripts/seed_demo_data.py --reset
+    python backend/scripts/seed_demo_data.py --reset
 
 Twelve participants across G1-G3, each putting a **different state** on screen.
 A demo database where everything succeeded is worse than useless: it hides
@@ -24,13 +24,20 @@ import asyncio
 import sys
 from pathlib import Path
 
-# Run directly — `python services/api/scripts/seed_demo_data.py` — and Python puts
-# only this script's own directory on the path. Add the two package roots so the
-# script works without a task runner setting PYTHONPATH first. Mirrors conftest.py.
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-for _root in (_REPO_ROOT / "services" / "api", _REPO_ROOT / "packages" / "shared" / "python"):
-    if str(_root) not in sys.path:
-        sys.path.insert(0, str(_root))
+# Run directly — `python backend/scripts/seed_demo_data.py` — and Python puts only
+# this script's own directory on the path. Add the package root so the script
+# works without a task runner setting PYTHONPATH first. Mirrors conftest.py.
+#
+# These paths were left pointing at the pre-restructure layout, so the fallback
+# quietly stopped working: it added two directories that do not exist, and the
+# script kept running only because `pip install -e backend` and the repo-root
+# conftest each happen to cover it. A safety net nothing exercises is not one.
+#
+# backend/scripts/seed_demo_data.py -> backend/scripts -> backend -> repo root.
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_BACKEND = _REPO_ROOT / "backend"
+if str(_BACKEND) not in sys.path:
+    sys.path.insert(0, str(_BACKEND))
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from random import Random
@@ -1171,7 +1178,7 @@ async def main(reset: bool) -> int:
             except (ProgrammingError, OperationalError):
                 sys.stderr.write(
                     "The schema is not there yet. Apply the migrations first:\n"
-                    "  alembic -c services/api/alembic.ini upgrade head\n"
+                    "  alembic -c backend/alembic.ini upgrade head\n"
                 )
                 return 3
             if existing and not reset:
