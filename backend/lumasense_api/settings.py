@@ -279,8 +279,8 @@ class Settings(BaseSettings):
         """
         if not self.database_url:
             message = (
-                "LUMASENSE_DATABASE_URL is not set. Copy services/api/.env.example "
-                "to services/api/.env and fill in the connection string."
+                "LUMASENSE_DATABASE_URL is not set. Copy backend/.env.example "
+                "to backend/.env and fill in the connection string."
             )
             raise ConfigError(message)
         return normalise_database_url(self.database_url)[0]

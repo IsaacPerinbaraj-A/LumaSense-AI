@@ -60,7 +60,7 @@ if [[ -n "$VIDEO" && ! -f "$VIDEO" ]]; then
 fi
 
 export LUMASENSE_MODE="$MODE"
-export PYTHONPATH="${REPO_ROOT}/packages/shared/python:${REPO_ROOT}/pipeline:${PYTHONPATH:-}"
+export PYTHONPATH="${REPO_ROOT}/backend:${PYTHONPATH:-}"
 
 python - "$VIDEO" "$ACTIVITY" "$PARTICIPANT" "$SCENARIO" "$JSON_OUT" "$FLAGS" <<'PYTHON'
 """Analyse one recording and print a human-readable summary."""

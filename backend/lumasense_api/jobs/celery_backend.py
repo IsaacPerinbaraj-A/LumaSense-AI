@@ -65,8 +65,7 @@ class CeleryJobQueue:
                 from celery import Celery
             except ImportError as error:  # pragma: no cover - deployment only
                 message = (
-                    "LUMASENSE_MODE=real needs celery; "
-                    "install services/api/requirements-real.txt"
+                    "LUMASENSE_MODE=real needs celery; " "install backend/requirements-real.txt"
                 )
                 raise QueueError(message) from error
             self._app = Celery(

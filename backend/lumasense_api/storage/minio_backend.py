@@ -69,7 +69,7 @@ class MinioStorage:
             except ImportError as error:  # pragma: no cover - deployment only
                 message = (
                     "LUMASENSE_MODE=real needs the minio client; "
-                    "install services/api/requirements-real.txt"
+                    "install backend/requirements-real.txt"
                 )
                 raise StorageError(message) from error
             self._client = Minio(

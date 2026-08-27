@@ -362,9 +362,7 @@ def render_pdf(snapshot: ReportSnapshot, locale: str, destination: Path) -> Path
     try:
         from weasyprint import HTML
     except ImportError as error:  # pragma: no cover - deployment only
-        message = (
-            "rendering a report needs weasyprint; " "install services/api/requirements-real.txt"
-        )
+        message = "rendering a report needs weasyprint; install backend/requirements-real.txt"
         raise RuntimeError(message) from error
 
     destination.parent.mkdir(parents=True, exist_ok=True)

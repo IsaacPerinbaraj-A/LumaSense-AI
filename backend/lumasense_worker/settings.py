@@ -172,7 +172,7 @@ class WorkerSettings(BaseSettings):
         if not self.database_url:
             message = (
                 "LUMASENSE_DATABASE_URL is not set. The worker reads the API's "
-                "services/api/.env; copy services/worker/.env.example if this "
+                "backend/.env; copy backend/.env.worker.example if this "
                 "worker needs its own."
             )
             raise ConfigError(message)

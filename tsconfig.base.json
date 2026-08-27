@@ -33,11 +33,16 @@
     "venv",
     ".next",
     "out",
-    "apps/mobile",
-    // apps/web carries its own tsconfig: JSX, the Next plugin, `@/*` aliases and
+    "mobile",
+    // frontend carries its own tsconfig: JSX, the Next plugin, `@/*` aliases and
     // the generated next-env types. Checking it from here would apply the wrong
     // compiler options. CI runs `typecheck --workspace @lumasense/web` instead.
-    "apps/web",
-    "packages/shared/generated"
+    //
+    // These three were left naming the pre-restructure directories, which no
+    // longer exist — so the excludes matched nothing, this project swallowed
+    // frontend/ whole, and `npm run typecheck` produced 1399 errors on a tree
+    // where every other gate was green.
+    "frontend",
+    "shared/generated"
   ]
 }
