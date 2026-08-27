@@ -31,7 +31,7 @@ from typing import Annotated, Literal
 
 import sqlalchemy as sa
 from anyio import to_thread
-from fastapi import APIRouter, Header, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Header, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -773,18 +773,27 @@ async def request_analysis(
     actor: ClinicianDep,
     request: Request,
     session: SessionDep,
+    background: BackgroundTasks,
 ) -> AnalysisAccepted:
     """Queue the analysis chain for one recording.
 
-    202, not 200: nothing has been analysed when this returns. The job rows are
-    written in the same transaction, so a broker that loses the message still
-    leaves a record that work was owed.
+    202, not 200: nothing has been analysed when this returns.
+
+    **The rows are written first, and the work is released only once they have
+    committed.** Every stage opens a database session of its own and reads the
+    job row it is meant to claim and the recording's new status — both written
+    here. So enqueueing merely reserves the chain and its task ids, and the
+    queue's ``dispatch`` starts it, after the commit below. Released any
+    earlier, the inline queue's thread wins the race against its own caller: it
+    analyses a recording that is still ``uploaded`` and finds no job row to
+    write to.
 
     Args:
         video_id: the recording.
         actor: the authenticated clinician.
         request: the incoming request.
         session: database session.
+        background: runs the dispatch once the response is on its way.
 
     Returns:
         What was queued.
@@ -835,7 +844,19 @@ async def request_analysis(
         ip=client_ip(request),
         detail={"stages": [s.value for s in chain.stages], "mode": queue.mode},
     )
-    await session.flush()
+
+    # Committed here rather than left to the session dependency, which is what
+    # makes the dispatch below safe. Checked against the pinned FastAPI
+    # (0.121.2, fastapi/routing.py::request_response): a yield dependency of
+    # the default `request` scope exits *after* the response has been sent, and
+    # background tasks run as part of sending it — so the dependency's commit
+    # is too late for anything a background task starts, the opposite of what
+    # the 0.106 note about this ordering would suggest.
+    await session.commit()
+    # After the response rather than before it: dispatch may start a thread
+    # that immediately queries the database, and that work belongs off the
+    # request path.
+    background.add_task(queue.dispatch, chain.correlation_id)
 
     return AnalysisAccepted(
         video_id=str(video.id),

@@ -16,6 +16,7 @@
 import { ACTIVITY_KEYS } from '@lumasense/shared';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { resetClinicalState } from './handlers-clinical';
 import { resetParentState, setMockTusEndpoint, setMockUploadCap } from './handlers-parent';
 import { server } from './server';
 import type {
@@ -68,6 +69,10 @@ let researcher = '';
 
 beforeEach(async () => {
   resetParentState();
+  // Sessions a clinician opens live in the clinical module's store, and this
+  // file now reads them. Without this a session opened by one test is visible
+  // to the next, which is how a suite starts passing for the wrong reason.
+  resetClinicalState();
   parent1 = await signIn('parent1@example.com');
   parent2 = await signIn('parent2@example.com');
   slp = await signIn('slp1@niepmd.example');
@@ -673,5 +678,65 @@ describe('progress a family can see', () => {
       headers: auth(slp),
     });
     expect(response.status).toBe(200);
+  });
+});
+
+// --- the two halves of the mock, joined ---------------------------------------
+
+describe('a session a clinician opens', () => {
+  /**
+   * The failure this exists to catch.
+   *
+   * `POST /participants/{code}/sessions` is owned by handlers-clinical.ts and
+   * the guardian routes by handlers-parent.ts. Each file had a passing suite of
+   * its own while the two disagreed about what existed: the clinical side
+   * created a session, the guardian side read the fixtures, and an upload
+   * reserved against the new session answered 404. Neither suite could see it,
+   * because neither crossed the seam. The real API has one table and no seam.
+   */
+  it('is visible to the family, and can be recorded into', async () => {
+    const before = await sessionsOf(parent1, OWN_CHILD);
+
+    const created = await fetch(`${BASE}/participants/${OWN_CHILD}/sessions`, {
+      method: 'POST',
+      headers: { ...auth(slp), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ timepoint: 'm12' }),
+    });
+    expect(created.status).toBe(201);
+    const session = (await created.json()) as RecordingSession;
+
+    // The guardian's own list, not the clinician's.
+    const after = await sessionsOf(parent1, OWN_CHILD);
+    expect(after.length).toBe(before.length + 1);
+    expect(after.some((row) => row.id === session.id)).toBe(true);
+
+    // And /me/children, which is what the recording screen actually reads.
+    const child = (await children(parent1)).find((c) => c.participant_code === OWN_CHILD);
+    expect(child?.open_session_id).toBe(session.id);
+    expect(child?.has_open_session).toBe(true);
+
+    // The point of all of it: a slot can be reserved against the new session.
+    const ticket = await fetch(
+      `${BASE}/sessions/${session.id}/uploads?activity=a1&transport=direct`,
+      { method: 'POST', headers: auth(parent1) },
+    );
+    expect(ticket.status).toBe(201);
+  });
+
+  it('is not visible to another family', async () => {
+    const created = await fetch(`${BASE}/participants/${OWN_CHILD}/sessions`, {
+      method: 'POST',
+      headers: { ...auth(slp), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ timepoint: 'm12' }),
+    });
+    const session = (await created.json()) as RecordingSession;
+
+    // parent2 is guardian of a different child. Opening a session for parent1's
+    // child must not hand parent2 a slot to upload into.
+    const ticket = await fetch(
+      `${BASE}/sessions/${session.id}/uploads?activity=a1&transport=direct`,
+      { method: 'POST', headers: auth(parent2) },
+    );
+    expect(ticket.status).toBe(404);
   });
 });

@@ -13,6 +13,12 @@ import os
 
 # Must precede any lumasense_api import. Ruff's E402 is satisfied because these
 # are assignments, not imports, but the ordering is load-bearing regardless.
+# No dotenv, ever. Settings otherwise reads backend/.env for anything the
+# process environment leaves unset, so a developer with LUMASENSE_QUEUE_MODE or
+# LUMASENSE_STORAGE_MODE configured locally ran a different suite from CI — and
+# the tests that exist to prove an unconfigured process reaches for nothing were
+# the ones it broke.
+os.environ["LUMASENSE_ENV_FILE"] = ""
 os.environ.setdefault("LUMASENSE_MODE", "mock")
 os.environ.setdefault("LUMASENSE_DATABASE_URL", "sqlite+aiosqlite://")
 # SQLite has no schemas. Empty means "do not qualify", which is exactly what the
@@ -36,6 +42,13 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import StaticPool
 
 os.environ.setdefault("LUMASENSE_IDENTITY_VAULT_KEY", Fernet.generate_key().decode("ascii"))
+# The routes resolve their provider from the process-global settings, not from
+# the Settings handed to create_app below — so a secret passed there reaches the
+# application and not the dependency that mints and verifies tokens. Until the
+# dotenv leak was closed this went unnoticed: the suite was quietly signing with
+# whatever LUMASENSE_JWT_SECRET a developer had in backend/.env, and on a machine
+# without one every authenticated route answered 500 auth_not_configured.
+os.environ.setdefault("LUMASENSE_JWT_SECRET", secrets.token_urlsafe(48))
 
 import lumasense_api.db.models  # noqa: F401  registers every table
 from lumasense_api.api.deps import get_db

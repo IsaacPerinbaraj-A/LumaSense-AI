@@ -11,6 +11,7 @@ advisory locks that a transaction pooler does not preserve.
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -26,6 +27,30 @@ ASYNC_DRIVER = "postgresql+asyncpg"
 #: lifted out and translated into connect args instead of being passed through,
 #: where they would raise ``TypeError: connect() got an unexpected keyword``.
 _LIBPQ_ONLY_PARAMS = frozenset({"sslmode", "target_session_attrs", "options"})
+
+
+def _env_file() -> Path | None:
+    """Which dotenv file to read, if any.
+
+    ``backend/.env`` by default. ``LUMASENSE_ENV_FILE`` overrides it, and an
+    empty value means read none at all.
+
+    That override exists because the file is read for every variable the process
+    environment does not set, so a developer's local configuration silently
+    became part of any process that did not override each key individually. A
+    workspace machine with ``LUMASENSE_QUEUE_MODE=inline`` in ``backend/.env``
+    failed two tests that assert mock mode — and the same leak could as easily
+    have pointed the laptop-safe suite at a real database, or made it reach for
+    the GPU stack the suite exists to prove it never touches.
+
+    Returns:
+        The path to read, or ``None`` to read no dotenv file.
+    """
+    override = os.environ.get("LUMASENSE_ENV_FILE")
+    if override is None:
+        return Path(__file__).resolve().parents[1] / ".env"
+    return Path(override) if override else None
+
 
 #: Default TLS posture. The database is reached across the public internet; an
 #: unencrypted connection is never acceptable, so this is the floor, not a hint.
@@ -77,7 +102,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_prefix="LUMASENSE_",
-        env_file=(Path(__file__).resolve().parents[1] / ".env"),
+        env_file=_env_file(),
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,

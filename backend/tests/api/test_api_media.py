@@ -7,8 +7,16 @@ stored, and a signed URL sitting on a row outlives its signature.
 
 from __future__ import annotations
 
+import uuid
+
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import event
+from sqlalchemy.orm import Session
+
+from lumasense_api.api.routers import media
+from lumasense_api.jobs.provider import STAGE_CHAIN, EnqueuedChain
+from lumasense_shared.generated.constants import JobStage
 
 pytestmark = pytest.mark.laptop_safe
 
@@ -323,6 +331,82 @@ async def test_a_researcher_cannot_request_a_rerecord(
 
 
 # --- analysis ----------------------------------------------------------------
+
+
+class _OrderedQueue:
+    """A queue that records the order it was called in, and runs nothing.
+
+    A real thread is not needed to prove the ordering and would only make the
+    assertion a race: what matters is that the router releases the work after
+    the transaction commits, and that is a sequence of calls.
+    """
+
+    def __init__(self, events: list[str]) -> None:
+        self._events = events
+
+    @property
+    def mode(self) -> str:
+        """Which implementation this is."""
+        return "mock"
+
+    def enqueue_analysis(
+        self,
+        video_id: uuid.UUID,
+        stages: tuple[JobStage, ...] = STAGE_CHAIN,
+    ) -> EnqueuedChain:
+        """Reserve a chain, recording that it was reserved."""
+        del video_id
+        self._events.append("enqueue")
+        return EnqueuedChain(
+            correlation_id="chain-1",
+            stages=tuple(stages),
+            task_ids=tuple(f"task-{stage.value}" for stage in stages),
+        )
+
+    def dispatch(self, correlation_id: str) -> None:
+        """Record the release."""
+        self._events.append(f"dispatch:{correlation_id}")
+
+    def cancel(self, correlation_id: str) -> None:
+        """Record a cancellation."""
+        del correlation_id
+        self._events.append("cancel")
+
+
+@pytest.mark.asyncio
+async def test_the_chain_is_released_only_after_its_rows_are_committed(
+    client: AsyncClient,
+    slp_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The ordering the inline queue depends on to work at all.
+
+    Every stage opens its own database session. Released before this request's
+    transaction commits, the chain reads a recording that is still `uploaded`
+    and cannot find the job rows it is meant to claim — the failure the
+    two-step enqueue/dispatch exists to prevent.
+    """
+    video = await any_video(client, slp_token, "MUL-0004")
+    events: list[str] = []
+    monkeypatch.setattr(media, "get_queue", lambda: _OrderedQueue(events))
+
+    def _note_commit(session: Session) -> None:
+        """Record every commit, whichever session made it."""
+        del session
+        events.append("commit")
+
+    event.listen(Session, "after_commit", _note_commit)
+    try:
+        response = await client.post(f"/videos/{video['id']}/analyse", headers=auth(slp_token))
+    finally:
+        event.remove(Session, "after_commit", _note_commit)
+
+    assert response.status_code == 202, response.text
+    assert events[0] == "enqueue"
+    assert "dispatch:chain-1" in events, "the chain was reserved and then never released"
+    assert events.index("commit") < events.index(
+        "dispatch:chain-1"
+    ), f"the work was released before the rows it reads were committed: {events}"
 
 
 @pytest.mark.asyncio

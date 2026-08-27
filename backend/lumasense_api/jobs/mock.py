@@ -24,6 +24,7 @@ class MockJobQueue:
 
     def __init__(self) -> None:
         self.enqueued: list[EnqueuedChain] = []
+        self.dispatched: list[str] = []
         self.cancelled: list[str] = []
 
     @property
@@ -59,6 +60,17 @@ class MockJobQueue:
         )
         self.enqueued.append(chain)
         return chain
+
+    def dispatch(self, correlation_id: str) -> None:
+        """Record a release without running anything.
+
+        There is nothing to hold back, so an id this queue never issued is not
+        an error here: nothing was going to run under it either way.
+
+        Args:
+            correlation_id: the chain to release.
+        """
+        self.dispatched.append(correlation_id)
 
     def cancel(self, correlation_id: str) -> None:
         """Record a cancellation.

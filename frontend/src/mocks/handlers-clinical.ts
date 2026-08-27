@@ -8,12 +8,17 @@
  * what the next read returns. A mock that discarded writes would let a broken
  * form reach review looking like it worked.
  */
-import { CAPABILITY_FLAG_KEYS, DOMAIN_KEYS, TIMEPOINT_KEYS } from '@lumasense/shared';
+import {
+  CAPABILITY_FLAG_KEYS,
+  DOMAIN_KEYS,
+  TIMEPOINT_KEYS,
+  UPLOADED_VIA_KEYS,
+} from '@lumasense/shared';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import { PARTICIPANTS } from './fixtures/dataset';
 import { currentUser } from './token-store';
-import type { DomainKey, TimepointKey } from '@lumasense/shared';
+import type { DomainKey, TimepointKey, UploadedVia } from '@lumasense/shared';
 import type {
   DomainEvidenceInfo,
   DomainRatingEntry,
@@ -22,6 +27,7 @@ import type {
   ParticipantRatings,
   RatingsAtTimepoint,
 } from '@/lib/api/clinical-types';
+import type { RecordingSession } from '@/lib/api/types';
 
 const BASE = '*/api/v1';
 
@@ -153,29 +159,130 @@ function followUps(): FollowUpEntry[] {
 /** Videos an analysis chain has been requested for, and when. */
 const analysisRequests = new Map<string, string>();
 
+// --- sessions opened during this run -----------------------------------------
+
+/**
+ * Sessions `POST /participants/:code/sessions` has opened, keyed by code.
+ *
+ * A Map beside the other stores rather than a push into the fixture map, for
+ * the reason the enrolment handler gives below: the seeded cohort has to read
+ * the same on the tenth screenshot as on the first. But it does have to be read
+ * back — an opened session that vanished from the next GET would leave the
+ * recording flow with no session to reserve an upload against, and the screen
+ * that just said "opened" would show nothing to record into.
+ */
+const openedSessions = new Map<string, RecordingSession[]>();
+
+/**
+ * Sessions opened during this run for one participant, newest first.
+ *
+ * Exported because the guardian's view of this same route lives in
+ * `handlers-parent.ts`: a family has to see the session their clinician just
+ * opened, and a second store over there would drift from this one.
+ *
+ * @param code - the participant code, in any case.
+ * @returns The sessions, newest first. Empty when none has been opened.
+ */
+export function openedSessionsFor(code: string): readonly RecordingSession[] {
+  return openedSessions.get(code.toUpperCase()) ?? [];
+}
+
+function isTimepointKey(value: unknown): value is TimepointKey {
+  return typeof value === 'string' && (TIMEPOINT_KEYS as readonly string[]).includes(value);
+}
+
+function isUploadedVia(value: unknown): value is UploadedVia {
+  return typeof value === 'string' && (UPLOADED_VIA_KEYS as readonly string[]).includes(value);
+}
+
 export const clinicalHandlers: readonly HttpHandler[] = [
   http.get(`${BASE}/participants/:code/sessions`, ({ request, params }) => {
     const user = currentUser(request);
     if (user === null) return unauthorised();
     if (!CLINICAL_ROLES.has(user.role)) return forbidden();
 
-    const detail = PARTICIPANTS.get(String(params['code']).toUpperCase());
+    const code = String(params['code']).toUpperCase();
+    const detail = PARTICIPANTS.get(code);
     if (detail === undefined) {
       return HttpResponse.json({ detail: 'participant_not_found' }, { status: 404 });
     }
     // Metadata only. Knowing five recordings exist and what state they are in
     // is not identifying; the media itself is behind its own guard.
+    const seeded = detail.sessions.map((session) => ({
+      id: session.id,
+      participant_code: detail.participant.participant_code,
+      timepoint: 'baseline',
+      session_date: session.session_date,
+      uploaded_via: session.uploaded_via,
+      notes: session.notes,
+      videos: session.videos,
+    }));
+    // Newest first, as `list_sessions` orders them, so a session opened today
+    // heads the list a clinician reads it back from. The sort is stable, which
+    // keeps a same-day session ahead of the seeded one it was opened beside.
     return HttpResponse.json(
-      detail.sessions.map((session) => ({
-        id: session.id,
-        participant_code: detail.participant.participant_code,
-        timepoint: 'baseline',
-        session_date: session.session_date,
-        uploaded_via: session.uploaded_via,
-        notes: session.notes,
-        videos: session.videos,
-      })),
+      [...openedSessionsFor(code), ...seeded].sort((a, b) =>
+        b.session_date.localeCompare(a.session_date),
+      ),
     );
+  }),
+
+  /**
+   * `create_session`: opening a session is a clinical act.
+   *
+   * A session carries a timepoint, which places the recording in the study, so
+   * the route is `ClinicianDep` — a researcher is refused as firmly as a
+   * parent, and the family's own app cannot start one for itself.
+   */
+  http.post(`${BASE}/participants/:code/sessions`, async ({ request, params }) => {
+    const user = currentUser(request);
+    if (user === null) return unauthorised();
+    if (!WRITE_ROLES.has(user.role)) return forbidden();
+
+    // Body validation before the participant lookup, because FastAPI rejects a
+    // malformed payload before the route function ever runs: a bad timepoint on
+    // an unknown code is a 422, not a 404.
+    const body = (await request.json()) as {
+      timepoint?: unknown;
+      session_date?: string | null;
+      uploaded_via?: unknown;
+      notes?: string | null;
+    };
+    if (!isTimepointKey(body.timepoint)) {
+      return HttpResponse.json({ detail: 'timepoint_invalid' }, { status: 422 });
+    }
+    if (body.uploaded_via !== undefined && !isUploadedVia(body.uploaded_via)) {
+      return HttpResponse.json({ detail: 'uploaded_via_invalid' }, { status: 422 });
+    }
+
+    const code = String(params['code']).toUpperCase();
+    const detail = PARTICIPANTS.get(code);
+    if (detail === undefined) {
+      return HttpResponse.json({ detail: 'participant_not_found' }, { status: 404 });
+    }
+    if (detail.participant.status === 'withdrawn') {
+      // A family that asked to stop must not have new footage collected from
+      // them, and the refusal belongs here rather than at the upload: a session
+      // opened against them is already a plan to record.
+      return HttpResponse.json({ detail: 'participant_withdrawn' }, { status: 409 });
+    }
+
+    const opened: RecordingSession = {
+      id: crypto.randomUUID(),
+      participant_code: detail.participant.participant_code,
+      timepoint: body.timepoint,
+      // `create_session` falls back to today, and the column is a date.
+      session_date: body.session_date ?? new Date().toISOString().slice(0, 10),
+      // The schema's default, not the caller's silence: a mobile client that
+      // omits the field is exactly what that default is for.
+      uploaded_via: isUploadedVia(body.uploaded_via) ? body.uploaded_via : 'mobile',
+      notes: body.notes ?? null,
+      // Nothing has been recorded into it yet. The recording flow reserves
+      // slots against the id below, one activity at a time.
+      videos: [],
+    };
+    openedSessions.set(code, [opened, ...openedSessionsFor(code)]);
+    return HttpResponse.json(opened, { status: 201 });
   }),
 
   http.get(`${BASE}/videos/:videoId/jobs`, ({ request, params }) => {
@@ -413,4 +520,8 @@ export function resetClinicalState(): void {
   overallStore.clear();
   completedFollowUps.clear();
   analysisRequests.clear();
+  // A session leaked into the next test would show up in its GET as a session
+  // nobody opened, and the test that reads a participant's recordings would be
+  // reading the previous test's writes.
+  openedSessions.clear();
 }

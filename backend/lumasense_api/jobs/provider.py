@@ -20,6 +20,13 @@ and records what it was told. Two implementations:
 ``analysis_jobs`` table, written in the same transaction as whatever triggered
 it. A broker that loses a message must not also lose the fact that work was
 owed — the row is what a retry is rebuilt from.
+
+**Accepting a chain and releasing it are two calls.** Every stage reads the
+rows the caller writes in the same transaction, so work that starts before that
+transaction commits sees a recording whose status is still the old value and
+job rows that do not exist. :meth:`JobQueue.enqueue_analysis` accepts and
+allocates ids; :meth:`JobQueue.dispatch` releases. The caller commits in
+between.
 """
 
 from __future__ import annotations
@@ -73,6 +80,9 @@ class JobQueue(Protocol):
     ) -> EnqueuedChain:
         """Queue the analysis chain for one recording.
 
+        Accepting a chain is not starting it. The stages do not run until
+        :meth:`dispatch` is called with the returned correlation id.
+
         Args:
             video_id: the recording to process.
             stages: the stages to run, in order.
@@ -82,6 +92,27 @@ class JobQueue(Protocol):
 
         Raises:
             QueueError: if the broker refuses.
+        """
+        ...
+
+    def dispatch(self, correlation_id: str) -> None:
+        """Release work whose rows the caller has now committed.
+
+        Call this only after the transaction that wrote the job rows and the
+        recording's status has committed. A stage that runs first opens its own
+        database session, and under READ COMMITTED that session cannot see an
+        uncommitted row — so it would analyse a recording that is still
+        ``uploaded`` and fail to find the job row it is meant to claim.
+
+        Args:
+            correlation_id: the chain to release, as returned by
+                :meth:`enqueue_analysis`.
+
+        Raises:
+            QueueError: where the implementation is itself holding the work and
+                has nothing under this id. A chain that was never accepted
+                cannot be released, and a silent no-op there would leave a
+                recording sitting at ``processing`` with nobody running it.
         """
         ...
 

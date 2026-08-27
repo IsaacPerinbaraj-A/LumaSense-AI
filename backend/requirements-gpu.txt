@@ -2,13 +2,46 @@
 # LumaSense Detect - the GPU vision and audio stack.
 #
 # NOT installed on the development laptop and NOT in CI. Workspace PC only.
+# PREREQUISITE, not a pip package: FFmpeg must be on PATH.
+# real/decoding.py:69 refuses to decode anything when shutil.which() cannot
+# find ffprobe, so a machine without it fails on the first video - after the
+# whole GPU stack and ~10 GB of weights are already installed.
+#
+#   winget install Gyan.FFmpeg      # then open a NEW shell
+#   ffprobe -version                # must print a version
+#
 #
 #   pip install --index-url https://download.pytorch.org/whl/cu128 \
-#       torch==2.11.0+cu128 torchvision==0.26.0+cu128
+#       torch==2.11.0+cu128 torchvision==0.26.0+cu128 torchaudio==2.11.0+cu128
 #   pip install -r backend/requirements-gpu.txt
 #   pip install --no-build-isolation openai-whisper==20240930
 #
 # Three commands, not one, and each has a reason. See the notes below.
+#
+# torchaudio is in the FIRST command deliberately. silero-vad and
+# pyannote.audio both depend on it, so leaving it out does not avoid
+# installing it - it means pip resolves it from PyPI while torch came from
+# the cu128 index. The two builds are compiled against different CUDA
+# runtimes and the mismatch surfaces as `OSError: [WinError 127] The
+# specified procedure could not be found` on `import torchaudio`, which
+# takes down VAD and diarisation together and says nothing about wheel
+# indexes. After the second command, check nothing replaced them:
+#   pip list | findstr torch     - all three must still show +cu128.
+#
+# DO NOT also install requirements-real.txt or requirements-worker.txt on a
+# machine running this file. Both carry firebase-admin, whose dependency
+# tree needs protobuf>=5, while mediapipe 0.10.18 below needs protobuf<5;
+# pip reports ResolutionImpossible. Neither is needed anyway:
+# get_push_sender() falls back to the mock sender without credentials,
+# get_storage() imports MinIO only in storage mode `real`, and get_queue()
+# imports Celery only outside mock and inline. A single-machine deployment
+# wants two packages out of those files and no more:
+#
+#   pip install psycopg[binary]==3.2.12 weasyprint==67.0
+#
+# psycopg because the inline queue runs the worker's synchronous session
+# inside the API process, and weasyprint for the report PDF. Neither has
+# protobuf anywhere in its tree.
 #
 # ---------------------------------------------------------------------------
 # Why these versions changed (verified on an RTX 5050, sm_120)

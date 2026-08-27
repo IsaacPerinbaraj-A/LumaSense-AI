@@ -121,6 +121,28 @@ class CeleryJobQueue:
             task_ids=tuple(reversed(ids)),
         )
 
+    def dispatch(self, correlation_id: str) -> None:
+        """Release the chain, which the broker is already holding.
+
+        Nothing to do: ``apply_async`` handed the message to Redis before this
+        call, so the work is releasable from the moment it is enqueued. What
+        keeps it correct in practice is that a worker takes a few milliseconds
+        to pick the message up, by which time the caller's transaction has
+        committed — but that is latency, not a guarantee, and it is not one
+        this class can make.
+
+        The call is kept rather than removed from the protocol because the
+        ordering has to be stated somewhere. A caller written against a queue
+        with no ``dispatch`` learns nothing about when it may commit, and the
+        inline queue — the one that genuinely starts work on the spot — has no
+        way to be correct without it.
+
+        Args:
+            correlation_id: the chain, which the broker already routes by its
+                own task id.
+        """
+        del correlation_id
+
     def cancel(self, correlation_id: str) -> None:
         """Revoke a chain that has not finished.
 

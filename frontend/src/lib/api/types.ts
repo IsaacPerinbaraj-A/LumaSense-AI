@@ -142,6 +142,26 @@ export interface ParticipantDetail {
 
 // --- media -------------------------------------------------------------------
 
+/**
+ * What is needed to open a recording session.
+ *
+ * Only the timepoint is required, because only the timepoint is a clinical
+ * decision: it places the recording in the study and cannot be inferred later
+ * from the file. The rest the API fills in — the session date defaults to
+ * today, the source to the mobile app — so a web caller that means "now, from
+ * this browser" says so by sending `uploaded_via: 'web'` and nothing else.
+ *
+ * Every optional field is written `| undefined` because
+ * `exactOptionalPropertyTypes` is on: a form that leaves the notes empty passes
+ * `undefined`, which a bare `?:` would reject.
+ */
+export interface SessionCreate {
+  timepoint: TimepointKey;
+  session_date?: string | null | undefined;
+  uploaded_via?: UploadedVia | undefined;
+  notes?: string | null | undefined;
+}
+
 export interface RecordingSession {
   id: string;
   participant_code: string;

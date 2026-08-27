@@ -12,8 +12,8 @@
  * as soon as the player is closed, because a URL kept in a component outlives
  * the moment it was authorised for.
  */
-import { QC_DIMENSIONS } from '@lumasense/shared';
-import { CircleCheck, CircleX, Play, RefreshCw, Sparkles } from 'lucide-react';
+import { QC_DIMENSIONS, TIMEPOINT_KEYS, type TimepointKey } from '@lumasense/shared';
+import { CalendarPlus, CircleCheck, CircleX, Play, RefreshCw, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -23,9 +23,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
+import { ApiError } from '@/lib/api/client';
 import {
+  useCreateSession,
+  useParticipant,
   useQcResult,
   useRequestAnalysis,
   useRequestPlayback,
@@ -35,14 +39,19 @@ import {
 import type { VideoSummary } from '@/lib/api/types';
 import { useSession } from '@/lib/auth/session';
 import { canViewMedia } from '@/lib/auth/session';
+import { cn } from '@/lib/utils';
 
 export function VideosPanel({ code }: { code: string }): React.JSX.Element {
   const t = useTranslations();
   const session = useSession();
   const { data, isPending, isError } = useSessions(code);
+  // The workspace around this panel already holds the participant under the
+  // same query key, so this reads the cache rather than fetching again.
+  const participant = useParticipant(code);
 
   const mayWatch = canViewMedia(session.user?.role);
   const mayAct = session.user?.role === 'slp' || session.user?.role === 'admin';
+  const withdrawn = participant.data?.participant.status === 'withdrawn';
 
   if (isError) {
     return (
@@ -52,11 +61,11 @@ export function VideosPanel({ code }: { code: string }): React.JSX.Element {
     );
   }
   if (isPending) return <Skeleton className="h-64" />;
-  if (data.length === 0) return <Alert tone="info">{t('ui.workspace.noSessions')}</Alert>;
 
   return (
     <div className="space-y-6">
       {!mayWatch && <Alert tone="info">{t('ui.videos.noMediaAccess')}</Alert>}
+      {data.length === 0 && <Alert tone="info">{t('ui.workspace.noSessions')}</Alert>}
 
       {data.map((recording) => (
         <section key={recording.id} className="space-y-3">
@@ -75,8 +84,144 @@ export function VideosPanel({ code }: { code: string }): React.JSX.Element {
           </div>
         </section>
       ))}
+
+      {/* Always the last child, and never moved: opening the first session makes
+          the list above appear, and a form that changed position would remount
+          and take the announcement the clinician was just given with it. A
+          withdrawn participant gets no form at all — the API answers 409, and
+          the panel should not invite an action it knows will be refused. */}
+      {mayAct && !withdrawn && <OpenSessionForm code={code} prominent={data.length === 0} />}
     </div>
   );
+}
+
+/**
+ * The control that opens a recording session.
+ *
+ * The hinge between the two halves of the study: a family records into a
+ * session, and until a clinician opens one there is nothing for them to record
+ * into. The timepoint is chosen here rather than by the family because it is
+ * what places the recordings in the study — a clinical judgement, which is why
+ * the API refuses this call to a parent.
+ *
+ * Shown open and titled while the participant has no sessions at all, because
+ * that is the one state where nothing else on the panel says what to do next.
+ * Once recordings exist it collapses behind a single button, so the list of
+ * what was actually recorded stays the subject of the page.
+ */
+function OpenSessionForm({
+  code,
+  prominent,
+}: {
+  code: string;
+  prominent: boolean;
+}): React.JSX.Element {
+  const t = useTranslations();
+  const [timepoint, setTimepoint] = useState<TimepointKey>(TIMEPOINT_KEYS[0]);
+  const [open, setOpen] = useState(prominent);
+  const create = useCreateSession(code);
+
+  const form = (
+    <div className="space-y-3">
+      <p className="max-w-2xl text-sm text-muted-foreground">{t('ui.videos.openSessionHelp')}</p>
+
+      <div className="grid gap-3 sm:max-w-sm">
+        <div className="space-y-1.5">
+          <Label htmlFor="open-session-timepoint">{t('ui.videos.openSessionTimepoint')}</Label>
+          <Select
+            id="open-session-timepoint"
+            value={timepoint}
+            disabled={create.isPending}
+            onChange={(event) => {
+              setTimepoint(event.target.value as TimepointKey);
+            }}
+          >
+            {TIMEPOINT_KEYS.map((key) => (
+              <option key={key} value={key}>
+                {t(`timepoint.${key}.label`)}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        <div className="flex justify-start">
+          <Button
+            disabled={create.isPending}
+            onClick={() => {
+              // Only the timepoint goes up. `uploaded_via` is left to the API's
+              // default: it describes how the recordings arrive, and stamping
+              // the family's future uploads with the browser a clinician
+              // happened to open the session from would be a guess on record.
+              create.mutate({ timepoint });
+            }}
+          >
+            <CalendarPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            {create.isPending
+              ? t('ui.videos.openSessionSubmitting')
+              : t('ui.videos.openSessionSubmit')}
+          </Button>
+        </div>
+      </div>
+
+      {/* One region for both outcomes, kept in the DOM while idle so a screen
+          reader announces the change rather than the region's arrival. */}
+      <p
+        role="status"
+        aria-live="polite"
+        className={cn(
+          'min-h-5 max-w-2xl text-sm',
+          create.isError ? 'text-destructive' : 'text-status-complete',
+        )}
+      >
+        {create.isSuccess && t('ui.videos.openSessionCreated')}
+        {create.isError && t(openSessionFailureKey(create.error))}
+      </p>
+    </div>
+  );
+
+  if (prominent) {
+    return (
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">{t('ui.videos.openSessionTitle')}</CardTitle>
+        </CardHeader>
+        <CardContent>{form}</CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <section className="space-y-3 border-t pt-4">
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen((shown) => !shown);
+        }}
+      >
+        <CalendarPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        {t('ui.videos.openSessionTitle')}
+      </Button>
+      {open && form}
+    </section>
+  );
+}
+
+/**
+ * Which failure a clinician is told about.
+ *
+ * The route's only conflict is a withdrawal, which can happen between this page
+ * loading and the button being pressed — so a 409 that does not name it is the
+ * other conflict worth distinguishing, a session already open. Collapsing the
+ * two would tell a clinician to reuse a session that does not exist, or invite
+ * a second record of one visit.
+ */
+function openSessionFailureKey(error: Error | null): string {
+  if (!(error instanceof ApiError) || error.status !== 409) return 'ui.videos.openSessionFailed';
+  return error.message === 'participant_withdrawn'
+    ? 'ui.videos.openSessionWithdrawn'
+    : 'ui.videos.openSessionExists';
 }
 
 function VideoCard({

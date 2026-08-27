@@ -15,6 +15,11 @@ inline, it would hold an HTTP connection open until it finished or the client
 gave up. The endpoint returns as soon as the work is accepted, exactly as it
 does with Celery.
 
+**Why enqueueing does not start it.** There is no broker between the caller and
+the work here, so the thread would begin reading the database while the caller
+still had the job rows uncommitted in its own transaction. Enqueueing builds
+the thread; ``dispatch`` starts it, after the caller has committed.
+
 **What is genuinely lost.** A process killed mid-analysis loses the run: there
 is no broker holding the message, so nothing redelivers it. The job rows still
 say `running`, which is how an operator sees it, and the recording can be
@@ -30,7 +35,7 @@ import threading
 import uuid
 from typing import Any
 
-from lumasense_api.jobs.provider import STAGE_CHAIN, EnqueuedChain
+from lumasense_api.jobs.provider import STAGE_CHAIN, EnqueuedChain, QueueError
 from lumasense_shared.generated.constants import JobStage
 
 logger = logging.getLogger("lumasense.inline")
@@ -49,7 +54,12 @@ class InlineJobQueue:
     """Runs the analysis chain on a background thread in this process."""
 
     def __init__(self) -> None:
-        self._threads: dict[str, threading.Thread] = {}
+        # Prepared but not started. This is the whole reason enqueueing and
+        # dispatching are separate calls: an unstarted thread costs nothing and
+        # reads nothing, so it can be built inside the caller's transaction and
+        # released once that transaction has committed the rows it will read.
+        self._prepared: dict[str, threading.Thread] = {}
+        self._started: dict[str, threading.Thread] = {}
 
     @property
     def mode(self) -> str:
@@ -65,7 +75,13 @@ class InlineJobQueue:
         video_id: uuid.UUID,
         stages: tuple[JobStage, ...] = STAGE_CHAIN,
     ) -> EnqueuedChain:
-        """Start the chain on a background thread.
+        """Prepare the chain's thread without starting it.
+
+        The thread runs when :meth:`dispatch` is called. Starting it here
+        instead would race the caller's own transaction: the thread opens its
+        own database session within microseconds, and the job rows and the
+        recording's new status are not committed until the caller's request
+        ends. Under READ COMMITTED the thread would see neither.
 
         Args:
             video_id: the recording to process.
@@ -88,14 +104,33 @@ class InlineJobQueue:
             # the process is the worse of the two outcomes.
             daemon=True,
         )
-        self._threads[correlation_id] = thread
-        thread.start()
+        self._prepared[correlation_id] = thread
 
         return EnqueuedChain(
             correlation_id=correlation_id,
             stages=tuple(stages),
             task_ids=task_ids,
         )
+
+    def dispatch(self, correlation_id: str) -> None:
+        """Start the prepared chain.
+
+        Args:
+            correlation_id: the chain to release.
+
+        Raises:
+            QueueError: if nothing was prepared under this id. That means
+                either a double dispatch or an id from somewhere else, and both
+                mean a recording someone believes is being analysed is not.
+                Returning quietly would hide that until a clinician noticed a
+                report that never arrived.
+        """
+        thread = self._prepared.pop(correlation_id, None)
+        if thread is None:
+            message = f"no analysis chain is waiting under correlation id {correlation_id}"
+            raise QueueError(message)
+        self._started[correlation_id] = thread
+        thread.start()
 
     def _run_chain(
         self,
@@ -172,7 +207,12 @@ class InlineJobQueue:
         re-checks whether it should run, so a cancelled chain stops at the next
         boundary rather than mid-stage.
 
+        A chain that was prepared and never dispatched is dropped here too — it
+        holds an unstarted thread object, which never becomes an OS thread but
+        would otherwise sit in the dictionary for the life of the process.
+
         Args:
             correlation_id: the chain to cancel.
         """
-        self._threads.pop(correlation_id, None)
+        self._prepared.pop(correlation_id, None)
+        self._started.pop(correlation_id, None)

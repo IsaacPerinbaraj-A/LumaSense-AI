@@ -265,3 +265,140 @@ describe('enrolment', () => {
     expect(response.status).toBe(409);
   });
 });
+
+describe('opening a session', () => {
+  async function tokenFor(email: string): Promise<string> {
+    const response = await fetch(`${BASE}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: 'demo' }),
+    });
+    return ((await response.json()) as { access_token: string }).access_token;
+  }
+
+  function as(other: string): HeadersInit {
+    return { Authorization: `Bearer ${other}`, 'Content-Type': 'application/json' };
+  }
+
+  interface Session {
+    id: string;
+    participant_code: string;
+    timepoint: string;
+    session_date: string;
+    uploaded_via: string;
+    notes: string | null;
+    videos: unknown[];
+  }
+
+  async function open(code: string, headers: HeadersInit, body: unknown): Promise<Response> {
+    return fetch(`${BASE}/participants/${code}/sessions`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
+  }
+
+  it('returns the created session, empty, at the timepoint that was asked for', async () => {
+    const response = await open('MUL-0011', auth(), { timepoint: 'm6', uploaded_via: 'web' });
+    expect(response.status).toBe(201);
+
+    const created = (await response.json()) as Session;
+    expect(created.timepoint).toBe('m6');
+    expect(created.participant_code).toBe('MUL-0011');
+    expect(created.uploaded_via).toBe('web');
+    // Nothing has been recorded yet. A session that came back with videos
+    // would send the recording flow looking for footage that does not exist.
+    expect(created.videos).toEqual([]);
+    expect(created.id.length).toBeGreaterThan(0);
+  });
+
+  it('persists it, so the participant with no recordings now has one', async () => {
+    // The case that is broken in real mode: without this route nothing can open
+    // a session, and MUL-0011 has none seeded, so the family has nothing to
+    // record into.
+    const created = (await (
+      await open('MUL-0011', auth(), { timepoint: 'baseline' })
+    ).json()) as Session;
+
+    const listed = (await (
+      await fetch(`${BASE}/participants/MUL-0011/sessions`, { headers: auth() })
+    ).json()) as Session[];
+    expect(listed.map((session) => session.id)).toEqual([created.id]);
+  });
+
+  it('lists a freshly opened session ahead of the seeded one', async () => {
+    // `list_sessions` orders newest first, and the seeded session is a month
+    // old: a clinician who just opened one must not have to scroll for it.
+    const created = (await (
+      await open('MUL-0001', auth(), { timepoint: 'm12' })
+    ).json()) as Session;
+
+    const listed = (await (
+      await fetch(`${BASE}/participants/MUL-0001/sessions`, { headers: auth() })
+    ).json()) as Session[];
+    expect(listed.length).toBe(2);
+    expect(listed[0]?.id).toBe(created.id);
+  });
+
+  it('defaults the upload source and the date the way the schema does', async () => {
+    const created = (await (
+      await open('MUL-0011', auth(), { timepoint: 'baseline' })
+    ).json()) as Session;
+    expect(created.uploaded_via).toBe('mobile');
+    expect(created.session_date).toBe(new Date().toISOString().slice(0, 10));
+    expect(created.notes).toBeNull();
+  });
+
+  it('refuses a researcher', async () => {
+    // ClinicianDep, not ClinicalDep: a timepoint places the recording in the
+    // study, which is not a read.
+    const response = await open('MUL-0011', as(await tokenFor('researcher@niepmd.example')), {
+      timepoint: 'baseline',
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it('refuses a parent, including for their own child', async () => {
+    // parent1 is MUL-0001's guardian, and still may not choose a timepoint.
+    const response = await open('MUL-0001', as(await tokenFor('parent1@example.com')), {
+      timepoint: 'baseline',
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it('refuses an unauthenticated caller', async () => {
+    const response = await open(
+      'MUL-0011',
+      { 'Content-Type': 'application/json' },
+      { timepoint: 'baseline' },
+    );
+    expect(response.status).toBe(401);
+  });
+
+  it('answers an unknown participant with 404', async () => {
+    const response = await open('MUL-9999', auth(), { timepoint: 'baseline' });
+    expect(response.status).toBe(404);
+  });
+
+  it('refuses a withdrawn participant with 409', async () => {
+    // A family that asked to stop must not have new footage collected.
+    const response = await open('MUL-0012', auth(), { timepoint: 'm6' });
+    expect(response.status).toBe(409);
+    expect(((await response.json()) as { detail: string }).detail).toBe('participant_withdrawn');
+  });
+
+  it('rejects an unknown timepoint before it looks the participant up', async () => {
+    const response = await open('MUL-9999', auth(), { timepoint: 'm18' });
+    expect(response.status).toBe(422);
+  });
+
+  it('does not carry a session into the next test', async () => {
+    // The pair to the one above it: `resetClinicalState` runs between tests,
+    // and a session that survived it would make every later GET depend on
+    // which tests ran first.
+    const listed = (await (
+      await fetch(`${BASE}/participants/MUL-0011/sessions`, { headers: auth() })
+    ).json()) as Session[];
+    expect(listed).toEqual([]);
+  });
+});

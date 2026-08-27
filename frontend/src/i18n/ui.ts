@@ -277,6 +277,23 @@ const en = {
   'ui.videos.jobsTitle': 'Processing',
   'ui.videos.jobQueued': 'Queued',
 
+  // --- opening a session -----------------------------------------------------
+  // Clinical staff read this, so it may name the study directly. The timepoint
+  // itself is never spelled out here — the catalogue owns those labels, and a
+  // second copy of them would drift out of step with the protocol.
+  'ui.videos.openSessionTitle': 'Open a recording session',
+  'ui.videos.openSessionHelp':
+    'A session is what a family records into, and its timepoint is what places those recordings in the study.',
+  'ui.videos.openSessionTimepoint': 'Timepoint',
+  'ui.videos.openSessionSubmit': 'Open session',
+  'ui.videos.openSessionSubmitting': 'Opening…',
+  'ui.videos.openSessionCreated': 'The session is open. The family can record into it now.',
+  'ui.videos.openSessionFailed': 'The session could not be opened.',
+  'ui.videos.openSessionWithdrawn':
+    'This participant has withdrawn. No further recordings are collected from them.',
+  'ui.videos.openSessionExists':
+    'A session is already open for this participant. Use that one, so a single visit is not split across two records.',
+
   // --- profile ---------------------------------------------------------------
   'ui.profile.title': 'Communication profile',
   'ui.profile.modelVersion': 'Model {version}',
@@ -841,6 +858,20 @@ const ta: Record<keyof typeof en, string> = {
     'பதிவுகள் உள்ளன என்பதையும் அவற்றின் நிலையையும் பார்க்கலாம். காணொலியைப் பார்ப்பது மருத்துவப் பணியாளர்களுக்கு மட்டுமே.',
   'ui.videos.jobsTitle': 'செயலாக்கம்',
   'ui.videos.jobQueued': 'வரிசையில்',
+
+  // --- opening a session -----------------------------------------------------
+  'ui.videos.openSessionTitle': 'பதிவு அமர்வைத் தொடங்குக',
+  'ui.videos.openSessionHelp':
+    'குடும்பம் பதிவுசெய்வது ஒரு அமர்வுக்குள்தான்; அந்த அமர்வின் கால இடைவெளிதான் அப்பதிவுகளை ஆய்வில் இடம்பெறச் செய்கிறது.',
+  'ui.videos.openSessionTimepoint': 'கால இடைவெளி',
+  'ui.videos.openSessionSubmit': 'அமர்வைத் தொடங்குக',
+  'ui.videos.openSessionSubmitting': 'தொடங்குகிறது…',
+  'ui.videos.openSessionCreated': 'அமர்வு தொடங்கப்பட்டது. குடும்பம் இப்போது இதில் பதிவுசெய்யலாம்.',
+  'ui.videos.openSessionFailed': 'அமர்வைத் தொடங்க இயலவில்லை.',
+  'ui.videos.openSessionWithdrawn':
+    'இந்தப் பங்கேற்பாளர் ஆய்விலிருந்து விலகியுள்ளார். இனி இவரிடமிருந்து பதிவுகள் சேகரிக்கப்படுவதில்லை.',
+  'ui.videos.openSessionExists':
+    'இந்தப் பங்கேற்பாளருக்கு ஏற்கனவே ஒரு அமர்வு திறந்திருக்கிறது. ஒரே வருகை இரு பதிவேடுகளாகப் பிரிந்துவிடாமல் இருக்க அதையே பயன்படுத்தவும்.',
 
   // --- profile ---------------------------------------------------------------
   'ui.profile.title': 'தொடர்பாடல் விவரக்குறிப்பு',

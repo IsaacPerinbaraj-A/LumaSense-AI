@@ -43,6 +43,7 @@ import type {
   RecordingSession,
   ReportSummary,
   RetentionJob,
+  SessionCreate,
   UploadTicket,
   VideoSummary,
 } from './types';
@@ -258,6 +259,35 @@ export function useSessions(code: string): UseQueryResult<RecordingSession[]> {
     queryKey: keys.sessions(code),
     queryFn: () => apiRequest<RecordingSession[]>(`/participants/${code}/sessions`),
     enabled: code !== '',
+  });
+}
+
+/**
+ * Open a recording session for a participant.
+ *
+ * Clinical staff only, matching the route: the timepoint places the recording
+ * in the study, so a family may add footage to a session but may not decide
+ * which visit it counts as. A parent calling this gets 403, and that is the
+ * design rather than a gap in it.
+ *
+ * Invalidates three keys because one session changes three things a user can
+ * see at once: the recordings list gains it, the participant summary counts it
+ * in `last_session_at`, and the dashboard counts it among the work outstanding.
+ * A stale one beside a fresh one is worse than both being stale — it reads as
+ * a session that half-arrived.
+ */
+export function useCreateSession(
+  code: string,
+): UseMutationResult<RecordingSession, Error, SessionCreate> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SessionCreate) =>
+      apiRequest<RecordingSession>(`/participants/${code}/sessions`, { method: 'POST', body }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: keys.sessions(code) });
+      void client.invalidateQueries({ queryKey: keys.participant(code) });
+      void client.invalidateQueries({ queryKey: keys.dashboard() });
+    },
   });
 }
 

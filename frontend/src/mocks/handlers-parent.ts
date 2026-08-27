@@ -49,6 +49,7 @@ import { ACTIVITY_KEYS } from '@lumasense/shared';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import { GUARDIAN_LINKS, PARTICIPANTS } from './fixtures/dataset';
+import { openedSessionsFor } from './handlers-clinical';
 import { currentUser } from './token-store';
 import type { MockUser } from './token-store';
 import type { ActivityKey } from '@lumasense/shared';
@@ -211,14 +212,28 @@ function mayReach(user: MockUser, participantCode: string): boolean {
   );
 }
 
+/**
+ * Every session one child has: the fixtures, plus any a clinician has opened in
+ * this process.
+ *
+ * A family must see the session their clinician just opened — that is the entire
+ * point of opening one. Reading only the fixtures left the two halves of this
+ * mock disagreeing about what exists: `POST /participants/{code}/sessions`
+ * created a session the SLP screen listed, and an upload reserved against it
+ * answered 404 because this file had never heard of it. The real API has no such
+ * split; `list_sessions` and `create_session` query one table.
+ */
+function sessionsFor(code: string): readonly RecordingSession[] {
+  const detail = PARTICIPANTS.get(code.toUpperCase());
+  return [...openedSessionsFor(code), ...(detail?.sessions ?? [])];
+}
+
 /** Every recording session in the cohort, with the child it belongs to. */
 function allSessions(): { session: RecordingSession; participantCode: string }[] {
-  return [...PARTICIPANTS.values()].flatMap((detail) =>
-    detail.sessions.map((session) => ({
-      session,
-      participantCode: detail.participant.participant_code,
-    })),
-  );
+  return [...PARTICIPANTS.values()].flatMap((detail) => {
+    const participantCode = detail.participant.participant_code;
+    return sessionsFor(participantCode).map((session) => ({ session, participantCode }));
+  });
 }
 
 /**
@@ -421,13 +436,14 @@ export const parentHandlers: readonly HttpHandler[] = [
       // not a state a family can be in.
       if (detail === undefined) continue;
 
-      const latest = latestSession(detail.sessions);
+      const sessions = sessionsFor(link.participant_code);
+      const latest = latestSession(sessions);
       const recorded = latest === null ? 0 : recordedActivities(latest).size;
       // Across every session, not just the open one, and never cleared: nothing
       // in the API sets `rerecord_requested` back to false once a clinician has
       // asked for a recording again. Left as the API leaves it rather than
       // invented here.
-      const rerecords = detail.sessions.reduce(
+      const rerecords = sessions.reduce(
         (count, session) => count + session.videos.filter((v) => v.rerecord_requested).length,
         0,
       );
@@ -480,7 +496,7 @@ export const parentHandlers: readonly HttpHandler[] = [
     }
 
     // Newest first, as `list_sessions` orders them.
-    const sessions = [...detail.sessions]
+    const sessions = [...sessionsFor(code)]
       .sort((a, b) => b.session_date.localeCompare(a.session_date))
       .map((session) => ({ ...session, videos: videosIn(session) }));
     return HttpResponse.json(sessions);

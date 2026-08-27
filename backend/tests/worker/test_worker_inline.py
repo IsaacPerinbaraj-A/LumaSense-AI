@@ -1,15 +1,20 @@
 """The analysis chain run without a broker.
 
-The point of these is not that a thread starts. It is that the chain produces
-the *same* clinical outcome as the Celery path — because the stages are the
-same functions, and the queue only decides where they run.
+Two things are under test. First, that the chain produces the *same* clinical
+outcome as the Celery path — because the stages are the same functions, and the
+queue only decides where they run. Second, *when* the thread starts, which is
+the one thing this queue can get wrong that Celery cannot: with no broker
+between the caller and the work, a chain released too early reads the caller's
+rows before they are committed.
 
-The chain is driven directly rather than through the thread, so a failure is a
-readable assertion rather than a log line from a thread that already exited.
+The clinical assertions drive the chain directly rather than through the
+thread, so a failure is a readable assertion rather than a log line from a
+thread that already exited.
 """
 
 from __future__ import annotations
 
+import threading
 import uuid
 
 import pytest
@@ -17,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from lumasense_api.db.models import ProfileResult
+from lumasense_api.jobs.provider import QueueError
 from lumasense_shared.generated.constants import DOMAIN_ORDER, JobStage, JobStatus
 from lumasense_worker.inline import _STEPS, InlineJobQueue
 from tests.worker.factories import make_participant, make_session, make_video
@@ -47,24 +53,88 @@ def test_it_reports_itself_as_inline() -> None:
     assert InlineJobQueue().mode == "inline"
 
 
-def test_enqueueing_returns_one_task_id_per_stage(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_enqueueing_returns_one_task_id_per_stage() -> None:
     """The API writes these onto the job rows.
 
     Without one per stage, a running stage cannot find its own row and the
     chain's progress is invisible.
 
-    The chain itself is stubbed out. Letting it start would reach for the
-    process-wide database from a thread, which is neither what this asserts nor
-    something a unit test should do.
+    Nothing has to be stubbed: enqueueing prepares the chain and starts
+    nothing, so this touches no database.
     """
-    queue = InlineJobQueue()
-    monkeypatch.setattr(queue, "_run_chain", lambda *_args: None)
-
-    accepted = queue.enqueue_analysis(uuid.UUID("00000000-0000-0000-0000-0000000000aa"))
+    accepted = InlineJobQueue().enqueue_analysis(uuid.UUID("00000000-0000-0000-0000-0000000000aa"))
 
     assert len(accepted.task_ids) == len(accepted.stages) == 4
     assert len(set(accepted.task_ids)) == 4, "task ids must be distinct"
     assert accepted.correlation_id not in accepted.task_ids
+
+
+def test_enqueueing_starts_no_thread_until_the_chain_is_dispatched(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The bug this queue was written around.
+
+    The stages open their own database session. Started while the API's
+    transaction is still open, they see a recording whose status has not
+    changed and job rows that do not exist — so the thread must not run until
+    the caller has committed and calls ``dispatch``.
+
+    ``Thread.start`` is patched rather than timed: a thread that has not yet
+    reached its target is indistinguishable from one that was never started,
+    so a sleep-and-look test would prove nothing.
+    """
+    started: list[str] = []
+    monkeypatch.setattr(threading.Thread, "start", lambda self: started.append(self.name))
+    queue = InlineJobQueue()
+
+    accepted = queue.enqueue_analysis(uuid.UUID("00000000-0000-0000-0000-0000000000bb"))
+
+    assert started == [], "the chain ran before its caller had committed anything"
+
+    queue.dispatch(accepted.correlation_id)
+
+    assert len(started) == 1, "dispatch did not release the prepared chain"
+
+
+def test_a_chain_that_is_never_dispatched_leaves_no_thread_running() -> None:
+    """An accepted chain must not cost anything until it is released.
+
+    Preparing the thread inside the caller's transaction is only safe if an
+    abandoned chain — a request that fails after enqueueing — leaves nothing
+    behind.
+    """
+    before = threading.active_count()
+    queue = InlineJobQueue()
+
+    accepted = queue.enqueue_analysis(uuid.UUID("00000000-0000-0000-0000-0000000000cc"))
+    queue.cancel(accepted.correlation_id)
+
+    assert threading.active_count() == before
+
+
+def test_dispatching_a_chain_that_was_never_enqueued_is_an_error() -> None:
+    """Silence here would leave a recording stuck at `processing`.
+
+    Nobody would be running it, and nothing would say so.
+    """
+    queue = InlineJobQueue()
+
+    with pytest.raises(QueueError):
+        queue.dispatch("00000000-0000-0000-0000-00000000dead")
+
+
+def test_a_chain_cannot_be_dispatched_twice(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two dispatches would mean two threads analysing one recording.
+
+    They would claim the same job rows and write over each other's results.
+    """
+    monkeypatch.setattr(threading.Thread, "start", lambda self: None)
+    queue = InlineJobQueue()
+    accepted = queue.enqueue_analysis(uuid.UUID("00000000-0000-0000-0000-0000000000dd"))
+    queue.dispatch(accepted.correlation_id)
+
+    with pytest.raises(QueueError):
+        queue.dispatch(accepted.correlation_id)
 
 
 def test_the_chain_produces_a_real_profile_without_a_broker(
