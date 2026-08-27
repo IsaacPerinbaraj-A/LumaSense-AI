@@ -25,6 +25,20 @@ VERIFY_ONLY=0
 # --- the manifest ----------------------------------------------------------
 # Format: relative_path|url|sha256
 #
+# WHAT THESE CHECKSUMS DO AND DO NOT PROVE
+#
+# whisper/small.pt is the only one verified against the publisher. OpenAI puts
+# the sha256 in the download URL itself, and the file fetched on the workspace
+# PC matched it - so that line is an authenticity check.
+#
+# The other three record what was downloaded on 2026-08-27 and nothing more.
+# Neither the SixDRepNet author's cloud share nor the ultralytics CDN publishes
+# a checksum to compare against, so these pins make a later download
+# REPRODUCIBLE, not verified: a machine that fetches different bytes now fails
+# loudly instead of quietly analysing children with different weights. That is
+# worth having, and it is not the same as knowing these are the bytes the model
+# authors released.
+#
 # NOTE FOR FIRST RUN ON THE WORKSPACE PC
 # The sha256 values below are placeholders. Upstream projects publish these
 # weights without stable published checksums, so they must be pinned once from a
@@ -49,12 +63,12 @@ MODELS=(
   # line used to carry - a v1.0 GitHub release - returned 404 and always had:
   # thohemp/6DRepNet has no releases at all, and neither does Ahmednull/L2CS-Net.
   # Both were plausible-looking paths that were never fetched by anyone.
-  "sixdrepnet/sixdrepnet_300wlp.pth|https://cloud.ovgu.de/s/Q67RnLDy6JKLRWm/download/6DRepNet_300W_LP_AFLW2000.pth|PENDING"
+  "sixdrepnet/sixdrepnet_300wlp.pth|https://cloud.ovgu.de/s/Q67RnLDy6JKLRWm/download/6DRepNet_300W_LP_AFLW2000.pth|9bdcd0e072df0d21e92288b40ea1d1b3cf7173c44728ab9c45c4d673f361e018"
   # One file. MMDetection needed a Python config beside each checkpoint;
   # Ultralytics weights carry their own architecture.
-  "yolo/yolo11x.pt|https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11x.pt|PENDING"
+  "yolo/yolo11x.pt|https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11x.pt|7bc158aa95c0ebfdd87f70f01653c1131b93e92522dbe15c228bcd742e773a24"
   "whisper/small.pt|https://openaipublic.azureedge.net/main/whisper/models/9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794/small.pt|9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794"
-  "silero/silero_vad.jit|https://github.com/snakers4/silero-vad/raw/v5.1/src/silero_vad/data/silero_vad.jit|PENDING"
+  "silero/silero_vad.jit|https://github.com/snakers4/silero-vad/raw/v5.1/src/silero_vad/data/silero_vad.jit|85c48e1f0ecb604e5d2a268f3ccfb912d4f7e935acdc86af5a3fc5b0aea7b29a"
 )
 
 # pyannote segmentation is gated behind a Hugging Face licence acceptance and
