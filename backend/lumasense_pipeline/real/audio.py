@@ -82,12 +82,12 @@ class AudioAnalysis:
 
 
 def _restore_audio_metadata() -> None:
-    """Put `torchaudio.AudioMetaData` back, if this torchaudio dropped it.
+    """Put back the torchaudio symbols pyannote 3.3.2 expects.
 
-    pyannote 3.3.2 does `from torchaudio import AudioMetaData`. torchaudio 2.11
-    removed it, and torchaudio's version is welded to torch's — so on a
-    Blackwell card, where torch 2.11 is not optional, importing pyannote fails
-    before it does anything.
+    pyannote 3.3.2 does `from torchaudio import AudioMetaData` and calls
+    `torchaudio.list_audio_backends()`. torchaudio 2.11 removed both, and its
+    version is welded to torch's — so on a Blackwell card, where torch 2.11 is
+    not optional, importing pyannote fails before it does anything.
 
     Upgrading pyannote is not available as a fix. 4.x pulls in opentelemetry,
     which needs protobuf>=5, while mediapipe 0.10.18 needs protobuf<5; pip
@@ -118,6 +118,17 @@ def _restore_audio_metadata() -> None:
         encoding: str
 
     torchaudio.AudioMetaData = AudioMetaData
+
+    if not hasattr(torchaudio, "list_audio_backends"):
+        # The second removal, found by infra/probe/gpu_probe.py section 6 after
+        # the first was already shimmed: restoring AudioMetaData alone moved the
+        # failure from `AttributeError: AudioMetaData` to
+        # `AttributeError: list_audio_backends` a few lines further into the
+        # same import. pyannote calls this to decide which decoder to use and
+        # treats an empty list as "none available", which is the honest answer
+        # here - soundfile is what actually reads the audio in this pipeline,
+        # and torchaudio's dispatcher is not involved.
+        torchaudio.list_audio_backends = lambda: []
 
 
 class AudioAnalyzer:

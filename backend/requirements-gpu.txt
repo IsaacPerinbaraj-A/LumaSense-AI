@@ -99,6 +99,15 @@ mediapipe==0.10.18
 # [x1, y1, x2, y2, track_id, score, cls, idx].
 ultralytics==8.4.129
 
+# ByteTrack's assignment step, and the one dependency ultralytics does not
+# declare. It installs it ITSELF at first use - the probe printed
+# "requirements: Ultralytics requirement ['lap>=0.5.12'] not found, attempting
+# AutoUpdate" and pulled 0.5.13 from the network mid-run. An unpinned package
+# fetched at runtime, on a machine that may be offline and in a pipeline whose
+# tracking decides which detections belong to the child, is not something to
+# leave to chance. Pinned so it arrives with everything else.
+lap==0.5.13
+
 # --- gaze and head pose ----------------------------------------------------
 sixdrepnet==0.1.6
 
