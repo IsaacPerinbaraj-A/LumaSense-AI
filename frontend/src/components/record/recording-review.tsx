@@ -76,6 +76,24 @@ const ROW_CHIPS: Readonly<
   skipped: { labelKey: 'ui.record.checkSkipped', tone: 'neutral', Icon: CircleDashed },
 };
 
+/**
+ * Whether pre-upload checks may be overridden on this build.
+ *
+ * Exists because testing the send path otherwise means recording a full two
+ * minutes of A5 to reach a button. It is deliberately awkward to switch on and
+ * impossible to leave on by accident:
+ *
+ *  * `NODE_ENV !== 'production'` — a production build makes this constant
+ *    `false` literally, so the branch is dead code and the bundler removes it.
+ *    No deployment can enable it, whatever its environment holds.
+ *  * `NEXT_PUBLIC_RELAX_DURATION_CHECKS === '1'` — and a developer must still
+ *    ask for it by name in `.env.local`.
+ *
+ * Both must hold. Neither alone does anything.
+ */
+const DEV_BYPASS_CHECKS =
+  process.env.NODE_ENV !== 'production' && process.env['NEXT_PUBLIC_RELAX_DURATION_CHECKS'] === '1';
+
 export function RecordingReview({
   activity,
   recording,
@@ -124,7 +142,14 @@ export function RecordingReview({
   }
 
   const advisoryOnly = sendable && issues.length > 0;
-  const showSend = sendable && !sendRefused && (!advisoryOnly || acknowledged);
+  // The override does NOT touch `issues` or `sendable`. The rules still run,
+  // still measure, and still report exactly what they found — the only thing
+  // that changes is whether the send button appears despite them. Filtering a
+  // rule out, or feeding `checkRecording` a duration nobody measured, would
+  // make the review screen lie about the footage; this way it tells the truth
+  // and a developer overrides it in full view of what they are overriding.
+  const showSend =
+    (sendable || DEV_BYPASS_CHECKS) && !sendRefused && (!advisoryOnly || acknowledged);
 
   return (
     <div className="space-y-6">
@@ -197,6 +222,19 @@ export function RecordingReview({
               {t('ui.record.recordAgain')}
             </Button>
           </div>
+        </Alert>
+      )}
+
+      {DEV_BYPASS_CHECKS && !sendable && (
+        /* Not a catalogue string, on purpose. This cannot reach a family — the
+           constant is false in every production build — and translating it
+           would dress a development shortcut up as a supported mode. It is
+           loud because a demo given with this switched on would show checks
+           passing that did not. */
+        <Alert tone="danger" title="Development build: checks bypassed">
+          This recording did not pass its checks. The send button is showing because
+          NEXT_PUBLIC_RELAX_DURATION_CHECKS is set. Never demonstrate or collect real recordings on
+          this build.
         </Alert>
       )}
 

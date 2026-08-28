@@ -245,6 +245,7 @@ question is carried until answered.
 | 17  | Should a guardian's upload be written to the audit log?                                                | §2.21      |
 | 18  | Should a recording session be closed explicitly, and should a finished one still accept footage?       | §2.21      |
 | 19  | Is speaker attribution by median pitch the intended method, or is diarisation unfinished?              | §2.22      |
+| 20  | Should a too-short recording be discarded, or admitted with the shortfall recorded for a clinician?    | §2.23      |
 
 ### 2.15 Evidence threshold for an automatic rating — **PROVISIONAL**
 
@@ -614,6 +615,72 @@ That is a fix to the blocking, not to the question.
 > **Question:** is the median-pitch split the intended method — in which case
 > `pyannote.audio`, the gated download and the load should all go — or is
 > `_diarize` unfinished and expected to call the segmentation model?
+
+---
+
+### 2.23 A short recording is discarded, not shortened — **FOR REVIEW**
+
+**Files:** `shared/spec/activities.json`, `shared/spec/qc.json`, and
+`checkRecording` in `shared/typescript/src/recording-rules.ts` and
+`shared/dart/lib/src/recording_rules.dart`
+
+The per-activity minimums are 40 s for A1, 60 s for A2 to A4, and 120 s for A5.
+They are not round numbers chosen for convenience; each falls out of what its
+own parent instructions ask for.
+
+A1 asks a parent to call the child's name "2 to 3 times, leaving a clear pause
+between each call" and to "wait after each call and let your child respond in
+their own time". Three calls, three pauses, and response latency — which A1
+lists among the things it measures — do not fit in less. A2 and A4 each have two
+parts, so a minute covers both only barely. A5 is the sole activity contributing
+to all six domains, and asks for spontaneous communication, which does not
+reliably appear inside two minutes, let alone less.
+
+Lowering them all to a single shorter floor was considered and rejected here: it
+would not loosen a threshold, it would make A4 and A5 structurally unscoreable
+while still appearing to work.
+
+#### The question that is actually being asked
+
+`duration` is a **blocking** dimension (`shared/spec/qc.json`). So a recording
+of a child who oriented to their name at once and disengaged twenty-five seconds
+later is refused before upload, and the family is asked to record it again —
+with a child who may not tolerate a second attempt, and who has already given
+the answer.
+
+**That footage may contain exactly the evidence the activity exists to
+capture.** Nothing in the system can say so, because it never reaches quality
+control, and no feature is ever extracted from it.
+
+So the open question is not "what is the right minimum". It is whether a
+too-short recording is **unusable** or **partially usable** — a severity
+question, `blocking` versus `warning`, and one with a real cost either way. A
+warning admits recordings that genuinely cannot be scored and spends analysis on
+them. Blocking discards recordings that could have been.
+
+The child this most affects is the child this system exists for: one who
+disengages quickly, whose tolerance for a repeated attempt is lowest, and whose
+communication is hardest to capture. A rule that asks that family to try again
+is not neutral.
+
+> **Question (expands open question 5):** should `duration` remain blocking, or
+> become a warning with the shortfall recorded, so a clinician decides whether a
+> short recording is worth reviewing rather than the pipeline deciding for them?
+
+#### The development override, and why it is not a change to any of this
+
+`recording-review.tsx` can show the send button despite failing checks when
+`NEXT_PUBLIC_RELAX_DURATION_CHECKS=1` **and** the build is not a production one.
+Both conditions are required; in a production build the constant is literally
+`false` and the branch is removed by the bundler, so no deployment can enable
+it.
+
+It exists so that testing the upload path does not require recording two minutes
+of A5 to reach a button. It does **not** touch `checkRecording`, the
+measurements, or the spec: the rules still run and still report what they found,
+and the screen shows a red banner naming the override. Nothing here changes what
+a recording is judged against — only whether a developer may send one anyway,
+in full view of what they are overriding.
 
 ---
 
