@@ -739,4 +739,32 @@ describe('a session a clinician opens', () => {
     );
     expect(ticket.status).toBe(404);
   });
+  it('carries the recording the family sends back to the clinician', async () => {
+    /**
+     * The same seam, in the direction that stayed broken.
+     *
+     * Reservations lived in this module and were merged into the guardian's own
+     * view alone, so a recording a family had just sent was missing from the
+     * clinical `GET /participants/{code}/sessions` — the SLP asked for footage,
+     * the family sent it, and the Recordings tab still showed only the
+     * fixtures. Both halves now read one store, because `list_sessions` reads
+     * one table.
+     */
+    const created = await fetch(`${BASE}/participants/${OWN_CHILD}/sessions`, {
+      method: 'POST',
+      headers: { ...auth(slp), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ timepoint: 'm12' }),
+    });
+    const session = (await created.json()) as RecordingSession;
+
+    const ticket = await reserve(parent1, session.id, 'a1', 'direct');
+    expect((await send(parent1, ticket, new Uint8Array(2048))).status).toBe(200);
+
+    // The clinician's own list, on the route the Recordings tab reads.
+    const listed = await sessionsOf(slp, OWN_CHILD);
+    const theirs = listed.find((row) => row.id === session.id);
+    const video = theirs?.videos.find((row) => row.id === ticket.video_id);
+    expect(video?.status).toBe('qc_pending');
+    expect(video?.duration_s).toBe(42);
+  });
 });

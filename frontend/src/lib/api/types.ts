@@ -196,6 +196,8 @@ export interface VideoSummary {
   activity: ActivityKey;
   status: VideoStatus;
   rerecord_requested: boolean;
+  /** What to do differently, written by a clinician and read by a parent. */
+  rerecord_reason: string | null;
   duration_s: number | null;
   resolution: string | null;
   fps: number | null;

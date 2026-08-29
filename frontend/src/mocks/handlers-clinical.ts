@@ -7,6 +7,13 @@
  * The state here is **mutable within a session**: submitting ratings changes
  * what the next read returns. A mock that discarded writes would let a broken
  * form reach review looking like it worked.
+ *
+ * Sessions and recordings are not among it. They live in `session-store.ts`,
+ * because `handlers-parent.ts` answers for the same rows: a session opened here
+ * has to be recordable there, and footage sent there has to be listed here.
+ * While each file kept its own half, a recording a family had just uploaded was
+ * invisible on this route — the SLP's Recordings tab showed fixtures and
+ * nothing else, and `list_sessions` has no such seam to model.
  */
 import {
   CAPABILITY_FLAG_KEYS,
@@ -16,7 +23,15 @@ import {
 } from '@lumasense/shared';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 
+import { ANALYSIS_STAGES, analysisRunning, jobsFor, startAnalysis } from './analysis-store';
 import { PARTICIPANTS } from './fixtures/dataset';
+import {
+  findVideo,
+  rememberOpenedSession,
+  resetSessionStore,
+  sessionsFor,
+  videosIn,
+} from './session-store';
 import { currentUser } from './token-store';
 import type { DomainKey, TimepointKey, UploadedVia } from '@lumasense/shared';
 import type {
@@ -156,37 +171,6 @@ function followUps(): FollowUpEntry[] {
     .sort((a, b) => a.due_on.localeCompare(b.due_on));
 }
 
-/** Videos an analysis chain has been requested for, and when. */
-const analysisRequests = new Map<string, string>();
-
-// --- sessions opened during this run -----------------------------------------
-
-/**
- * Sessions `POST /participants/:code/sessions` has opened, keyed by code.
- *
- * A Map beside the other stores rather than a push into the fixture map, for
- * the reason the enrolment handler gives below: the seeded cohort has to read
- * the same on the tenth screenshot as on the first. But it does have to be read
- * back — an opened session that vanished from the next GET would leave the
- * recording flow with no session to reserve an upload against, and the screen
- * that just said "opened" would show nothing to record into.
- */
-const openedSessions = new Map<string, RecordingSession[]>();
-
-/**
- * Sessions opened during this run for one participant, newest first.
- *
- * Exported because the guardian's view of this same route lives in
- * `handlers-parent.ts`: a family has to see the session their clinician just
- * opened, and a second store over there would drift from this one.
- *
- * @param code - the participant code, in any case.
- * @returns The sessions, newest first. Empty when none has been opened.
- */
-export function openedSessionsFor(code: string): readonly RecordingSession[] {
-  return openedSessions.get(code.toUpperCase()) ?? [];
-}
-
 function isTimepointKey(value: unknown): value is TimepointKey {
   return typeof value === 'string' && (TIMEPOINT_KEYS as readonly string[]).includes(value);
 }
@@ -208,23 +192,21 @@ export const clinicalHandlers: readonly HttpHandler[] = [
     }
     // Metadata only. Knowing five recordings exist and what state they are in
     // is not identifying; the media itself is behind its own guard.
-    const seeded = detail.sessions.map((session) => ({
-      id: session.id,
-      participant_code: detail.participant.participant_code,
-      timepoint: 'baseline',
-      session_date: session.session_date,
-      uploaded_via: session.uploaded_via,
-      notes: session.notes,
-      videos: session.videos,
-    }));
+    //
+    // From the shared store, which is the whole of what exists: the seeded
+    // sessions, the ones opened in this run, and — through `videosIn` — the
+    // slots a family has reserved and filled. Reading `detail.sessions` alone
+    // was the defect: a guardian uploaded, their own screen showed the
+    // recording, and the clinician who asked for it saw the fixtures.
+    // `list_sessions` selects one table and cannot disagree with itself.
+    //
     // Newest first, as `list_sessions` orders them, so a session opened today
     // heads the list a clinician reads it back from. The sort is stable, which
     // keeps a same-day session ahead of the seeded one it was opened beside.
-    return HttpResponse.json(
-      [...openedSessionsFor(code), ...seeded].sort((a, b) =>
-        b.session_date.localeCompare(a.session_date),
-      ),
-    );
+    const sessions = [...sessionsFor(code)]
+      .sort((a, b) => b.session_date.localeCompare(a.session_date))
+      .map((session) => ({ ...session, videos: videosIn(session) }));
+    return HttpResponse.json(sessions);
   }),
 
   /**
@@ -281,7 +263,7 @@ export const clinicalHandlers: readonly HttpHandler[] = [
       // slots against the id below, one activity at a time.
       videos: [],
     };
-    openedSessions.set(code, [opened, ...openedSessionsFor(code)]);
+    rememberOpenedSession(opened);
     return HttpResponse.json(opened, { status: 201 });
   }),
 
@@ -290,26 +272,18 @@ export const clinicalHandlers: readonly HttpHandler[] = [
     if (user === null) return unauthorised();
     if (!CLINICAL_ROLES.has(user.role)) return forbidden();
 
+    // `list_jobs` loads the recording before it reads any row, so an unknown id
+    // is a 404 and not an empty list. Answering `[]` said "this recording has
+    // never been analysed" about an id that names no recording at all.
     const videoId = String(params['videoId']);
-    const queued = analysisRequests.get(videoId);
-    if (queued === undefined) return HttpResponse.json([]);
+    if (findVideo(videoId) === undefined) {
+      return HttpResponse.json({ detail: 'video_not_found' }, { status: 404 });
+    }
 
     // Ordered, because each stage needs the one before it and a clinician
-    // reading the list is reading a sequence.
-    return HttpResponse.json(
-      ['qc', 'detect', 'profile', 'report_refresh'].map((stage, index) => ({
-        id: `${videoId}-${stage}`,
-        video_id: videoId,
-        stage,
-        status: 'queued',
-        attempts: 0,
-        queued_at: queued,
-        started_at: null,
-        finished_at: null,
-        error: null,
-        position: index,
-      })),
-    );
+    // reading the list is reading a sequence. Empty until one is requested,
+    // which is what the service returns for a recording nobody has analysed.
+    return HttpResponse.json(jobsFor(videoId));
   }),
 
   http.post(`${BASE}/videos/:videoId/analyse`, ({ request, params }) => {
@@ -318,15 +292,31 @@ export const clinicalHandlers: readonly HttpHandler[] = [
     if (!WRITE_ROLES.has(user.role)) return forbidden();
 
     const videoId = String(params['videoId']);
-    if (analysisRequests.has(videoId)) {
+    const video = findVideo(videoId);
+    if (video === undefined) {
+      return HttpResponse.json({ detail: 'video_not_found' }, { status: 404 });
+    }
+    // Deliberately no `video_not_uploaded` check. `request_analysis` refuses on
+    // an empty `object_key`, and no recording this mock can reach has one:
+    // `create_upload` mints the key when it reserves the row, long before any
+    // bytes arrive. Refusing a slot nothing has been sent to would be this mock
+    // enforcing a boundary the service does not have.
+    if (analysisRunning(videoId)) {
+      // Only while a stage is queued or running, which is the whole of what the
+      // route counts. Once the chain is over, analysing again is allowed — and
+      // has to be, because re-recording and re-analysing is the loop the clinic
+      // actually works in.
       return HttpResponse.json({ detail: 'analysis_already_running' }, { status: 409 });
     }
-    analysisRequests.set(videoId, new Date().toISOString());
+    startAnalysis(video);
     return HttpResponse.json(
       {
         video_id: videoId,
+        // Derived from the video id and stable across runs, as `MockJobQueue`
+        // derives its own: two runs of the demo produce the same ids, which is
+        // what makes a screenshot comparable.
         correlation_id: `mock-chain-${videoId}`,
-        stages: ['qc', 'detect', 'profile', 'report_refresh'],
+        stages: ANALYSIS_STAGES,
         mode: 'mock',
       },
       { status: 202 },
@@ -514,14 +504,23 @@ export const clinicalHandlers: readonly HttpHandler[] = [
   }),
 ];
 
-/** Reset mutable state between tests, so one test's writes cannot reach another. */
+/**
+ * Reset mutable state between tests, so one test's writes cannot reach another.
+ *
+ * The rating and follow-up stores are this module's own. Everything to do with
+ * sessions and recordings goes back through {@link resetSessionStore}, the
+ * store's single reset — a session or an upload leaked into the next test would
+ * show up in its GET as footage nobody sent, and the test that reads a
+ * participant's recordings would be reading the previous test's writes. Two
+ * resets that each cleared half of that is how a suite starts passing for the
+ * wrong reason.
+ */
 export function resetClinicalState(): void {
   ratingStore.clear();
   overallStore.clear();
   completedFollowUps.clear();
-  analysisRequests.clear();
-  // A session leaked into the next test would show up in its GET as a session
-  // nobody opened, and the test that reads a participant's recordings would be
-  // reading the previous test's writes.
-  openedSessions.clear();
+  // Analysis chains go with the recordings they run against, and
+  // `resetSessionStore` clears both. Kept here, a chain would survive a reset
+  // that had already forgotten the recording it names.
+  resetSessionStore();
 }

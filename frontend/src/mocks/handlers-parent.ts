@@ -18,7 +18,7 @@
  * **A reserved slot is not a recording.** `POST /sessions/:id/uploads` creates
  * the row before any bytes move, so "has footage arrived" cannot be answered by
  * the row existing — nor by `uploaded_at`, which the API sets at reservation
- * time. This module tracks arrival separately, the way the server tracks
+ * time. `session-store.ts` tracks arrival separately, the way the server tracks
  * `size_bytes`, so a family is never told they have finished on the strength of
  * an upload that was started and abandoned.
  *
@@ -43,17 +43,42 @@
  * State is mutable within a session: bytes that land here change what
  * `/me/children` returns next. A mock that discarded the write would let a
  * recorder that never actually uploaded reach review looking like it worked.
- * `resetParentState()` puts it back between tests.
+ * It lives in `session-store.ts`, not here, because the clinical handlers
+ * answer for the same recordings: while this module owned the reservations, a
+ * recording a family had just sent was missing from the SLP's own session list.
+ * `resetParentState()` puts the whole store back between tests.
  */
 import { ACTIVITY_KEYS } from '@lumasense/shared';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import { GUARDIAN_LINKS, PARTICIPANTS } from './fixtures/dataset';
-import { openedSessionsFor } from './handlers-clinical';
+import {
+  allSessions,
+  mockTusEndpoint,
+  recordArrival,
+  reservationFor,
+  reservationsIn,
+  reserveSlot,
+  sessionsFor,
+  uploadCapBytes,
+  videosIn,
+  type ReservedSlot,
+} from './session-store';
 import { currentUser } from './token-store';
 import type { MockUser } from './token-store';
 import type { ActivityKey } from '@lumasense/shared';
 import type { LinkedChild, RecordingSession, UploadTicket, VideoSummary } from '@/lib/api/types';
+
+// The test-facing surface of the store, re-exported under the names this
+// module has always answered to. `handlers.ts` signs a playback URL from
+// `mockObjectKey`, and the suites reach for the two knobs and the reset — none
+// of which should have to know which module holds the state today.
+export {
+  mockObjectKey,
+  resetSessionStore as resetParentState,
+  setMockTusEndpoint,
+  setMockUploadCap,
+} from './session-store';
 
 const BASE = '*/api/v1';
 
@@ -79,9 +104,6 @@ const UPLOAD_CONTENT_TYPES = new Map([
   ['video/webm', 'webm'],
 ]);
 
-/** The default of `LUMASENSE_MAX_UPLOAD_BYTES`, 512 MiB. */
-const MAX_UPLOAD_BYTES = 536_870_912;
-
 /**
  * The largest frame dimension the API accepts.
  *
@@ -93,93 +115,6 @@ const MAX_FRAME_DIMENSION = 100_000;
 
 /** `UPLOAD_URL_TTL`, six hours. */
 const UPLOAD_TICKET_TTL_MS = 6 * 60 * 60 * 1000;
-
-// --- mutable session state ---------------------------------------------------
-
-/**
- * A slot reserved by `POST /sessions/:id/uploads`.
- *
- * `landed` is this module's `size_bytes`. It cannot be folded into the video —
- * `uploaded_at` is set the moment the row is reserved, so the shape the API
- * returns has no field that distinguishes an empty slot from a recording.
- */
-interface ReservedSlot {
-  video: VideoSummary;
-  landed: boolean;
-  /**
-   * Where the bytes are keyed.
-   *
-   * Reserved with the API's default extension, because at reservation nobody
-   * knows what the client will send; rewritten from the media type when the
-   * bytes arrive, as `upload_content` does. No response carries it, so
-   * {@link mockObjectKey} is how the rest of the mock — and a test — sees it.
-   */
-  objectKey: string;
-}
-
-const reservations = new Map<string, ReservedSlot>();
-
-/**
- * `LUMASENSE_TUS_ENDPOINT`, unset by default.
- *
- * Mock mode is the single-machine deployment: no tusd sidecar, so a `tus`
- * request resolves to the direct route exactly as the API resolves it with the
- * setting empty. Mutable only so a test can stand in for a deployment that does
- * have one — otherwise every ticket comes back `direct` whatever the client
- * asked for, and a client that never asks for `direct` looks correct here.
- */
-let tusEndpoint: string | null = null;
-
-/**
- * The cap the 413 path is measured against.
- *
- * Mutable only so a test can lower it. Sending half a gigabyte through the
- * suite to prove a limit exists is not worth the runtime, and the rule under
- * test is the running total, not the number itself.
- */
-let uploadCap = MAX_UPLOAD_BYTES;
-
-/** Reset mutable state between tests, so one test's uploads cannot reach another. */
-export function resetParentState(): void {
-  reservations.clear();
-  uploadCap = MAX_UPLOAD_BYTES;
-  tusEndpoint = null;
-}
-
-/**
- * Lower the upload cap for one test.
- *
- * @param bytes - the cap to apply until {@link resetParentState} runs.
- */
-export function setMockUploadCap(bytes: number): void {
-  uploadCap = bytes;
-}
-
-/**
- * Configure a tusd sidecar for one test.
- *
- * @param endpoint - the sidecar's absolute URL, or null for a deployment with
- *   none, until {@link resetParentState} runs.
- */
-export function setMockTusEndpoint(endpoint: string | null): void {
-  tusEndpoint = endpoint;
-}
-
-/**
- * The key a recording landed under, or null if none has.
- *
- * The API exposes an object key only through a playback URL, which is signed
- * from it; `handlers.ts` builds that URL and needs this to get the suffix
- * right. A fixture recording has no key here — those arrived from the mobile
- * app before this process started.
- *
- * @param videoId - the video's id.
- * @returns The object key, or null.
- */
-export function mockObjectKey(videoId: string): string | null {
-  const slot = reservations.get(videoId);
-  return slot?.landed === true ? slot.objectKey : null;
-}
 
 // --- shared helpers ----------------------------------------------------------
 
@@ -213,30 +148,6 @@ function mayReach(user: MockUser, participantCode: string): boolean {
 }
 
 /**
- * Every session one child has: the fixtures, plus any a clinician has opened in
- * this process.
- *
- * A family must see the session their clinician just opened — that is the entire
- * point of opening one. Reading only the fixtures left the two halves of this
- * mock disagreeing about what exists: `POST /participants/{code}/sessions`
- * created a session the SLP screen listed, and an upload reserved against it
- * answered 404 because this file had never heard of it. The real API has no such
- * split; `list_sessions` and `create_session` query one table.
- */
-function sessionsFor(code: string): readonly RecordingSession[] {
-  const detail = PARTICIPANTS.get(code.toUpperCase());
-  return [...openedSessionsFor(code), ...(detail?.sessions ?? [])];
-}
-
-/** Every recording session in the cohort, with the child it belongs to. */
-function allSessions(): { session: RecordingSession; participantCode: string }[] {
-  return [...PARTICIPANTS.values()].flatMap((detail) => {
-    const participantCode = detail.participant.participant_code;
-    return sessionsFor(participantCode).map((session) => ({ session, participantCode }));
-  });
-}
-
-/**
  * The child's most recent session.
  *
  * The API breaks a same-day tie on `created_at`. The fixtures have no such
@@ -252,24 +163,6 @@ function latestSession(sessions: readonly RecordingSession[]): RecordingSession 
   return ordered.at(-1) ?? null;
 }
 
-/** Reservations made against one session, landed or not. */
-function reservedIn(sessionId: string): ReservedSlot[] {
-  return [...reservations.values()].filter((slot) => slot.video.session_id === sessionId);
-}
-
-/**
- * Every video row the API would return for a session.
- *
- * Includes reservations that no bytes ever reached, because the server returns
- * them too — the row is created up front and nothing deletes it. That is
- * precisely why `/me/children` counts differently, below.
- */
-function videosIn(session: RecordingSession): VideoSummary[] {
-  return [...session.videos, ...reservedIn(session.id).map((slot) => slot.video)].sort((a, b) =>
-    a.activity.localeCompare(b.activity),
-  );
-}
-
 /**
  * Which activities in a session footage has actually reached.
  *
@@ -279,7 +172,7 @@ function videosIn(session: RecordingSession): VideoSummary[] {
  */
 function recordedActivities(session: RecordingSession): Set<ActivityKey> {
   const recorded = new Set<ActivityKey>(session.videos.map((video) => video.activity));
-  for (const slot of reservedIn(session.id)) {
+  for (const slot of reservationsIn(session.id)) {
     if (slot.landed) recorded.add(slot.video.activity);
   }
   return recorded;
@@ -389,7 +282,7 @@ interface UploadTarget {
 }
 
 function findUploadTarget(videoId: string): UploadTarget | null {
-  const reserved = reservations.get(videoId);
+  const reserved = reservationFor(videoId);
   if (reserved !== undefined) {
     const owner = allSessions().find((entry) => entry.session.id === reserved.video.session_id);
     if (owner === undefined) return null;
@@ -543,6 +436,7 @@ export const parentHandlers: readonly HttpHandler[] = [
       activity,
       status: 'uploaded',
       rerecord_requested: false,
+      rerecord_reason: null,
       duration_s: null,
       resolution: null,
       fps: null,
@@ -559,7 +453,7 @@ export const parentHandlers: readonly HttpHandler[] = [
       activity,
       videoId,
     );
-    reservations.set(videoId, { video, landed: false, objectKey: reservedKey });
+    reserveSlot(video, reservedKey);
 
     // The rule `create_upload` applies, in the order it applies it. A sidecar
     // takes the bytes only when one is configured *and* the client said it
@@ -567,9 +461,10 @@ export const parentHandlers: readonly HttpHandler[] = [
     // direct path is relative to the API base — no scheme, no prefix — because
     // the same value has to work behind nginx, against the dev server and here.
     // The tus endpoint is absolute: it is a different service.
+    const sidecar = mockTusEndpoint();
     const destination: Pick<UploadTicket, 'upload_endpoint' | 'upload_mode'> =
-      transport === 'tus' && tusEndpoint !== null
-        ? { upload_endpoint: tusEndpoint, upload_mode: 'tus' }
+      transport === 'tus' && sidecar !== null
+        ? { upload_endpoint: sidecar, upload_mode: 'tus' }
         : { upload_endpoint: `/uploads/${videoId}/content`, upload_mode: 'direct' };
 
     const ticket: UploadTicket = {
@@ -625,20 +520,19 @@ export const parentHandlers: readonly HttpHandler[] = [
     if (slot === null || slot.landed) return refuse(409, 'video_already_uploaded');
 
     const size = await measureBody(request);
-    if (size > uploadCap) return refuse(413, 'upload_too_large');
+    if (size > uploadCapBytes()) return refuse(413, 'upload_too_large');
     if (size === 0) return refuse(400, 'empty_upload');
 
-    slot.landed = true;
     // Rekeyed from what actually arrived, not from what was reserved: the slot
     // was booked before any client had said whether it would send MP4 or WebM.
-    slot.objectKey = objectKey(
+    const landedKey = objectKey(
       target.participantCode,
       target.timepoint,
       slot.video.activity,
       slot.video.id,
       extension,
     );
-    slot.video = {
+    const landed: VideoSummary = {
       ...slot.video,
       status: 'qc_pending',
       // Client-measured, and recorded as such. The pipeline's quality control
@@ -654,6 +548,7 @@ export const parentHandlers: readonly HttpHandler[] = [
       // read as one that passed.
       qc_available: false,
     };
-    return HttpResponse.json(slot.video);
+    recordArrival(slot.video.id, landed, landedKey);
+    return HttpResponse.json(landed);
   }),
 ];

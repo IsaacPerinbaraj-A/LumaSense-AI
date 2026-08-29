@@ -316,8 +316,15 @@ const en = {
   'ui.videos.qcFailed': 'Some checks did not pass',
   'ui.videos.qcUnavailable': 'Quality checks have not run for this recording yet.',
   'ui.videos.parentHints': 'Guidance for the next recording',
+  'ui.videos.qcShowAll': 'Show every check',
+  'ui.videos.qcHideAll': 'Hide the full list',
   'ui.videos.analyse': 'Analyse',
-  'ui.videos.analyseFailed': 'Analysis could not be queued. It may already be running.',
+  'ui.videos.analyseRunning': 'Analysing…',
+  'ui.videos.analyseQueued': 'Analysis has been queued.',
+  'ui.videos.analyseFailed': 'Analysis could not be queued.',
+  'ui.videos.analyseAlreadyRunning': 'Analysis is already running for this recording.',
+  'ui.videos.analyseNotUploaded':
+    'Nothing has been uploaded for this activity yet, so there is nothing to analyse.',
   'ui.videos.requestRerecord': 'Ask to record again',
   'ui.videos.rerecordRequested': 'A new recording has been requested.',
   'ui.videos.rerecordReason': 'What should be done differently',
@@ -325,8 +332,47 @@ const en = {
     'A parent reads this. Describe what to change about the recording, not what the child did.',
   'ui.videos.noMediaAccess':
     'You can see that recordings exist and their status. Playback is limited to clinical staff.',
-  'ui.videos.jobsTitle': 'Processing',
-  'ui.videos.jobQueued': 'Queued',
+
+  // --- what the analysis is doing --------------------------------------------
+  // Every stage name and every status label comes from the catalogue; these
+  // strings only place them in a sentence. A stage the pipeline cancelled is
+  // never called a failure here: the commonest reason by far is profiling
+  // waiting for the rest of the session, and a clinician who reads that as
+  // broken will chase a family for a recording that already arrived.
+  'ui.videos.jobsTitle': 'Analysis',
+  'ui.videos.analysisProgress': 'Analysis progress',
+  'ui.videos.analysisNow': 'Now on {stage} — {status}. {done} of {total} steps finished.',
+  'ui.videos.analysisDone': 'All {total} steps finished.',
+  'ui.videos.analysisStopped': 'Analysis stopped at {stage}. {done} of {total} steps finished.',
+  'ui.videos.analysisIncomplete': '{done} of {total} steps finished. {skipped} did not run.',
+  'ui.videos.analysisChainHelp':
+    'The steps run in this order, and each one needs the step before it to have finished.',
+  'ui.videos.stageSkippedWaiting':
+    'Not a failure. Profiling waits until every activity in this session has been sent.',
+  'ui.videos.stageSkippedQcFailed':
+    'This step did not run: the recording did not pass quality control.',
+  'ui.videos.stageSkippedRerecord': 'This step did not run: a new recording has been asked for.',
+  'ui.videos.stageSkippedEarlier': 'This step did not run: an earlier step did not finish.',
+  'ui.videos.stageSkippedSessionMissing':
+    'This step did not run: the recording session could not be read.',
+  'ui.videos.stageSkippedNoReport':
+    'This step did not run: no report has been asked for, so there was nothing to refresh.',
+  'ui.videos.stageSkippedOther': 'This step did not run. Recorded reason: {reason}',
+  'ui.videos.stageSkippedUnstated': 'This step did not run, and no reason was recorded.',
+  'ui.videos.stageFailed': 'This step failed. Recorded reason: {reason}',
+  'ui.videos.stageFailedUnstated': 'This step failed, and no reason was recorded.',
+  'ui.videos.nextTitle': 'What happens next',
+  'ui.videos.nextRunning':
+    'This takes several minutes. The page keeps itself up to date — there is nothing to do now.',
+  'ui.videos.nextDone':
+    'The quality checks are below. The communication profile is on the {tab} tab.',
+  'ui.videos.nextWaiting':
+    'The quality checks for this recording are below. The profile is produced once every activity in this session has been sent.',
+  'ui.videos.nextRerecord':
+    'Ask the family to record this activity again. The later steps run once a usable recording arrives.',
+  'ui.videos.nextFailed':
+    'Nothing further will run for this recording. You can start the analysis again.',
+  'ui.videos.nextIncomplete': 'Some steps did not run. What did run is shown above.',
 
   // --- opening a session -----------------------------------------------------
   // Clinical staff read this, so it may name the study directly. The timepoint
@@ -1004,8 +1050,16 @@ const ta: Record<keyof typeof en, string> = {
   'ui.videos.qcFailed': 'சில சோதனைகள் நிறைவேறவில்லை',
   'ui.videos.qcUnavailable': 'இந்தப் பதிவுக்குத் தர சோதனைகள் இன்னும் நடத்தப்படவில்லை.',
   'ui.videos.parentHints': 'அடுத்த பதிவுக்கான வழிகாட்டுதல்',
+  'ui.videos.qcShowAll': 'அனைத்துச் சோதனைகளையும் காட்டு',
+  'ui.videos.qcHideAll': 'முழுப் பட்டியலை மறை',
   'ui.videos.analyse': 'பகுப்பாய்வு செய்க',
-  'ui.videos.analyseFailed': 'பகுப்பாய்வை வரிசைப்படுத்த இயலவில்லை. ஏற்கனவே நடந்துகொண்டிருக்கலாம்.',
+  'ui.videos.analyseRunning': 'பகுப்பாய்வு நடக்கிறது…',
+  'ui.videos.analyseQueued': 'பகுப்பாய்வு வரிசையில் சேர்க்கப்பட்டது.',
+  'ui.videos.analyseFailed': 'பகுப்பாய்வை வரிசைப்படுத்த இயலவில்லை.',
+  'ui.videos.analyseAlreadyRunning':
+    'இந்தப் பதிவுக்குப் பகுப்பாய்வு ஏற்கனவே நடந்துகொண்டிருக்கிறது.',
+  'ui.videos.analyseNotUploaded':
+    'இந்தச் செயல்பாட்டுக்கு இன்னும் எதுவும் பதிவேற்றப்படவில்லை, எனவே பகுப்பாய்வு செய்ய ஒன்றுமில்லை.',
   'ui.videos.requestRerecord': 'மீண்டும் பதிவுசெய்யக் கோருக',
   'ui.videos.rerecordRequested': 'புதிய பதிவு கோரப்பட்டுள்ளது.',
   'ui.videos.rerecordReason': 'என்ன வேறுபட்டுச் செய்ய வேண்டும்',
@@ -1013,8 +1067,40 @@ const ta: Record<keyof typeof en, string> = {
     'இதைப் பெற்றோர் படிப்பார்கள். குழந்தை என்ன செய்யவில்லை என்பதல்ல, பதிவில் என்ன மாற்ற வேண்டும் என்பதைக் குறிப்பிடவும்.',
   'ui.videos.noMediaAccess':
     'பதிவுகள் உள்ளன என்பதையும் அவற்றின் நிலையையும் பார்க்கலாம். காணொலியைப் பார்ப்பது மருத்துவப் பணியாளர்களுக்கு மட்டுமே.',
-  'ui.videos.jobsTitle': 'செயலாக்கம்',
-  'ui.videos.jobQueued': 'வரிசையில்',
+  'ui.videos.jobsTitle': 'பகுப்பாய்வு',
+  'ui.videos.analysisProgress': 'பகுப்பாய்வு முன்னேற்றம்',
+  'ui.videos.analysisNow': 'இப்போது {stage} — {status}. {total} படிகளில் {done} முடிந்துள்ளன.',
+  'ui.videos.analysisDone': '{total} படிகளும் முடிந்தன.',
+  'ui.videos.analysisStopped':
+    '{stage} படியில் பகுப்பாய்வு நின்றுவிட்டது. {total} படிகளில் {done} முடிந்துள்ளன.',
+  'ui.videos.analysisIncomplete':
+    '{total} படிகளில் {done} முடிந்துள்ளன. {skipped} படி இயங்கவில்லை.',
+  'ui.videos.analysisChainHelp':
+    'படிகள் இந்த வரிசையில் இயங்கும்; ஒவ்வொரு படிக்கும் அதற்கு முந்தைய படி முடிந்திருக்க வேண்டும்.',
+  'ui.videos.stageSkippedWaiting':
+    'இது தோல்வி அல்ல. இந்த அமர்வின் அனைத்துச் செயல்பாடுகளும் வந்து சேரும்வரை வரையறைப் படி காத்திருக்கும்.',
+  'ui.videos.stageSkippedQcFailed': 'இந்தப் படி இயங்கவில்லை: பதிவு தரக் கட்டுப்பாட்டில் தேறவில்லை.',
+  'ui.videos.stageSkippedRerecord': 'இந்தப் படி இயங்கவில்லை: புதிய பதிவு கோரப்பட்டுள்ளது.',
+  'ui.videos.stageSkippedEarlier': 'இந்தப் படி இயங்கவில்லை: முந்தைய படி ஒன்று முடியவில்லை.',
+  'ui.videos.stageSkippedSessionMissing':
+    'இந்தப் படி இயங்கவில்லை: பதிவு அமர்வைப் படிக்க இயலவில்லை.',
+  'ui.videos.stageSkippedNoReport':
+    'இந்தப் படி இயங்கவில்லை: அறிக்கை எதுவும் கோரப்படவில்லை, எனவே புதுப்பிக்க ஒன்றுமில்லை.',
+  'ui.videos.stageSkippedOther': 'இந்தப் படி இயங்கவில்லை. பதிவான காரணம்: {reason}',
+  'ui.videos.stageSkippedUnstated': 'இந்தப் படி இயங்கவில்லை; காரணம் எதுவும் பதிவாகவில்லை.',
+  'ui.videos.stageFailed': 'இந்தப் படி தோல்வியடைந்தது. பதிவான காரணம்: {reason}',
+  'ui.videos.stageFailedUnstated': 'இந்தப் படி தோல்வியடைந்தது; காரணம் எதுவும் பதிவாகவில்லை.',
+  'ui.videos.nextTitle': 'அடுத்து என்ன நடக்கும்',
+  'ui.videos.nextRunning':
+    'இதற்குச் சில நிமிடங்கள் ஆகும். இந்தப் பக்கம் தானாகவே புதுப்பித்துக்கொள்ளும் — இப்போது எதுவும் செய்யத் தேவையில்லை.',
+  'ui.videos.nextDone': 'தர சோதனைகள் கீழே உள்ளன. தொடர்பாடல் வரையறை {tab} தாவலில் உள்ளது.',
+  'ui.videos.nextWaiting':
+    'இந்தப் பதிவின் தர சோதனைகள் கீழே உள்ளன. இந்த அமர்வின் அனைத்துச் செயல்பாடுகளும் வந்தபிறகே வரையறை உருவாக்கப்படும்.',
+  'ui.videos.nextRerecord':
+    'இந்தச் செயல்பாட்டை மீண்டும் பதிவுசெய்யுமாறு குடும்பத்திடம் கேட்கவும். பயன்படுத்தக்கூடிய பதிவு வந்தபிறகு அடுத்த படிகள் இயங்கும்.',
+  'ui.videos.nextFailed':
+    'இந்தப் பதிவுக்கு மேலும் எதுவும் இயங்காது. பகுப்பாய்வை மீண்டும் தொடங்கலாம்.',
+  'ui.videos.nextIncomplete': 'சில படிகள் இயங்கவில்லை. இயங்கியவை மேலே காட்டப்பட்டுள்ளன.',
 
   // --- opening a session -----------------------------------------------------
   'ui.videos.openSessionTitle': 'பதிவு அமர்வைத் தொடங்குக',

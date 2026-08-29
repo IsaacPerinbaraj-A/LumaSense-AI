@@ -19,6 +19,7 @@ import type {
   QcResult,
 } from '@/lib/api/types';
 
+import { qcOutcomeOf } from './analysis-store';
 import {
   AUDIT_LOG,
   NOTIFICATIONS,
@@ -30,6 +31,7 @@ import {
   type MockNotification,
 } from './fixtures/dataset';
 import { mockObjectKey, parentHandlers } from './handlers-parent';
+import { findVideo, requestRerecord, reservationFor } from './session-store';
 import { SESSIONS, currentUser, type MockUser } from './token-store';
 
 // A wildcard origin, so one set of handlers works in both places they run:
@@ -69,6 +71,17 @@ function unauthorised(): HttpResponse {
 
 function forbidden(): HttpResponse {
   return HttpResponse.json({ detail: 'Not permitted for your role' }, { status: 403 });
+}
+
+/**
+ * Refuse a video-keyed route with the code the API raises.
+ *
+ * Separate from `notFound`, which builds a prose body: these routes answer with
+ * the machine-readable detail `_load_video` and its callers raise, and a screen
+ * that maps a code to wording cannot map a sentence.
+ */
+function refuseVideo(status: number, detail: string): HttpResponse {
+  return HttpResponse.json({ detail }, { status });
 }
 
 function notFound(what: string): HttpResponse {
@@ -439,14 +452,43 @@ export const handlers: readonly HttpHandler[] = [
     // family's assessment by guessing an id.
     if (!CLINICAL_ROLES.has(user.role)) return forbidden();
 
+    // Every recording the mock knows, not the fixtures alone. Footage a family
+    // sent an hour ago is a row `list_sessions` returns and a row this route
+    // must answer for; searching the seeded cohort meant the one recording a
+    // clinician had just watched arrive was the one whose quality control came
+    // back "video not found".
     const videoId = String(params['videoId']);
-    const video = [...PARTICIPANTS.values()]
-      .flatMap((d) => d.sessions.flatMap((s) => s.videos))
-      .find((candidate) => candidate.id === videoId);
-    if (video === undefined) return notFound('Video');
+    const video = findVideo(videoId);
+    // `video_not_found`, the code `_load_video` raises — and the same one for a
+    // malformed id, so probing tells a caller nothing.
+    if (video === undefined) {
+      return HttpResponse.json({ detail: 'video_not_found' }, { status: 404 });
+    }
+    // 409, not an invented result: `get_qc` answers `qc_not_available` when no
+    // QC row exists, and the web app already reads that as "quality control has
+    // not run yet" rather than as a failure. Serving a full set of passes for a
+    // recording nothing has checked is the one lie this endpoint must not tell.
+    if (!video.qc_available) {
+      return HttpResponse.json({ detail: 'qc_not_available' }, { status: 409 });
+    }
 
-    const result: QcResult = qcResultFor(video.id, video.activity, video.status === 'qc_failed');
-    return HttpResponse.json(result);
+    // The chain's verdict where this process ran one, and the recording's own
+    // status otherwise. Not the served status: that reads `processing` while
+    // the chain runs, and a recording already refused must not read as passing
+    // for as long as its re-analysis takes.
+    const outcome = qcOutcomeOf(videoId);
+    const fails = outcome === null ? video.status === 'qc_failed' : outcome.fails;
+    // Every declared dimension, including those that passed and those that did
+    // not apply. A missing dimension reads as "not checked", which looks
+    // identical to "checked and fine" to a clinician deciding whether to ask a
+    // family to record again.
+    const result: QcResult = qcResultFor(video.id, video.activity, fails);
+    const analysedAt = outcome === null ? null : outcome.analysedAt;
+    if (analysedAt === null) return HttpResponse.json(result);
+    // Stamped with the moment the stage finished, not the fixture's month-old
+    // date: a clinician watching quality control run must not be shown a
+    // verdict dated before they pressed the button.
+    return HttpResponse.json({ ...result, analysed_at: analysedAt });
   }),
 
   http.post(`${BASE}/videos/:videoId/playback-url`, ({ request, params }) => {
@@ -463,6 +505,20 @@ export const handlers: readonly HttpHandler[] = [
     // URL every player refuses. A fixture recording has no key in this process;
     // those arrived from the app, as MP4.
     const videoId = String(params['videoId']);
+    // `_load_video` then the empty-slot check, in that order, as
+    // `playback_url` does (media.py:653-655). Without them this route signed a
+    // URL for any string at all - `/videos/not-a-real-video/playback-url`
+    // answered 200 - so a test asserting that a stranger cannot reach a
+    // recording proved nothing, and a clinician could be handed a link to a
+    // slot no bytes had ever arrived at.
+    const video = findVideo(videoId);
+    if (video === undefined) return refuseVideo(404, 'video_not_found');
+    // A slot reserved and never filled. `create_upload` writes the row before
+    // any bytes exist, so the row alone is not evidence of a recording, and
+    // `playback_url` refuses one with no object key behind it.
+    const slot = reservationFor(videoId);
+    if (slot !== undefined && !slot.landed) return refuseVideo(409, 'video_not_uploaded');
+
     const key = mockObjectKey(videoId);
     return HttpResponse.json({
       url: `/mock-media/${key ?? `${videoId}.mp4`}`,
@@ -470,11 +526,28 @@ export const handlers: readonly HttpHandler[] = [
     });
   }),
 
-  http.post(`${BASE}/videos/:videoId/rerecord`, ({ request }) => {
+  http.post(`${BASE}/videos/:videoId/rerecord`, async ({ request, params }) => {
     const user = currentUser(request);
     if (user === null) return unauthorised();
     if (user.role !== 'slp' && user.role !== 'admin') return forbidden();
-    return new HttpResponse(null, { status: 204 });
+
+    // This answered 204 and wrote nothing, so an SLP asking a family to record
+    // again changed nothing the family could see - the same seam as an upload a
+    // clinician could not see, in the other direction. `request_rerecord`
+    // (media.py:715) loads the video, sets the flag, and returns the updated
+    // summary; a 204 is not even the right shape.
+    const videoId = String(params['videoId']);
+    const video = findVideo(videoId);
+    if (video === undefined) return refuseVideo(404, 'video_not_found');
+
+    const body = (await request.json().catch(() => null)) as { reason?: unknown } | null;
+    const reason = typeof body?.reason === 'string' ? body.reason.trim() : '';
+    // `RerecordRequest.reason` is min_length=1: the text a parent reads about
+    // what to do differently is required, not optional.
+    if (reason.length === 0) return refuseVideo(422, 'validation_error');
+
+    requestRerecord(videoId, reason);
+    return HttpResponse.json({ ...video, rerecord_requested: true, rerecord_reason: reason });
   }),
 
   // --- results ---------------------------------------------------------------

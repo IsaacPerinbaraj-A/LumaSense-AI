@@ -260,6 +260,11 @@ function videosFor(seed: ParticipantSeed, sessionId: string): readonly VideoSumm
       activity,
       status,
       rerecord_requested: rerecord,
+      // The sentence a parent reads about what to do differently. Seeded only
+      // where a re-record was actually asked for: a reason attached to a video
+      // nobody asked about would render as guidance for a recording that was
+      // fine.
+      rerecord_reason: rerecord ? 'The room was too dark to see your child clearly.' : null,
       duration_s: info.targetDurationS + Math.floor(rng() * 20) - 10,
       resolution: '1920x1080',
       fps: 30,

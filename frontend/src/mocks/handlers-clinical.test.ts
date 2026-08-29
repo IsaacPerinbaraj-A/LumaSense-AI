@@ -402,3 +402,159 @@ describe('opening a session', () => {
     expect(listed).toEqual([]);
   });
 });
+
+// --- the two halves of the mock, joined --------------------------------------
+
+/**
+ * The seam these cover.
+ *
+ * The guardian routes live in `handlers-parent.ts` and these in
+ * `handlers-clinical.ts`, and each file had a passing suite of its own while
+ * the two disagreed about what existed. It was closed once already in one
+ * direction — a session opened here became visible to the family — and stayed
+ * open in the other: reservations lived in the guardian module and were merged
+ * into the guardian's view alone, so footage a family had just sent was missing
+ * from the list the clinician who asked for it reads. Neither suite could see
+ * it, because neither crossed the seam.
+ *
+ * `list_sessions` selects one table. Both directions are asserted here so a
+ * later refactor cannot quietly reopen either one.
+ */
+describe('a recording a family sends', () => {
+  /** A child `parent1` is guardian of. */
+  const CHILD = 'MUL-0003';
+
+  async function tokenFor(email: string): Promise<string> {
+    const response = await fetch(`${BASE}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: 'demo' }),
+    });
+    return ((await response.json()) as { access_token: string }).access_token;
+  }
+
+  interface Video {
+    id: string;
+    activity: string;
+    status: string;
+    duration_s: number | null;
+  }
+
+  interface Session {
+    id: string;
+    videos: Video[];
+  }
+
+  /** Open a session as the signed-in SLP, and answer with its id. */
+  async function openSession(): Promise<string> {
+    const response = await fetch(`${BASE}/participants/${CHILD}/sessions`, {
+      method: 'POST',
+      headers: auth(),
+      body: JSON.stringify({ timepoint: 'm6', uploaded_via: 'web' }),
+    });
+    expect(response.status).toBe(201);
+    return ((await response.json()) as Session).id;
+  }
+
+  /** Reserve a slot as the guardian, the way the recording screen does. */
+  async function reserve(guardian: string, sessionId: string, activity: string): Promise<string> {
+    const response = await fetch(
+      `${BASE}/sessions/${sessionId}/uploads?activity=${activity}&transport=direct`,
+      { method: 'POST', headers: { Authorization: `Bearer ${guardian}` } },
+    );
+    expect(response.status).toBe(201);
+    return ((await response.json()) as { video_id: string }).video_id;
+  }
+
+  /** Send the bytes, with the measurements a browser reports. */
+  async function send(guardian: string, videoId: string): Promise<Response> {
+    return fetch(`${BASE}/uploads/${videoId}/content?duration_s=42&width=1920&height=1080&fps=30`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${guardian}`, 'Content-Type': 'video/webm' },
+      body: new Uint8Array(2048),
+    });
+  }
+
+  /** The clinician's own view of the child's sessions. */
+  async function listed(): Promise<Session[]> {
+    const response = await fetch(`${BASE}/participants/${CHILD}/sessions`, { headers: auth() });
+    expect(response.status).toBe(200);
+    return (await response.json()) as Session[];
+  }
+
+  it('reaches the clinician who asked for it', async () => {
+    const guardian = await tokenFor('parent1@example.com');
+    const sessionId = await openSession();
+    const videoId = await reserve(guardian, sessionId, 'a1');
+    expect((await send(guardian, videoId)).status).toBe(200);
+
+    // The SLP's own list, on the route the Recordings tab reads. This is the
+    // defect: the family's screen showed the recording and this one did not.
+    const session = (await listed()).find((row) => row.id === sessionId);
+    const video = session?.videos.find((row) => row.id === videoId);
+    expect(video?.status).toBe('qc_pending');
+    // The measurements the browser sent, so a clinician can see what the device
+    // thought it captured before quality control has said anything.
+    expect(video?.duration_s).toBe(42);
+  });
+
+  it('is listed as an empty slot while the bytes are still coming', async () => {
+    const guardian = await tokenFor('parent1@example.com');
+    const sessionId = await openSession();
+    const videoId = await reserve(guardian, sessionId, 'a1');
+
+    // `create_upload` writes the row before any bytes move and nothing deletes
+    // it, so the server returns it too. Hiding a reservation until it filled
+    // would make this mock stricter than the API and leave a clinician unable
+    // to see that a family had started.
+    const session = (await listed()).find((row) => row.id === sessionId);
+    const video = session?.videos.find((row) => row.id === videoId);
+    expect(video?.status).toBe('uploaded');
+    expect(video?.duration_s).toBeNull();
+  });
+
+  it('does not carry a reservation into the next test', async () => {
+    // The pair to the two above. One reset clears sessions and uploads
+    // together; a reservation that survived it would appear here as footage
+    // nobody sent.
+    const rows = await listed();
+    // The seeded session and nothing else: no session another test opened, and
+    // no reserved slot, which the fixtures never contain in this state.
+    expect(rows).toHaveLength(1);
+    expect(rows.flatMap((row) => row.videos).some((video) => video.status === 'uploaded')).toBe(
+      false,
+    );
+  });
+
+  it('is never listed to another family', async () => {
+    const guardian = await tokenFor('parent1@example.com');
+    const sessionId = await openSession();
+    const videoId = await reserve(guardian, sessionId, 'a1');
+    expect((await send(guardian, videoId)).status).toBe(200);
+
+    // parent2 is guardian of another child. A recording listed to them would be
+    // a disclosure, and the code is 404 rather than 403 so the refusal does not
+    // confirm the child exists.
+    const other = await tokenFor('parent2@example.com');
+    const response = await fetch(`${BASE}/participants/${CHILD}/sessions`, {
+      headers: { Authorization: `Bearer ${other}` },
+    });
+    expect(response.status).toBe(404);
+  });
+
+  it('goes the other way too: the family sees a session opened in clinic', async () => {
+    // The direction that was already fixed. Asserted here as well, because the
+    // fix now rests on one shared store rather than on two that happen to
+    // agree, and a refactor that broke this would break the route above with
+    // it.
+    const guardian = await tokenFor('parent1@example.com');
+    const sessionId = await openSession();
+
+    const response = await fetch(`${BASE}/participants/${CHILD}/sessions`, {
+      headers: { Authorization: `Bearer ${guardian}` },
+    });
+    expect(response.status).toBe(200);
+    const rows = (await response.json()) as Session[];
+    expect(rows.some((row) => row.id === sessionId)).toBe(true);
+  });
+});

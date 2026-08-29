@@ -8,6 +8,7 @@
 import { DOMAIN_KEYS } from '@lumasense/shared';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { advanceMockAnalysis } from './analysis-store';
 import { resetClinicalState } from './handlers-clinical';
 import { server } from './server';
 
@@ -166,6 +167,212 @@ describe('recordings', () => {
       headers: bearer(researcher),
     });
     expect(response.status).toBe(403);
+  });
+});
+
+describe('an analysis a clinician starts', () => {
+  /** The stage of each job row, in the order the chain runs them. */
+  async function stagesOf(
+    videoId: string,
+  ): Promise<{ stage: string; status: string; error: string | null }[]> {
+    const response = await fetch(`${BASE}/videos/${videoId}/jobs`, { headers: bearer(slp) });
+    expect(response.status).toBe(200);
+    return (await response.json()) as { stage: string; status: string; error: string | null }[];
+  }
+
+  async function statusesOf(videoId: string): Promise<string[]> {
+    return (await stagesOf(videoId)).map((job) => job.status);
+  }
+
+  async function analyse(videoId: string, token = slp): Promise<Response> {
+    return fetch(`${BASE}/videos/${videoId}/analyse`, { method: 'POST', headers: bearer(token) });
+  }
+
+  /** The recording's row as the clinician's own session listing serves it. */
+  async function videoRow(videoId: string): Promise<{ status: string; qc_available: boolean }> {
+    const sessions = (await (
+      await fetch(`${BASE}/participants/MUL-0001/sessions`, { headers: bearer(slp) })
+    ).json()) as { videos: { id: string; status: string; qc_available: boolean }[] }[];
+    const video = sessions.flatMap((s) => s.videos).find((candidate) => candidate.id === videoId);
+    if (video === undefined) throw new Error('the recording must be listed');
+    return video;
+  }
+
+  /**
+   * Footage a family sends now: a slot reserved, then bytes.
+   *
+   * The case the whole chain exists for. A fixture recording arrives with a QC
+   * result already seeded, so it can hide a screen that shows nothing; this one
+   * has no result, no jobs and nothing to render until the analysis runs.
+   */
+  async function uploadedVideoId(): Promise<string> {
+    const sessions = (await (
+      await fetch(`${BASE}/participants/MUL-0001/sessions`, { headers: bearer(slp) })
+    ).json()) as { id: string }[];
+    const [session] = sessions;
+    if (session === undefined) throw new Error('the demo data must contain a session');
+
+    const ticket = (await (
+      await fetch(`${BASE}/sessions/${session.id}/uploads?activity=a1&transport=direct`, {
+        method: 'POST',
+        headers: bearer(parent),
+      })
+    ).json()) as { video_id: string; upload_endpoint: string };
+
+    const sent = await fetch(
+      `${BASE}${ticket.upload_endpoint}?duration_s=42&width=1920&height=1080&fps=30`,
+      {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${parent}`, 'Content-Type': 'video/webm' },
+        body: 'mock footage',
+      },
+    );
+    expect(sent.status).toBe(200);
+    return ticket.video_id;
+  }
+
+  it('advances a freshly uploaded recording stage by stage, in order', async () => {
+    const videoId = await uploadedVideoId();
+    // Nothing yet: `list_jobs` returns an empty list for a recording nobody has
+    // analysed, which is not the same answer as an unknown id.
+    expect(await stagesOf(videoId)).toEqual([]);
+
+    expect((await analyse(videoId)).status).toBe(202);
+    // Every row queued the instant the 202 lands, because that is what
+    // `request_analysis` wrote: the chain is dispatched from a background task
+    // after the response, so "accepted, nothing running" is a real state and
+    // the screen has to be able to render it.
+    expect(await statusesOf(videoId)).toEqual(['queued', 'queued', 'queued', 'queued']);
+
+    // Time, not a timer. The chain is derived from how long ago it was asked
+    // for, so a test moves the request further into the past instead of sitting
+    // through thirteen seconds of it.
+    advanceMockAnalysis(2_000);
+    expect(await statusesOf(videoId)).toEqual(['running', 'queued', 'queued', 'queued']);
+
+    advanceMockAnalysis(3_000);
+    expect(await statusesOf(videoId)).toEqual(['succeeded', 'running', 'queued', 'queued']);
+
+    advanceMockAnalysis(3_000);
+    expect(await statusesOf(videoId)).toEqual(['succeeded', 'succeeded', 'running', 'queued']);
+
+    advanceMockAnalysis(6_000);
+    // The order is the contract: each stage reads what the one before it wrote.
+    expect(await stagesOf(videoId)).toEqual([
+      expect.objectContaining({ stage: 'qc', status: 'succeeded' }),
+      expect.objectContaining({ stage: 'detect', status: 'succeeded' }),
+      expect.objectContaining({ stage: 'profile', status: 'succeeded' }),
+      expect.objectContaining({ stage: 'report_refresh', status: 'succeeded' }),
+    ]);
+  });
+
+  it('ends with a quality-control result a recording did not have', async () => {
+    const videoId = await uploadedVideoId();
+    const before = await fetch(`${BASE}/videos/${videoId}/qc`, { headers: bearer(slp) });
+    // 409, not an invented pass: nothing has checked this footage yet, and
+    // `get_qc` says so with `qc_not_available`.
+    expect(before.status).toBe(409);
+    expect((await before.json()) as { detail: string }).toEqual({ detail: 'qc_not_available' });
+
+    await analyse(videoId);
+    advanceMockAnalysis(20_000);
+
+    const after = await fetch(`${BASE}/videos/${videoId}/qc`, { headers: bearer(slp) });
+    expect(after.status).toBe(200);
+    const result = (await after.json()) as {
+      overall_pass: boolean;
+      dimensions: { dimension: string; outcome: string }[];
+      analysed_at: string;
+    };
+    expect(result.overall_pass).toBe(true);
+    // Every declared dimension, the ones that did not apply included. A missing
+    // dimension reads as "not checked", which looks identical to "checked and
+    // fine" to a clinician deciding whether to ask a family to record again.
+    expect(result.dimensions.length).toBeGreaterThan(10);
+    expect(result.dimensions.some((d) => d.outcome === 'not_applicable')).toBe(true);
+    // Dated when the stage finished, not from the seeded fixture a month back.
+    expect(Date.now() - new Date(result.analysed_at).getTime()).toBeLessThan(60_000);
+  });
+
+  it('shows the recording processing, then processed', async () => {
+    const videoId = await uploadedVideoId();
+    expect(await videoRow(videoId)).toMatchObject({ status: 'qc_pending', qc_available: false });
+
+    await analyse(videoId);
+    expect(await videoRow(videoId)).toMatchObject({ status: 'processing' });
+
+    // Still processing once quality control has passed: `qc.py` is explicit
+    // that marking it processed there would tell a clinician the recording is
+    // done when no features exist. `detect.py` is what sets `processed`.
+    advanceMockAnalysis(5_000);
+    expect(await videoRow(videoId)).toMatchObject({ status: 'processing', qc_available: true });
+
+    advanceMockAnalysis(3_000);
+    expect(await videoRow(videoId)).toMatchObject({ status: 'processed', qc_available: true });
+  });
+
+  it('leaves a refused recording refused, and its later stages un-run', async () => {
+    // MUL-0003's second activity failed quality control and the clinic has
+    // asked for it again. Re-analysing it must not quietly clear that: a chain
+    // that reported success would contradict the re-record request the family
+    // can still see.
+    const videoId = 'MUL-0003-a2';
+    expect((await analyse(videoId)).status).toBe(202);
+    advanceMockAnalysis(20_000);
+
+    expect(await stagesOf(videoId)).toEqual([
+      // Quality control succeeded: it ran and reached a verdict. A failing
+      // verdict is a completed stage, not a failed one.
+      expect.objectContaining({ stage: 'qc', status: 'succeeded', error: null }),
+      expect.objectContaining({ stage: 'detect', status: 'cancelled' }),
+      expect.objectContaining({ stage: 'profile', status: 'cancelled' }),
+      expect.objectContaining({ stage: 'report_refresh', status: 'cancelled' }),
+    ]);
+    const [, detect] = await stagesOf(videoId);
+    // A row that said only "cancelled" leaves the reader guessing which of
+    // several reasons applied.
+    expect(detect?.error).toBe('quality_control_failed');
+
+    const qc = (await (
+      await fetch(`${BASE}/videos/${videoId}/qc`, { headers: bearer(slp) })
+    ).json()) as { overall_pass: boolean };
+    expect(qc.overall_pass).toBe(false);
+  });
+
+  it('accepts a second analysis once the first chain is over', async () => {
+    const videoId = await uploadedVideoId();
+    expect((await analyse(videoId)).status).toBe(202);
+    // `request_analysis` counts jobs that are queued or running, and refuses
+    // only on those.
+    expect((await analyse(videoId)).status).toBe(409);
+
+    advanceMockAnalysis(20_000);
+    // Re-recording and re-analysing is the loop the clinic works in; a mock
+    // that remembered only that analysis had once been asked for would refuse
+    // a clinician what the service accepts.
+    expect((await analyse(videoId)).status).toBe(202);
+    expect(await statusesOf(videoId)).toEqual(['queued', 'queued', 'queued', 'queued']);
+  });
+
+  it('answers 404 for an id that names no recording', async () => {
+    // `_load_video`, on both routes: the same answer for an unknown id and for
+    // one that is not an id at all, so probing teaches a caller nothing.
+    const missing = await analyse('not-a-video');
+    expect(missing.status).toBe(404);
+    expect((await missing.json()) as { detail: string }).toEqual({ detail: 'video_not_found' });
+
+    const jobs = await fetch(`${BASE}/videos/not-a-video/jobs`, { headers: bearer(slp) });
+    expect(jobs.status).toBe(404);
+  });
+
+  it('refuses a researcher the ability to start one', async () => {
+    // `ClinicianDep`, unchanged by any of the above: reading the chain is a
+    // clinical read, starting one is a clinical write.
+    const videoId = await uploadedVideoId();
+    expect((await analyse(videoId, researcher)).status).toBe(403);
+    expect(
+      (await fetch(`${BASE}/videos/${videoId}/jobs`, { headers: bearer(parent) })).status,
+    ).toBe(403);
   });
 });
 

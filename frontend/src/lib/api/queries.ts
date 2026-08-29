@@ -303,11 +303,46 @@ export function useQcResult(videoId: string | null): UseQueryResult<QcResult> {
   });
 }
 
+/**
+ * How often an unfinished analysis chain is re-read, in milliseconds.
+ *
+ * Short enough that a clinician watching the screen sees each stage pass rather
+ * than two of them at once, long enough that four job rows are not the busiest
+ * thing on the network. Real stages take minutes; the mock runs one every few
+ * seconds so a demonstration finishes, and this has to be legible at both
+ * paces.
+ */
+export const ANALYSIS_POLL_MS = 2000;
+
+/**
+ * Whether any stage of a chain could still change.
+ *
+ * `queued` and `running` are the only non-terminal statuses the API defines.
+ * `succeeded`, `failed` and `cancelled` are all final — and `cancelled` is a
+ * stage that correctly declined to run, not one that might yet start, which is
+ * why it counts as settled here.
+ */
+export function analysisInFlight(jobs: readonly AnalysisJob[]): boolean {
+  return jobs.some((job) => job.status === 'queued' || job.status === 'running');
+}
+
+/**
+ * The processing history for one recording.
+ *
+ * Polls while a stage is still queued or running, and stops the moment none is.
+ * The stopping condition is the point: a finished chain cannot change again, so
+ * a participant workspace left open on a clinical PC would otherwise ask for
+ * the same four rows every three seconds until the browser was closed.
+ * Background refetching is left at its default of off as well, so a tab nobody
+ * is looking at asks for nothing.
+ */
 export function useJobs(videoId: string | null): UseQueryResult<AnalysisJob[]> {
   return useQuery({
     queryKey: keys.jobs(videoId ?? ''),
     queryFn: () => apiRequest<AnalysisJob[]>(`/videos/${videoId ?? ''}/jobs`),
     enabled: videoId !== null,
+    refetchInterval: (query) =>
+      analysisInFlight(query.state.data ?? []) ? ANALYSIS_POLL_MS : false,
   });
 }
 
